@@ -6,3 +6,11 @@
 *.pdf binary
 *.png binary
 *.jpg binary
+*.vue text eol=lf
+*.ts text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.svg text eol=lf
+*.html text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf

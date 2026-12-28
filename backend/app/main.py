@@ -1,0 +1,43 @@
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from sqlalchemy import text
+
+from app.core.config import settings
+from app.core.dependencies import DB
+from app.core.http import Result, configure_http, ok
+from app.modules.admin import router as admin
+from app.modules.auth import router as auth
+from app.modules.driver import router as driver
+from app.modules.intelligent import router as intelligent
+from app.modules.order import router as order
+from app.modules.passenger import router as passenger
+
+app = FastAPI(
+    title="网约车预约管理系统", version="0.1.0", description="仅展示已接通的接口。模拟路线不能用于下单。"
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.web_origin],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+    expose_headers=["X-Trace-Id"],
+)
+configure_http(app)
+for module in (auth, passenger, driver, admin, order):
+    app.include_router(module.router, prefix="/api/v1")
+if settings.app_env != "production":
+    app.include_router(intelligent.router, prefix="/api/v1")
+
+
+class Health(BaseModel):
+    status: str
+    demo: bool
+
+
+@app.get(
+    "/api/v1/health", response_model=Result[Health], tags=["公共服务"], summary="检查服务与数据库迁移"
+)
+def health(request: Request, db: DB):
+    db.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+    return ok(request, Health(status="ok", demo=settings.app_env != "production"))

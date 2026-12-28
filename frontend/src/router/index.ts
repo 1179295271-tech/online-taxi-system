@@ -1,0 +1,19 @@
+import { createRouter, createWebHistory } from "vue-router";
+import { useAuth } from "../stores/auth";
+import { redirect } from "./access";
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: "/login", component: () => import("../views/auth/Login.vue") },
+    {
+      path: "/passenger",
+      component: () => import("../views/passenger/Home.vue"),
+    },
+    { path: "/driver", component: () => import("../views/driver/Home.vue") },
+    { path: "/admin", component: () => import("../views/admin/Home.vue") },
+    { path: "/profile", component: () => import("../views/auth/Profile.vue") },
+    { path: "/orders", component: () => import("../views/order/Orders.vue") },
+    { path: "/:pathMatch(.*)*", redirect: "/login" },
+  ],
+});
+router.beforeEach((to) => redirect(useAuth().user?.role, to.path));

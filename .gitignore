@@ -33,3 +33,11 @@ coverage/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Local deliveries and application artifacts
+/outputs/
+*.egg-info/
+*.db
+*.db-*
+.ruff_cache/
+*.tsbuildinfo

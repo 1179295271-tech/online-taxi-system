@@ -1,0 +1,67 @@
+import hashlib
+import secrets
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.http import BusinessError
+
+from .models import AuthSession, UserAccount
+from .schemas import Credentials, SessionInfo
+
+hasher = PasswordHasher()
+_dummy = hasher.hash(secrets.token_hex(16))
+
+
+@dataclass
+class Principal:
+    account: UserAccount
+    session: AuthSession
+
+
+def utcnow():
+    # MySQL DATETIME 与 SQLite 均存储无偏移量的 UTC。
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
+def digest(token: str):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def login(db: Session, credentials: Credentials):
+    account = db.scalar(select(UserAccount).filter_by(phone=credentials.phone))
+    try:
+        hasher.verify(
+            account.password_hash if account else _dummy, credentials.password.get_secret_value()
+        )
+    except VerificationError:
+        raise BusinessError(401, "INVALID_CREDENTIALS", "手机号或密码错误") from None
+    if not account or account.status != "ACTIVE":
+        raise BusinessError(401, "INVALID_CREDENTIALS", "手机号或密码错误")
+    token = secrets.token_urlsafe(32)
+    expires = utcnow() + timedelta(minutes=settings.session_minutes)
+    db.add(
+        AuthSession(
+            account_id=account.id,
+            session_version=account.session_version,
+            token_digest=digest(token),
+            expires_at=expires,
+        )
+    )
+    db.commit()
+    return SessionInfo(access_token=token, expires_at=expires.replace(tzinfo=UTC), role=account.role)
+
+
+def resolve(db: Session, token: str) -> Principal:
+    session = db.scalar(select(AuthSession).filter_by(token_digest=digest(token)))
+    if not session or session.revoked_at or session.expires_at <= utcnow():
+        raise BusinessError(401, "SESSION_EXPIRED", "登录已失效，请重新登录")
+    account = db.get(UserAccount, session.account_id)
+    if not account or account.status != "ACTIVE" or session.session_version != account.session_version:
+        raise BusinessError(401, "SESSION_REVOKED", "账户或会话已停用")
+    return Principal(account, session)
