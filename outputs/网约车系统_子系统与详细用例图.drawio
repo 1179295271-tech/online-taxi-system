@@ -1,0 +1,600 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" version="24.7.17">
+  <diagram id="page1" name="系统功能结构图">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1100" pageHeight="930" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="system" value="网约车预约管理系统" style="rounded=0;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=24;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="235" y="20" width="630" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="A" value="公共账户与认证子系统&#10;注册、登录、退出&#10;个人资料、实名、验证码" style="rounded=0;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=24;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="25" y="180" width="510" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="treeA" value="" style="endArrow=none;html=0;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="system" target="A">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="550" y="135"/>
+              <mxPoint x="10" y="135"/>
+              <mxPoint x="10" y="270"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="P" value="乘客业务子系统&#10;即时叫车、预约、支付评价&#10;行程查询、分享、联系人" style="rounded=0;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=24;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="585" y="180" width="510" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="treeP" value="" style="endArrow=none;html=0;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="system" target="P">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="550" y="135"/>
+              <mxPoint x="1098" y="135"/>
+              <mxPoint x="1098" y="270"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="D" value="司机业务子系统&#10;资质、出收车、接拒单&#10;行程执行、收入、申诉" style="rounded=0;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=24;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="25" y="425" width="510" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="treeD" value="" style="endArrow=none;html=0;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="system" target="D">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="550" y="135"/>
+              <mxPoint x="10" y="135"/>
+              <mxPoint x="10" y="515"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="M" value="平台管理子系统&#10;用户车辆、审核、异常处理&#10;计价优惠、统计报表" style="rounded=0;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=24;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="585" y="425" width="510" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="treeM" value="" style="endArrow=none;html=0;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="system" target="M">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="550" y="135"/>
+              <mxPoint x="1098" y="135"/>
+              <mxPoint x="1098" y="515"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="O" value="订单与支付子系统&#10;订单状态、唯一接单、预约超时&#10;支付核实、结算、日志" style="rounded=0;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=24;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="25" y="670" width="510" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="treeO" value="" style="endArrow=none;html=0;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="system" target="O">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="550" y="135"/>
+              <mxPoint x="10" y="135"/>
+              <mxPoint x="10" y="760"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="I" value="智能服务子系统&#10;智能匹配、路线与ETA&#10;算法实验和效果评估" style="rounded=0;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=24;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="585" y="670" width="510" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="treeI" value="" style="endArrow=none;html=0;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="system" target="I">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="550" y="135"/>
+              <mxPoint x="1098" y="135"/>
+              <mxPoint x="1098" y="760"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page2" name="公共账户与认证用例图">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1100" pageHeight="780" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="boundary" value="公共账户与认证子系统" style="swimlane;startSize=65;horizontal=1;whiteSpace=wrap;html=0;fontFamily=SimHei;fontSize=28;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="180" y="20" width="740" height="730" as="geometry"/>
+        </mxCell>
+        <mxCell id="A01" value="UC-A01  注册账户" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="92" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="A02" value="UC-A02  登录系统" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="197" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="A03" value="UC-A03  退出登录" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="302" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="A04" value="UC-A04  维护个人资料" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="407" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="A05" value="UC-A05  提交实名信息" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="512" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="A06" value="UC-A06  校验手机验证码" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="617" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor0" value="乘客／司机" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;fontFamily=SimSun;fontSize=23;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="22" y="325" width="106" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="assoc001" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="A01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc002" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="A02">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc003" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="A03">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc004" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="A04">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc005" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="A05">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor1" value="管理员" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;fontFamily=SimSun;fontSize=23;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="972" y="195" width="106" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="assoc102" value="" style="endArrow=none;html=0;entryX=1;entryY=0.5;" edge="1" parent="1" source="actor1" target="A02">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc103" value="" style="endArrow=none;html=0;entryX=1;entryY=0.5;" edge="1" parent="1" source="actor1" target="A03">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc104" value="" style="endArrow=none;html=0;entryX=1;entryY=0.5;" edge="1" parent="1" source="actor1" target="A04">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor2" value="短信服务" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;fontFamily=SimSun;fontSize=23;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="972" y="455" width="106" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="assoc206" value="" style="endArrow=none;html=0;entryX=1;entryY=0.5;" edge="1" parent="1" source="actor2" target="A06">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="include0" value="«include»" style="endArrow=open;endFill=0;dashed=1;html=0;fontSize=20;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="A01" target="A06">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="870" y="130"/>
+              <mxPoint x="870" y="655"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page3" name="乘客业务用例图">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1100" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="boundary" value="乘客业务子系统" style="swimlane;startSize=65;horizontal=1;whiteSpace=wrap;html=0;fontFamily=SimHei;fontSize=28;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="180" y="20" width="740" height="1150" as="geometry"/>
+        </mxCell>
+        <mxCell id="P01" value="UC-P01  选择地点与车型" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="92" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="P02" value="UC-P02  发起即时叫车" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="197" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="P03" value="UC-P03  预约未来用车" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="302" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="P04" value="UC-P04  跟踪订单进度" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="407" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="P05" value="UC-P05  取消未开始行程" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="512" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="P06" value="UC-P06  支付行程费用" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="617" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="P07" value="UC-P07  评价已完成行程" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="722" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="P08" value="UC-P08  查询并导出行程" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="827" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="P09" value="UC-P09  分享或撤销行程" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="932" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="P10" value="UC-P10  维护紧急联系人" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="1037" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor0" value="乘客" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;fontFamily=SimSun;fontSize=23;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="22" y="535" width="106" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="assoc001" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="P01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc002" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="P02">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc003" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="P03">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc004" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="P04">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc005" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="P05">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc006" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="P06">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc007" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="P07">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc008" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="P08">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc009" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="P09">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc010" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="P10">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page4" name="司机业务用例图">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1100" pageHeight="1095" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="boundary" value="司机业务子系统" style="swimlane;startSize=65;horizontal=1;whiteSpace=wrap;html=0;fontFamily=SimHei;fontSize=28;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="180" y="20" width="740" height="1045" as="geometry"/>
+        </mxCell>
+        <mxCell id="D01" value="UC-D01  提交资质和车辆" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="92" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="D02" value="UC-D02  出车或收车" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="197" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="D03" value="UC-D03  查看听单大厅并抢单" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="302" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="D04" value="UC-D04  接受或拒绝指派" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="407" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="D05" value="UC-D05  查看路线并确认到达" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="512" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="D06" value="UC-D06  开始行程" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="617" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="D07" value="UC-D07  结束行程" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="722" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="D08" value="UC-D08  查询收入和流水" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="827" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="D09" value="UC-D09  查看评价并申诉" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="932" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor0" value="司机" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;fontFamily=SimSun;fontSize=23;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="22" y="482" width="106" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="assoc001" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="D01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc002" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="D02">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc003" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="D03">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc004" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="D04">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc005" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="D05">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc006" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="D06">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc007" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="D07">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc008" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="D08">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc009" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="D09">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page5" name="平台管理用例图">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1100" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="boundary" value="平台管理子系统" style="swimlane;startSize=65;horizontal=1;whiteSpace=wrap;html=0;fontFamily=SimHei;fontSize=28;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="180" y="20" width="740" height="1150" as="geometry"/>
+        </mxCell>
+        <mxCell id="M01" value="UC-M01  管理乘客与司机" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="92" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="M02" value="UC-M02  审核司机资质" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="197" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="M03" value="UC-M03  管理车辆与车型" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="302" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="M04" value="UC-M04  监控订单和日志" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="407" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="M05" value="UC-M05  处理超时与爽约" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="512" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="M06" value="UC-M06  处理投诉与申诉" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="617" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="M07" value="UC-M07  配置计价规则" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="722" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="M08" value="UC-M08  配置优惠活动" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="827" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="M09" value="UC-M09  查询运营报表" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="932" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="M10" value="UC-M10  查看算法实验报告" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="1037" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor0" value="管理员" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;fontFamily=SimSun;fontSize=23;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="22" y="535" width="106" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="assoc001" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="M01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc002" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="M02">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc003" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="M03">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc004" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="M04">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc005" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="M05">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc006" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="M06">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc007" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="M07">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc008" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="M08">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc009" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="M09">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc010" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="M10">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page6" name="订单与支付用例图">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1100" pageHeight="990" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="boundary" value="订单与支付子系统" style="swimlane;startSize=65;horizontal=1;whiteSpace=wrap;html=0;fontFamily=SimHei;fontSize=28;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="180" y="20" width="740" height="940" as="geometry"/>
+        </mxCell>
+        <mxCell id="O01" value="UC-O01  创建并校验订单" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="92" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="O02" value="UC-O02  执行指派与改派" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="197" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="O03" value="UC-O03  推进或取消订单" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="302" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="O04" value="UC-O04  确认支付结果" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="407" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="O05" value="UC-O05  生成结算与流水" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="512" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="O06" value="UC-O06  查询状态轨迹" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="617" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="O07" value="UC-O07  触发预约与超时" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="722" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="O08" value="UC-O08  记录状态变更日志" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="827" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor0" value="业务调用方" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;fontFamily=SimSun;fontSize=23;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="22" y="430" width="106" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="assoc001" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="O01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc002" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="O02">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc003" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="O03">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc006" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="O06">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc007" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="O07">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor1" value="支付服务" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;fontFamily=SimSun;fontSize=23;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="972" y="430" width="106" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="assoc104" value="" style="endArrow=none;html=0;entryX=1;entryY=0.5;" edge="1" parent="1" source="actor1" target="O04">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc105" value="" style="endArrow=none;html=0;entryX=1;entryY=0.5;" edge="1" parent="1" source="actor1" target="O05">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="include0" value="«include»" style="endArrow=open;endFill=0;dashed=1;html=0;fontSize=20;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="O03" target="O08">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="870" y="340"/>
+              <mxPoint x="870" y="865"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page7" name="智能服务用例图">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1100" pageHeight="780" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="boundary" value="智能服务子系统" style="swimlane;startSize=65;horizontal=1;whiteSpace=wrap;html=0;fontFamily=SimHei;fontSize=28;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="180" y="20" width="740" height="730" as="geometry"/>
+        </mxCell>
+        <mxCell id="I01" value="UC-I01  匹配订单与司机" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="92" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="I02" value="UC-I02  规划接驾路线" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="197" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="I03" value="UC-I03  规划送达路线" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="302" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="I04" value="UC-I04  预测时长与预估费" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="407" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="I05" value="UC-I05  运行派单对比实验" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="512" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="I06" value="UC-I06  评估ETA预测误差" style="ellipse;whiteSpace=wrap;html=0;fontFamily=SimSun;fontSize=32;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="260" y="617" width="580" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="actor0" value="业务调用方" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;fontFamily=SimSun;fontSize=23;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="22" y="325" width="106" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="assoc001" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="I01">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc002" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="I02">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc003" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="I03">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc004" value="" style="endArrow=none;html=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor0" target="I04">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor1" value="管理员" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;fontFamily=SimSun;fontSize=23;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="972" y="325" width="106" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="assoc105" value="" style="endArrow=none;html=0;entryX=1;entryY=0.5;" edge="1" parent="1" source="actor1" target="I05">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="assoc106" value="" style="endArrow=none;html=0;entryX=1;entryY=0.5;" edge="1" parent="1" source="actor1" target="I06">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

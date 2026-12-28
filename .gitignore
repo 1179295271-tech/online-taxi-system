@@ -1,0 +1,35 @@
+# Document rendering, extracted references, and temporary build artifacts.
+/_work/*
+!/_work/requirements/
+/_work/requirements/*
+!/_work/requirements/*.py
+!/_work/requirements/artifact.md
+
+# Office / WPS lock files and temporary files.
+~$*
+.~lock.*#
+*.tmp
+*.bak
+
+# Local configuration and credentials.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Python caches and local virtual environments.
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Frontend dependencies and generated output.
+node_modules/
+dist/
+coverage/
+
+# Operating system metadata.
+Thumbs.db
+Desktop.ini
+.DS_Store
