@@ -1,0 +1,837 @@
+# 完整接口目录
+
+由catalog.json生成。修改JSON后执行python scripts/render_team_plan.py。目录同时记录已有和规划操作，未完成项不表示当前可以调用。
+
+除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
+
+共75项操作。每项仅一名后端负责人，页面调用方单列。
+
+| 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
+| --- | --- | --- | --- | --- | --- | --- |
+| API-001 | `GET /health` | A | 全组 | [A01](../development/roadmap.md#a01) | 已有能力 | 骨架扩展 |
+| API-002 | `POST /auth/login` | A | A、B、C、D | [A04](../development/roadmap.md#a04) | 部分实现 | 设计已有 |
+| API-003 | `POST /auth/logout` | A | A、B、C、D | [A01](../development/roadmap.md#a01) | 已有能力 | 设计已有 |
+| API-004 | `GET /me` | A | A、B、C、D | [A03](../development/roadmap.md#a03) | 已有能力 | 设计已有 |
+| API-005 | `PATCH /me` | A | A | [A03](../development/roadmap.md#a03) | 待开发 | 设计已有 |
+| API-006 | `POST /auth/sms` | A | A | [A02](../development/roadmap.md#a02) | 待开发 | 设计已有 |
+| API-007 | `POST /auth/register` | A | A | [A02](../development/roadmap.md#a02) | 待开发 | 设计已有 |
+| API-008 | `POST /files` | A | A、C | [A03](../development/roadmap.md#a03) | 待开发 | 设计已有 |
+| API-009 | `GET /files/{id}` | A | A、C | [A03](../development/roadmap.md#a03) | 待开发 | 建议补全 |
+| API-010 | `POST /me/identity` | A | A、C | [A03](../development/roadmap.md#a03) | 待开发 | 设计已有 |
+| API-011 | `GET /me/contacts` | B | B | [B02](../development/roadmap.md#b02) | 已有能力 | 设计已有 |
+| API-012 | `POST /me/contacts` | B | B | [B02](../development/roadmap.md#b02) | 待开发 | 设计已有 |
+| API-013 | `DELETE /me/contacts/{id}` | B | B | [B02](../development/roadmap.md#b02) | 待开发 | 建议补全 |
+| API-014 | `GET /drivers/me` | C | C | [C03](../development/roadmap.md#c03) | 部分实现 | 骨架扩展 |
+| API-015 | `POST /drivers/me/materials` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 设计已有 |
+| API-016 | `GET /drivers/me/materials` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 建议补全 |
+| API-017 | `POST /drivers/me/online` | C | C | [C04](../development/roadmap.md#c04) | 待开发 | 设计已有 |
+| API-018 | `GET /drivers/me/hall` | C | C | [C04](../development/roadmap.md#c04) | 待开发 | 设计已有 |
+| API-019 | `POST /drivers/me/locations` | C | C | [C05](../development/roadmap.md#c05) | 待开发 | 设计已有 |
+| API-020 | `GET /drivers/me/income` | C | C | [C06](../development/roadmap.md#c06) | 待开发 | 设计已有 |
+| API-021 | `GET /drivers/me/reviews` | B | C | [B07](../development/roadmap.md#b07) | 待开发 | 设计已有 |
+| API-022 | `POST /quotes` | D | B | [D02](../development/roadmap.md#d02) | 待开发 | 设计已有 |
+| API-023 | `POST /orders` | D | B | [D03](../development/roadmap.md#d03) | 待开发 | 设计已有 |
+| API-024 | `GET /orders` | D | B、C | [D03](../development/roadmap.md#d03) | 部分实现 | 设计已有 |
+| API-025 | `GET /orders/{id}` | D | B、C | [D03](../development/roadmap.md#d03) | 待开发 | 设计已有 |
+| API-026 | `POST /orders/{id}/cancel` | D | B、C | [D03](../development/roadmap.md#d03) | 待开发 | 设计已有 |
+| API-027 | `POST /orders/{id}/accept` | D | C | [D03](../development/roadmap.md#d03) | 待开发 | 设计已有 |
+| API-028 | `POST /offers/{id}/reject` | D | C | [D06](../development/roadmap.md#d06) | 待开发 | 设计已有 |
+| API-029 | `POST /orders/{id}/arrive` | D | C | [D04](../development/roadmap.md#d04) | 待开发 | 设计已有 |
+| API-030 | `POST /orders/{id}/start` | D | C | [D04](../development/roadmap.md#d04) | 待开发 | 设计已有 |
+| API-031 | `POST /orders/{id}/end` | D | C | [D04](../development/roadmap.md#d04) | 待开发 | 设计已有 |
+| API-032 | `POST /orders/{id}/payments` | D | B | [D05](../development/roadmap.md#d05) | 待开发 | 设计已有 |
+| API-033 | `GET /payments/{id}` | D | B、C | [D05](../development/roadmap.md#d05) | 待开发 | 设计已有 |
+| API-034 | `POST /payment-notifications/{provider}` | D | 外部服务 | [D05](../development/roadmap.md#d05) | 待开发 | 设计已有 |
+| API-035 | `POST /orders/{id}/reviews` | B | B | [B07](../development/roadmap.md#b07) | 待开发 | 设计已有 |
+| API-036 | `GET /orders/export` | B | B | [B08](../development/roadmap.md#b08) | 待开发 | 设计已有 |
+| API-037 | `POST /orders/{id}/shares` | B | B | [B08](../development/roadmap.md#b08) | 待开发 | 设计已有 |
+| API-038 | `DELETE /orders/{id}/shares/{share_id}` | B | B | [B08](../development/roadmap.md#b08) | 待开发 | 建议补全 |
+| API-039 | `GET /shares/{token}` | B | 分享访问者 | [B08](../development/roadmap.md#b08) | 待开发 | 设计已有 |
+| API-040 | `POST /tickets` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 设计已有 |
+| API-041 | `GET /tickets` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 设计已有 |
+| API-042 | `GET /admin/overview` | C | C | [C09](../development/roadmap.md#c09) | 已有能力 | 骨架扩展 |
+| API-043 | `GET /admin/accounts` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 建议补全 |
+| API-044 | `GET /admin/accounts/{id}` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 设计已有 |
+| API-045 | `PATCH /admin/accounts/{id}` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 设计已有 |
+| API-046 | `GET /admin/qualifications` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 设计已有 |
+| API-047 | `POST /admin/qualifications` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 设计已有 |
+| API-048 | `GET /admin/vehicles` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 设计已有 |
+| API-049 | `POST /admin/vehicles` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 设计已有 |
+| API-050 | `PATCH /admin/vehicles/{id}` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 建议补全 |
+| API-051 | `GET /admin/vehicle-types` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 建议补全 |
+| API-052 | `POST /admin/vehicle-types` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 建议补全 |
+| API-053 | `PATCH /admin/vehicle-types/{id}` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 建议补全 |
+| API-054 | `GET /admin/orders` | C | C | [C09](../development/roadmap.md#c09) | 待开发 | 设计已有 |
+| API-055 | `POST /admin/tickets/{id}/resolve` | C | C | [C07](../development/roadmap.md#c07) | 待开发 | 设计已有 |
+| API-056 | `POST /admin/pricing-versions` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 设计已有 |
+| API-057 | `GET /admin/pricing-versions` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 建议补全 |
+| API-058 | `POST /admin/promotions` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 设计已有 |
+| API-059 | `GET /admin/promotions` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 建议补全 |
+| API-060 | `GET /admin/reports` | C | C | [C09](../development/roadmap.md#c09) | 待开发 | 设计已有 |
+| API-061 | `POST /admin/refunds` | D | C | [D08](../development/roadmap.md#d08) | 待开发 | 设计已有 |
+| API-062 | `POST /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 设计已有 |
+| API-063 | `GET /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 设计已有 |
+| API-064 | `GET /admin/algorithm-runs/{id}` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 建议补全 |
+| API-065 | `GET /vehicle-types` | C | B | [C02](../development/roadmap.md#c02) | 待开发 | 建议补全 |
+| API-066 | `GET /promotions` | C | B | [C08](../development/roadmap.md#c08) | 待开发 | 建议补全 |
+| API-067 | `GET /map/search` | B | B、C | [B03](../development/roadmap.md#b03) | 待开发 | 建议补全 |
+| API-068 | `GET /map/reverse-geocode` | B | B、C | [B03](../development/roadmap.md#b03) | 待开发 | 建议补全 |
+| API-069 | `GET /map/reference-driving` | B | B、C | [B03](../development/roadmap.md#b03) | 待开发 | 建议补全 |
+| API-070 | `GET /demo/route` | D | B | [D02](../development/roadmap.md#d02) | 已有能力 | 骨架扩展 |
+| API-071 | `WS /ws` | A | B、C | [A06](../development/roadmap.md#a06) | 待开发 | 建议补全 |
+| API-072 | `POST /internal/events` | A | D | [A06](../development/roadmap.md#a06) | 待开发 | 设计已有 |
+| API-073 | `GET /admin/tickets` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
+| API-074 | `GET /tickets/{id}` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
+| API-075 | `POST /tickets/{id}/events` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
+
+## 操作明细
+
+### API-001 · 服务和数据库健康
+
+- 操作为`GET /health`，后端负责人A，调用方全组。
+- 权限要求为公开。
+- 请求要点为无。
+- 返回要点为status/demo。
+- 主要异常为数据库不可用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A01](../development/roadmap.md#a01)，当前已有能力，来源为骨架扩展。
+
+### API-002 · 登录
+
+- 操作为`POST /auth/login`，后端负责人A，调用方A、B、C、D。
+- 权限要求为公开。
+- 请求要点为phone/password。
+- 返回要点为access_token/expires_at/role。
+- 主要异常为凭据错误/禁用；登录限流待补。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A04](../development/roadmap.md#a04)，当前部分实现，来源为设计已有。
+
+### API-003 · 退出
+
+- 操作为`POST /auth/logout`，后端负责人A，调用方A、B、C、D。
+- 权限要求为已登录。
+- 请求要点为无。
+- 返回要点为true。
+- 主要异常为会话过期。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A01](../development/roadmap.md#a01)，当前已有能力，来源为设计已有。
+
+### API-004 · 个人资料
+
+- 操作为`GET /me`，后端负责人A，调用方A、B、C、D。
+- 权限要求为已登录。
+- 请求要点为无。
+- 返回要点为脱敏Profile，id/role/display_name/phone/identity_status。
+- 主要异常为会话失效。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A03](../development/roadmap.md#a03)，当前已有能力，来源为设计已有。
+
+### API-005 · 修改个人资料
+
+- 操作为`PATCH /me`，后端负责人A，调用方A。
+- 权限要求为本人。
+- 请求要点为白名单display_name等，禁止role/status。
+- 返回要点为Profile。
+- 主要异常为非法字段/权限。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A03](../development/roadmap.md#a03)，当前待开发，来源为设计已有。
+
+### API-006 · 发送验证码
+
+- 操作为`POST /auth/sms`，后端负责人A，调用方A。
+- 权限要求为公开。
+- 请求要点为phone/purpose/request标识。
+- 返回要点为challenge_id/expires_in，测试配置可有测试提示。
+- 主要异常为频率/渠道不可用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A02](../development/roadmap.md#a02)，当前待开发，来源为设计已有。
+
+### API-007 · 注册
+
+- 操作为`POST /auth/register`，后端负责人A，调用方A。
+- 权限要求为公开。
+- 请求要点为phone/challenge_id/code/password/role，仅PASSENGER或DRIVER。
+- 返回要点为account_id。
+- 主要异常为挑战过期/已消费/手机号重复。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A02](../development/roadmap.md#a02)，当前待开发，来源为设计已有。
+
+### API-008 · 私有材料上传
+
+- 操作为`POST /files`，后端负责人A，调用方A、C。
+- 权限要求为已登录按材料用途。
+- 请求要点为multipart file，JPG/PNG≤5MB。
+- 返回要点为file_id/mime_type/size_bytes。
+- 主要异常为格式/体积/归属。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A03](../development/roadmap.md#a03)，当前待开发，来源为设计已有。
+
+### API-009 · 受控材料读取
+
+- 操作为`GET /files/{id}`，后端负责人A，调用方A、C。
+- 权限要求为本人或授权审核员。
+- 请求要点为path id。
+- 返回要点为图片文件流。
+- 主要异常为他人材料/不存在。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A03](../development/roadmap.md#a03)，当前待开发，来源为建议补全。
+
+### API-010 · 提交乘客实名
+
+- 操作为`POST /me/identity`，后端负责人A，调用方A、C。
+- 权限要求为乘客本人。
+- 请求要点为file_id、必要姓名字段。
+- 返回要点为submission_id/status=PENDING。
+- 主要异常为材料无权/版本。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A03](../development/roadmap.md#a03)，当前待开发，来源为设计已有。
+
+### API-011 · 联系人列表
+
+- 操作为`GET /me/contacts`，后端负责人B，调用方B。
+- 权限要求为乘客本人。
+- 请求要点为无。
+- 返回要点为Contact[]。
+- 主要异常为会话/权限。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B02](../development/roadmap.md#b02)，当前已有能力，来源为设计已有。
+
+### API-012 · 新增联系人
+
+- 操作为`POST /me/contacts`，后端负责人B，调用方B。
+- 权限要求为乘客本人。
+- 请求要点为name/phone。
+- 返回要点为Contact。
+- 主要异常为字段无效。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B02](../development/roadmap.md#b02)，当前待开发，来源为设计已有。
+
+### API-013 · 删除联系人
+
+- 操作为`DELETE /me/contacts/{id}`，后端负责人B，调用方B。
+- 权限要求为乘客本人。
+- 请求要点为path id。
+- 返回要点为删除结果。
+- 主要异常为归属/不存在。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B02](../development/roadmap.md#b02)，当前待开发，来源为建议补全。
+
+### API-014 · 司机档案
+
+- 操作为`GET /drivers/me`，后端负责人C，调用方C。
+- 权限要求为司机本人。
+- 请求要点为无。
+- 返回要点为qualification_status/online/vehicles，扩展审核摘要契约。
+- 主要异常为档案缺失。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C03](../development/roadmap.md#c03)，当前部分实现，来源为骨架扩展。
+
+### API-015 · 司机提交资质车辆
+
+- 操作为`POST /drivers/me/materials`，后端负责人C，调用方C。
+- 权限要求为司机本人。
+- 请求要点为file_id/type/vehicle、材料版本。
+- 返回要点为提交版本与状态。
+- 主要异常为文件无权/车牌/材料。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为设计已有。
+
+### API-016 · 查询本人审核材料
+
+- 操作为`GET /drivers/me/materials`，后端负责人C，调用方C。
+- 权限要求为司机本人。
+- 请求要点为版本/类型筛选。
+- 返回要点为本人提交与审核结果。
+- 主要异常为归属。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为建议补全。
+
+### API-017 · 出收车
+
+- 操作为`POST /drivers/me/online`，后端负责人C，调用方C。
+- 权限要求为司机本人。
+- 请求要点为online/vehicle_id。
+- 返回要点为出车状态。
+- 主要异常为未审核/车辆停用/占用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C04](../development/roadmap.md#c04)，当前待开发，来源为设计已有。
+
+### API-018 · 接单大厅
+
+- 操作为`GET /drivers/me/hall`，后端负责人C，调用方C。
+- 权限要求为合格出车司机。
+- 请求要点为服务端读取位置及车型；分页契约C01确认。
+- 返回要点为可接Order摘要分页。
+- 主要异常为资格/位置过期。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C04](../development/roadmap.md#c04)，当前待开发，来源为设计已有。
+
+### API-019 · 上传位置
+
+- 操作为`POST /drivers/me/locations`，后端负责人C，调用方C。
+- 权限要求为司机本人且有效出车/履约。
+- 请求要点为longitude/latitude/coord_system/collected_at/source。
+- 返回要点为received_at/接收状态。
+- 主要异常为旧时间/无权/坐标系/异常观测。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C05](../development/roadmap.md#c05)，当前待开发，来源为设计已有。
+
+### API-020 · 司机收入
+
+- 操作为`GET /drivers/me/income`，后端负责人C，调用方C。
+- 权限要求为司机本人。
+- 请求要点为from/to、分页。
+- 返回要点为汇总/流水/冲正。
+- 主要异常为区间/权限。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C06](../development/roadmap.md#c06)，当前待开发，来源为设计已有。
+
+### API-021 · 司机本人评价
+
+- 操作为`GET /drivers/me/reviews`，后端负责人B，调用方C。
+- 权限要求为司机本人。
+- 请求要点为分页。
+- 返回要点为评价分页。
+- 主要异常为权限。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B07](../development/roadmap.md#b07)，当前待开发，来源为设计已有。
+
+### API-022 · 正式路线费用报价
+
+- 操作为`POST /quotes`，后端负责人D，调用方B。
+- 权限要求为已登录乘客。
+- 请求要点为QuoteRequest。
+- 返回要点为QuoteDTO。
+- 主要异常为无路/无法预测/优惠/车型。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D02](../development/roadmap.md#d02)，当前待开发，来源为设计已有。
+
+### API-023 · 创建即时或预约订单
+
+- 操作为`POST /orders`，后端负责人D，调用方B。
+- 权限要求为实名乘客。
+- 请求要点为quote_id/type/appointment_at。
+- 返回要点为OrderDTO。
+- 主要异常为报价过期变化/冲突/预约时间。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D03](../development/roadmap.md#d03)，当前待开发，来源为设计已有。
+
+### API-024 · 本人订单列表
+
+- 操作为`GET /orders`，后端负责人D，调用方B、C。
+- 权限要求为乘客/司机本人。
+- 请求要点为page/page_size/status，from/to待补。
+- 返回要点为分页OrderSummary；完整过滤待补。
+- 主要异常为非法分页/权限。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D03](../development/roadmap.md#d03)，当前部分实现，来源为设计已有。
+
+### API-025 · 授权订单详情
+
+- 操作为`GET /orders/{id}`，后端负责人D，调用方B、C。
+- 权限要求为本人司乘或管理员。
+- 请求要点为path id。
+- 返回要点为OrderDTO含账单/日志摘要。
+- 主要异常为归属/不存在。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D03](../development/roadmap.md#d03)，当前待开发，来源为设计已有。
+
+### API-026 · 取消
+
+- 操作为`POST /orders/{id}/cancel`，后端负责人D，调用方B、C。
+- 权限要求为本人乘客/授权管理员。
+- 请求要点为reason/expected_version。
+- 返回要点为OrderDTO。
+- 主要异常为状态冲突/归属。
+- 幂等键需要，expected_version需要。
+- 交付任务[D03](../development/roadmap.md#d03)，当前待开发，来源为设计已有。
+
+### API-027 · 抢单或接受指派
+
+- 操作为`POST /orders/{id}/accept`，后端负责人D，调用方C。
+- 权限要求为合格司机。
+- 请求要点为offer_id可空/expected_version。
+- 返回要点为OrderDTO。
+- 主要异常为占用/资格/版本/指派无权。
+- 幂等键需要，expected_version需要。
+- 交付任务[D03](../development/roadmap.md#d03)，当前待开发，来源为设计已有。
+
+### API-028 · 拒绝指派
+
+- 操作为`POST /offers/{id}/reject`，后端负责人D，调用方C。
+- 权限要求为被指派司机。
+- 请求要点为reason。
+- 返回要点为改派状态。
+- 主要异常为已过期/归属。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D06](../development/roadmap.md#d06)，当前待开发，来源为设计已有。
+
+### API-029 · 到达上车点
+
+- 操作为`POST /orders/{id}/arrive`，后端负责人D，调用方C。
+- 权限要求为本人履约司机。
+- 请求要点为expected_version。
+- 返回要点为OrderDTO/冻结账单。
+- 主要异常为状态/版本/观测异常。
+- 幂等键需要，expected_version需要。
+- 交付任务[D04](../development/roadmap.md#d04)，当前待开发，来源为设计已有。
+
+### API-030 · 开始载客
+
+- 操作为`POST /orders/{id}/start`，后端负责人D，调用方C。
+- 权限要求为本人履约司机。
+- 请求要点为expected_version。
+- 返回要点为OrderDTO/冻结账单。
+- 主要异常为状态/版本/观测异常。
+- 幂等键需要，expected_version需要。
+- 交付任务[D04](../development/roadmap.md#d04)，当前待开发，来源为设计已有。
+
+### API-031 · 结束载客
+
+- 操作为`POST /orders/{id}/end`，后端负责人D，调用方C。
+- 权限要求为本人履约司机。
+- 请求要点为expected_version，实测观测服务端获取。
+- 返回要点为OrderDTO/冻结账单。
+- 主要异常为状态/版本/观测异常。
+- 幂等键需要，expected_version需要。
+- 交付任务[D04](../development/roadmap.md#d04)，当前待开发，来源为设计已有。
+
+### API-032 · 发起支付
+
+- 操作为`POST /orders/{id}/payments`，后端负责人D，调用方B。
+- 权限要求为本人乘客。
+- 请求要点为channel，金额来自服务端账单。
+- 返回要点为PaymentDTO/渠道参数。
+- 主要异常为已有在途/金额/状态。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D05](../development/roadmap.md#d05)，当前待开发，来源为设计已有。
+
+### API-033 · 支付查询
+
+- 操作为`GET /payments/{id}`，后端负责人D，调用方B、C。
+- 权限要求为本人或管理员。
+- 请求要点为path id。
+- 返回要点为核实后的PaymentDTO。
+- 主要异常为归属/渠道未知。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D05](../development/roadmap.md#d05)，当前待开发，来源为设计已有。
+
+### API-034 · 可信支付通知
+
+- 操作为`POST /payment-notifications/{provider}`，后端负责人D，调用方外部服务。
+- 权限要求为渠道来源验证，不用乘客Bearer。
+- 请求要点为渠道原始通知和来源信息。
+- 返回要点为渠道确认回执。
+- 主要异常为来源/金额/订单/交易号。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D05](../development/roadmap.md#d05)，当前待开发，来源为设计已有。
+
+### API-035 · 提交评价
+
+- 操作为`POST /orders/{id}/reviews`，后端负责人B，调用方B。
+- 权限要求为本人已完成订单乘客。
+- 请求要点为score/content。
+- 返回要点为review_id。
+- 主要异常为未完成/已评价/归属。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B07](../development/roadmap.md#b07)，当前待开发，来源为设计已有。
+
+### API-036 · 历史导出
+
+- 操作为`GET /orders/export`，后端负责人B，调用方B。
+- 权限要求为乘客本人。
+- 请求要点为时间/状态/CSV或PDF，最多1000。
+- 返回要点为文件流/生成信息。
+- 主要异常为超限/权限/区间。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B08](../development/roadmap.md#b08)，当前待开发，来源为设计已有。
+
+### API-037 · 创建受限分享
+
+- 操作为`POST /orders/{id}/shares`，后端负责人B，调用方B。
+- 权限要求为本人乘客。
+- 请求要点为订单id。
+- 返回要点为链接/到期时刻。
+- 主要异常为归属/状态。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B08](../development/roadmap.md#b08)，当前待开发，来源为设计已有。
+
+### API-038 · 撤销分享
+
+- 操作为`DELETE /orders/{id}/shares/{share_id}`，后端负责人B，调用方B。
+- 权限要求为本人乘客。
+- 请求要点为订单id/share_id。
+- 返回要点为撤销结果。
+- 主要异常为归属。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B08](../development/roadmap.md#b08)，当前待开发，来源为建议补全。
+
+### API-039 · 访问脱敏分享
+
+- 操作为`GET /shares/{token}`，后端负责人B，调用方分享访问者。
+- 权限要求为有效分享令牌。
+- 请求要点为path token。
+- 返回要点为有限脱敏行程视图。
+- 主要异常为撤销/过期/不存在。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B08](../development/roadmap.md#b08)，当前待开发，来源为设计已有。
+
+### API-040 · 提交投诉申诉
+
+- 操作为`POST /tickets`，后端负责人C，调用方B、C。
+- 权限要求为相关司乘。
+- 请求要点为order_id/type/content/受控证据file_id。
+- 返回要点为TicketDTO。
+- 主要异常为归属/证据/类型。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C07](../development/roadmap.md#c07)，当前待开发，来源为设计已有。
+
+### API-041 · 查看本人工单
+
+- 操作为`GET /tickets`，后端负责人C，调用方B、C。
+- 权限要求为相关司乘。
+- 请求要点为order_id/type/分页。
+- 返回要点为工单分页。
+- 主要异常为归属/查询范围。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C07](../development/roadmap.md#c07)，当前待开发，来源为设计已有。
+
+### API-042 · 基础运营概览
+
+- 操作为`GET /admin/overview`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为无。
+- 返回要点为passengers/drivers/online/orders。
+- 主要异常为权限。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C09](../development/roadmap.md#c09)，当前已有能力，来源为骨架扩展。
+
+### API-043 · 账户列表
+
+- 操作为`GET /admin/accounts`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为关键字/角色/状态/分页。
+- 返回要点为账户分页。
+- 主要异常为非法筛选。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为建议补全。
+
+### API-044 · 账户详情
+
+- 操作为`GET /admin/accounts/{id}`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为id。
+- 返回要点为脱敏账户及审核状态。
+- 主要异常为权限/不存在。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为设计已有。
+
+### API-045 · 账户启停
+
+- 操作为`PATCH /admin/accounts/{id}`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为status/reason。
+- 返回要点为账户状态/审计号。
+- 主要异常为权限/并发。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为设计已有。
+
+### API-046 · 待审核列表
+
+- 操作为`GET /admin/qualifications`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为材料类型/状态/分页，乘客实名与司机资质区分。
+- 返回要点为审核记录分页。
+- 主要异常为筛选/权限。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为设计已有。
+
+### API-047 · 审核材料版本
+
+- 操作为`POST /admin/qualifications`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为submission_id/version_no/decision/opinion。
+- 返回要点为审核版本与状态。
+- 主要异常为旧版本/证据缺失。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为设计已有。
+
+### API-048 · 车辆列表
+
+- 操作为`GET /admin/vehicles`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为查询/分页。
+- 返回要点为车辆分页。
+- 主要异常为筛选。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前待开发，来源为设计已有。
+
+### API-049 · 登记车辆
+
+- 操作为`POST /admin/vehicles`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为司机/车型/车牌/材料。
+- 返回要点为车辆。
+- 主要异常为车牌重复/无效材料。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前待开发，来源为设计已有。
+
+### API-050 · 更新启停车辆
+
+- 操作为`PATCH /admin/vehicles/{id}`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为允许字段/状态/reason。
+- 返回要点为车辆/审计。
+- 主要异常为占用/资格/重复车牌。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前待开发，来源为建议补全。
+
+### API-051 · 管理车型列表
+
+- 操作为`GET /admin/vehicle-types`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为分页/状态。
+- 返回要点为车型列表。
+- 主要异常为权限/重复/关联。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前待开发，来源为建议补全。
+
+### API-052 · 新增车型
+
+- 操作为`POST /admin/vehicle-types`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为code/name。
+- 返回要点为车型。
+- 主要异常为权限/重复/关联。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前待开发，来源为建议补全。
+
+### API-053 · 修改启停车型
+
+- 操作为`PATCH /admin/vehicle-types/{id}`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为name/enabled/reason。
+- 返回要点为车型/审计。
+- 主要异常为权限/重复/关联。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前待开发，来源为建议补全。
+
+### API-054 · 后台订单监控
+
+- 操作为`GET /admin/orders`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为from/to/status/异常/分页。
+- 返回要点为订单和日志摘要分页。
+- 主要异常为筛选/权限。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C09](../development/roadmap.md#c09)，当前待开发，来源为设计已有。
+
+### API-055 · 工单处理
+
+- 操作为`POST /admin/tickets/{id}/resolve`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为decision/reason/expected工单版本由C01确认。
+- 返回要点为工单结果/审计。
+- 主要异常为非法处置/并发。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C07](../development/roadmap.md#c07)，当前待开发，来源为设计已有。
+
+### API-056 · 发布计价版本
+
+- 操作为`POST /admin/pricing-versions`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为车型/起步/里程/时长费/有效区间。
+- 返回要点为不可变规则版本。
+- 主要异常为重叠/无效金额。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前待开发，来源为设计已有。
+
+### API-057 · 查询计价版本
+
+- 操作为`GET /admin/pricing-versions`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为车型/有效期/分页。
+- 返回要点为版本列表。
+- 主要异常为筛选。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前待开发，来源为建议补全。
+
+### API-058 · 发布优惠活动与版本
+
+- 操作为`POST /admin/promotions`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为条件/额度/限次/有效期。
+- 返回要点为活动及版本。
+- 主要异常为额度/区间。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前待开发，来源为设计已有。
+
+### API-059 · 查询活动核销
+
+- 操作为`GET /admin/promotions`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为状态/分页。
+- 返回要点为活动/版本/额度。
+- 主要异常为权限。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前待开发，来源为建议补全。
+
+### API-060 · 运营报表
+
+- 操作为`GET /admin/reports`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为range/type/车型。
+- 返回要点为统计图表与口径。
+- 主要异常为区间/口径。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C09](../development/roadmap.md#c09)，当前待开发，来源为设计已有。
+
+### API-061 · 执行批准退款
+
+- 操作为`POST /admin/refunds`，后端负责人D，调用方C。
+- 权限要求为ADMIN且有效工单。
+- 请求要点为工单/支付/金额/原因。
+- 返回要点为退款记录/状态。
+- 主要异常为超额/未知/未批准。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D08](../development/roadmap.md#d08)，当前待开发，来源为设计已有。
+
+### API-062 · 创建实验
+
+- 操作为`POST /admin/algorithm-runs`，后端负责人D，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为type/dataset/config。
+- 返回要点为run_id/status。
+- 主要异常为数据模型无效。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D12](../development/roadmap.md#d12)，当前待开发，来源为设计已有。
+
+### API-063 · 实验列表
+
+- 操作为`GET /admin/algorithm-runs`，后端负责人D，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为type/status/分页。
+- 返回要点为实验分页。
+- 主要异常为筛选。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D12](../development/roadmap.md#d12)，当前待开发，来源为设计已有。
+
+### API-064 · 实验详情
+
+- 操作为`GET /admin/algorithm-runs/{id}`，后端负责人D，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为run_id。
+- 返回要点为参数/指标/版本/产物。
+- 主要异常为不存在/权限。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D12](../development/roadmap.md#d12)，当前待开发，来源为建议补全。
+
+### API-065 · 可用车型目录
+
+- 操作为`GET /vehicle-types`，后端负责人C，调用方B。
+- 权限要求为已登录司乘。
+- 请求要点为有效状态过滤。
+- 返回要点为车型id/code/name。
+- 主要异常为服务不可用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C02](../development/roadmap.md#c02)，当前待开发，来源为建议补全。
+
+### API-066 · 本人可用优惠目录
+
+- 操作为`GET /promotions`，后端负责人C，调用方B。
+- 权限要求为乘客本人。
+- 请求要点为车型/预计原价/出发时刻。
+- 返回要点为可选优惠与条件，建单仍需D复核。
+- 主要异常为条件无效。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前待开发，来源为建议补全。
+
+### API-067 · 地图地点检索代理
+
+- 操作为`GET /map/search`，后端负责人B，调用方B、C。
+- 权限要求为司乘。
+- 请求要点为keyword/region。
+- 返回要点为地点/坐标系/来源。
+- 主要异常为高德中断/范围。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B03](../development/roadmap.md#b03)，当前待开发，来源为建议补全。
+
+### API-068 · 逆地址代理
+
+- 操作为`GET /map/reverse-geocode`，后端负责人B，调用方B、C。
+- 权限要求为司乘。
+- 请求要点为point/coord_system。
+- 返回要点为地址或可解释缺失。
+- 主要异常为坐标无效/渠道。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B03](../development/roadmap.md#b03)，当前待开发，来源为建议补全。
+
+### API-069 · 参考驾车路线代理
+
+- 操作为`GET /map/reference-driving`，后端负责人B，调用方B、C。
+- 权限要求为司乘。
+- 请求要点为origin/destination。
+- 返回要点为参考路线/source=AMAP。
+- 主要异常为渠道/坐标。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B03](../development/roadmap.md#b03)，当前待开发，来源为建议补全。
+
+### API-070 · 开发固定路线预览
+
+- 操作为`GET /demo/route`，后端负责人D，调用方B。
+- 权限要求为乘客且非生产。
+- 请求要点为origin/destination预设点。
+- 返回要点为固定distance/duration/fare/simulated。
+- 主要异常为同点/非法地点。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D02](../development/roadmap.md#d02)，当前已有能力，来源为骨架扩展。
+
+### API-071 · 订单授权订阅连接
+
+- 操作为`WS /ws`，后端负责人A，调用方B、C。
+- 权限要求为5秒内鉴权+订单归属。
+- 请求要点为authenticate/subscribe_order。
+- 返回要点为事件/重同步通知。
+- 主要异常为未授权/失效/越权。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A06](../development/roadmap.md#a06)，当前待开发，来源为建议补全。
+
+### API-072 · 服务内部通知
+
+- 操作为`POST /internal/events`，后端负责人A，调用方D。
+- 权限要求为受控本机网络及服务凭据。
+- 请求要点为event_key/order_id/数据库事件号。
+- 返回要点为已读取Outbox的通知结果。
+- 主要异常为来源无权/事件不存在。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A06](../development/roadmap.md#a06)，当前待开发，来源为设计已有。
+
+### API-073 · 管理工单列表
+
+- 操作为`GET /admin/tickets`，后端负责人C，调用方B、C。
+- 权限要求为ADMIN。
+- 请求要点为类型/状态/订单/分页。
+- 返回要点为工单分页。
+- 主要异常为归属/证据无权/状态。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C07](../development/roadmap.md#c07)，当前待开发，来源为建议补全。
+
+### API-074 · 工单详情
+
+- 操作为`GET /tickets/{id}`，后端负责人C，调用方B、C。
+- 权限要求为相关司乘或ADMIN。
+- 请求要点为工单id。
+- 返回要点为事件、受控证据和处置结果。
+- 主要异常为归属/证据无权/状态。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C07](../development/roadmap.md#c07)，当前待开发，来源为建议补全。
+
+### API-075 · 补充工单证据
+
+- 操作为`POST /tickets/{id}/events`，后端负责人C，调用方B、C。
+- 权限要求为相关司乘或ADMIN。
+- 请求要点为content/file_id/event_type。
+- 返回要点为追加事件。
+- 主要异常为归属/证据无权/状态。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C07](../development/roadmap.md#c07)，当前待开发，来源为建议补全。

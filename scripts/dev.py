@@ -2,12 +2,12 @@
 
 import argparse
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import time
 import venv
+from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 backend = root / "backend"
@@ -56,6 +56,12 @@ def main():
     if not python.exists() or not vite.exists():
         sys.exit("请先运行 python scripts/dev.py --setup")
     if args.check:
+        subprocess.run(
+            [sys.executable, str(root / "scripts/check_team_plan.py")], check=True
+        )
+        subprocess.run(
+            [sys.executable, str(root / "scripts/test_team_plan.py")], check=True
+        )
         api("ruff", "check", "app", "tests", "migrations")
         api("ruff", "format", "--check", "app", "tests", "migrations")
         api("pytest", "-q")
