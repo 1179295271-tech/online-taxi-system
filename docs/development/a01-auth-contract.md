@@ -12,7 +12,7 @@ A01 对应 FR-01 至 FR-03。已接通的登录、退出、当前账户与健康
 
 `current` 从 Bearer 凭据解析账户和会话，`require` 检查允许的角色。`IdentityService.require_active` 返回经复核的 Principal。乘客未提交材料时 identity_status 返回 NOT_REQUIRED，自愿提交后返回实际审核状态，叫车与预约只校验有效乘客会话。司机业务要求实名时，`require_identity` 检查 APPROVED，其他状态返回 403 / IDENTITY_REQUIRED。该方法由具体用例选择调用。各角色登录与读取本人资料的测试可直接复用 [现有用例](../../backend/tests/test_framework.py)。
 
-成功 JSON 包含 data 和 trace_id。失败 JSON 包含 error.code、message、details、trace_id，响应头 X-Trace-Id 与正文一致。输入错误的 details 为字段位置列表，例如 `[["body","phone"]]`。无额外信息时为 null。凭据错误返回 401 / INVALID_CREDENTIALS，凭据缺失、过期或已退出返回 401 / SESSION_EXPIRED，账户停用或会话版本失效返回 401 / SESSION_REVOKED，角色不符返回 403 / FORBIDDEN。数据库不可用时健康检查返回 503 / DATABASE_UNAVAILABLE。
+成功 JSON 包含 data 和 trace_id。失败 JSON 包含 error.code、message、details、trace_id，响应头 X-Trace-Id 与正文一致。输入错误的 details 为字段位置列表，例如 `[["body","phone"]]`。无额外信息时为 null。凭据错误返回 401 / INVALID_CREDENTIALS。格式合法的手机号未注册时，登录页显示“该手机号未注册”。凭据缺失、过期或已退出返回 401 / SESSION_EXPIRED，账户停用或会话版本失效返回 401 / SESSION_REVOKED，角色不符返回 403 / FORBIDDEN。数据库不可用时健康检查返回 503 / DATABASE_UNAVAILABLE。
 
 ## 短信与文件的测试替身
 

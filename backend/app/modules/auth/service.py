@@ -37,12 +37,14 @@ def digest(token: str):
 def login(db: Session, credentials: Credentials):
     account = db.scalar(select(UserAccount).filter_by(phone=credentials.phone))
     try:
-        hasher.verify(
+        password_valid = hasher.verify(
             account.password_hash if account else _dummy, credentials.password.get_secret_value()
         )
     except VerificationError:
-        raise BusinessError(401, "INVALID_CREDENTIALS", "手机号或密码错误") from None
-    if not account or account.status != "ACTIVE":
+        password_valid = False
+    if account is None:
+        raise BusinessError(401, "INVALID_CREDENTIALS", "该手机号未注册")
+    if not password_valid or account.status != "ACTIVE":
         raise BusinessError(401, "INVALID_CREDENTIALS", "手机号或密码错误")
     token = secrets.token_urlsafe(32)
     expires = utcnow() + timedelta(minutes=settings.session_minutes)

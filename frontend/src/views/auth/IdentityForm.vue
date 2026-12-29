@@ -116,8 +116,7 @@ async function submit() {
           autocomplete="name"
           minlength="2"
           pattern="\p{Script=Han}{2,64}"
-          title="姓名须为至少两个汉字"
-          placeholder="请输入证件上的姓名，至少两个汉字"
+          placeholder="请输入证件上的姓名"
         />
         <label for="document-number">{{ numberLabel }}</label>
         <input

@@ -66,9 +66,16 @@ def test_demo_and_order_pagination():
 
 def test_errors():
     assert client.get(api + "/me").status_code == 401
-    for phone, expected in [("19900000001", 401), ("xxx", 422)]:
+    for phone, expected, message in [
+        ("19900000001", 401, "手机号或密码错误"),
+        ("19900000008", 401, "该手机号未注册"),
+        ("xxx", 422, None),
+    ]:
         r = client.post(api + "/auth/login", json={"phone": phone, "password": "bad_password"})
         assert r.status_code == expected and "bad_password" not in r.text
+        if message:
+            assert r.json()["error"]["code"] == "INVALID_CREDENTIALS"
+            assert r.json()["error"]["message"] == message
         assert r.json()["error"]["trace_id"] == r.headers["x-trace-id"]
 
 
