@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, select
 
 from app.core.dependencies import DB, Role, require
-from app.core.http import Page, Result, ok
+from app.core.http import Page, Result, error_responses, ok
 from app.modules.driver.models import DriverProfile
 
 from .models import RideOrder
@@ -12,7 +12,12 @@ access = Depends(require(Role.DRIVER, Role.PASSENGER))
 router = APIRouter(tags=["订单与支付"])
 
 
-@router.get("/orders", response_model=Result[Page[OrderSummary]], summary="本人的订单列表")
+@router.get(
+    "/orders",
+    responses=error_responses(422),
+    response_model=Result[Page[OrderSummary]],
+    summary="本人的订单列表",
+)
 def orders(
     request: Request,
     db: DB,
