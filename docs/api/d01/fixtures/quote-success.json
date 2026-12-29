@@ -1,0 +1,64 @@
+{
+  "data": {
+    "quote_id": "10001",
+    "expires_at": "2027-01-02T08:02:00+08:00",
+    "origin": {
+      "name": "校园北门",
+      "node_id": "11",
+      "longitude": 117.1001,
+      "latitude": 39.1001,
+      "coord_system": "GCJ02"
+    },
+    "destination": {
+      "name": "市区图书馆",
+      "node_id": "15",
+      "longitude": 117.1401,
+      "latitude": 39.1301,
+      "coord_system": "GCJ02"
+    },
+    "vehicle_type_id": "1",
+    "departure_at": "2027-01-02T08:00:00+08:00",
+    "pricing_rule_id": "101",
+    "promotion_version_id": "301",
+    "route": {
+      "source": "SELF_DIJKSTRA",
+      "network_version": "demo-network-v1",
+      "from_node_id": "11",
+      "to_node_id": "15",
+      "edge_ids": [
+        "21",
+        "22"
+      ],
+      "polyline": [
+        {
+          "longitude": 117.1001,
+          "latitude": 39.1001,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.1401,
+          "latitude": 39.1301,
+          "coord_system": "GCJ02"
+        }
+      ],
+      "distance_m": 12000
+    },
+    "service_eta": {
+      "segment_type": "SERVICE",
+      "duration_s": 1680,
+      "estimated_arrival_at": "2027-01-02T08:28:00+08:00",
+      "method": "HISTORICAL",
+      "model_version": null,
+      "updated_at": "2027-01-02T08:00:00+08:00"
+    },
+    "fare": {
+      "base": "8.00",
+      "distance": "16.20",
+      "duration": "5.40",
+      "discount": "5.00",
+      "rounding_adjustment": "0.00",
+      "total": "24.60"
+    }
+  },
+  "trace_id": "d01-quote"
+}
