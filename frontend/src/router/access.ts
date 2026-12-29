@@ -5,8 +5,13 @@ export const homes = {
   ADMIN: "/admin",
 };
 export const roleNames = { PASSENGER: "乘客", DRIVER: "司机", ADMIN: "管理员" };
-export function redirect(role: Types["Role"] | undefined, path: string) {
+export function redirect(
+  role: Types["Role"] | undefined,
+  path: string,
+  passengerOnly = false,
+) {
   if (!role) return path === "/login" ? true : "/login";
+  if (passengerOnly) return role === "PASSENGER" || homes[role];
   if (
     path === homes[role] ||
     path === "/profile" ||
