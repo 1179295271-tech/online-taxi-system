@@ -102,8 +102,8 @@
         "A"
       ],
       "task": "A03",
-      "auth": "已登录乘客或司机本人",
-      "request": "昵称 display_name、avatar_file_id 或 phone_change（新手机号、换绑挑战和验证码）；司机昵称与头像由实名资料决定",
+      "auth": "已登录本人",
+      "request": "昵称 display_name、avatar_file_id 或 phone_change（新手机号、换绑挑战和验证码）；司机昵称与头像由实名资料决定，管理员工号和所属部门只读",
       "response": "Profile",
       "errors": "非法字段、验证码错误/过期、号码已绑定、权限",
       "source": "design",
@@ -1486,7 +1486,7 @@
         "A"
       ],
       "task": "A03",
-      "auth": "已登录乘客或司机本人",
+      "auth": "已登录本人",
       "request": "新手机号 phone、request_id；固定用途 CHANGE_PHONE，绑定当前账户",
       "response": "challenge_id/expires_in，测试配置可有测试提示",
       "errors": "手机号占用/格式/频率/渠道不可用",

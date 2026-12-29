@@ -161,7 +161,7 @@ async function submitted(result: Types["IdentityReview"]) {
           <h2>{{ user.display_name || "司机" }}</h2>
           <p>{{ roleNames[user.role] }}账户</p>
         </div>
-        <template v-if="user.role === 'PASSENGER'">
+        <template v-if="!driver">
           <button
             class="action avatar-action"
             :disabled="busy"
@@ -181,11 +181,7 @@ async function submitted(result: Types["IdentityReview"]) {
       </div>
       <div class="row">
         <span class="label">昵称</span>
-        <form
-          v-if="editing && user.role === 'PASSENGER'"
-          class="edit"
-          @submit.prevent="saveName"
-        >
+        <form v-if="editing && !driver" class="edit" @submit.prevent="saveName">
           <input
             v-model="name"
             aria-label="昵称"
@@ -208,7 +204,7 @@ async function submitted(result: Types["IdentityReview"]) {
         <template v-else
           ><span>{{ user.display_name || "提交实名资料后显示姓名" }}</span>
           <button
-            v-if="user.role === 'PASSENGER'"
+            v-if="!driver"
             class="action"
             :disabled="busy"
             @click="
@@ -231,7 +227,7 @@ async function submitted(result: Types["IdentityReview"]) {
       <div class="row">
         <span class="label">手机号</span><span>{{ user.phone }}</span>
         <button
-          v-if="user.role !== 'ADMIN' && !changingPhone"
+          v-if="!changingPhone"
           class="action"
           @click="changingPhone = true"
         >
@@ -239,7 +235,7 @@ async function submitted(result: Types["IdentityReview"]) {
         </button>
       </div>
       <PhoneChangeForm
-        v-if="user.role !== 'ADMIN' && changingPhone"
+        v-if="changingPhone"
         @saved="phoneSaved"
         @cancel="changingPhone = false"
       />

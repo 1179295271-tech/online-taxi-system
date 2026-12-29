@@ -61,8 +61,6 @@ def lock_account(db: Session, account_id: int) -> UserAccount:
 
 
 def edit(db: Session, principal: Principal, body: ProfileUpdate) -> Profile:
-    if principal.account.role == "ADMIN":
-        raise BusinessError(403, "FORBIDDEN", "管理员资料由系统维护")
     if principal.account.role == "DRIVER" and (body.display_name or body.avatar_file_id):
         raise BusinessError(403, "FORBIDDEN", "司机昵称与头像随实名资料更新")
     account = lock_account(db, principal.account.id)

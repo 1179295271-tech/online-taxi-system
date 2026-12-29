@@ -14,7 +14,7 @@ from app.main import app
 from app.manage_staff import assign
 from app.modules.auth import files
 from app.modules.auth.models import AuthSession, IdentityDocument, PrivateFile, SmsChallenge, UserAccount
-from app.modules.auth.service import IdentityService, resolve, utcnow
+from app.modules.auth.service import IdentityService, hasher, resolve, utcnow
 from app.modules.driver.models import DriverProfile, QualificationSubmission
 from app.modules.order.models import RequestDedup
 from app.seed import DEMO_PASSWORD
@@ -36,10 +36,21 @@ def fresh():
     def register(role):
         phone = "181" + str(uuid4().int)[:8]
         phones.append(phone)
+        password = "A03-test"
+        if role == "ADMIN":
+            with SessionLocal.begin() as db:
+                db.add(
+                    UserAccount(
+                        phone=phone,
+                        password_hash=hasher.hash(password),
+                        role=role,
+                        display_name="测试管理员",
+                    )
+                )
+            return login(phone, password)
         challenge = client.post(
             "auth/sms", json={"phone": phone, "purpose": "REGISTER", "request_id": uuid4().hex}
         ).json()["data"]
-        password = "A03-test"
         assert (
             client.post(
                 "auth/register",
@@ -303,7 +314,7 @@ def test_previous_driver_version_can_supply_licenses(fresh):
     assert client.get("me", headers=driver).json()["data"]["identity_details_complete"]
 
 
-@pytest.mark.parametrize("role", ["PASSENGER", "DRIVER"])
+@pytest.mark.parametrize("role", ["PASSENGER", "DRIVER", "ADMIN"])
 def test_phone_change_verifies_new_number_and_moves_login(fresh, role):
     owner = fresh(role)
     other = fresh("PASSENGER")
@@ -361,32 +372,28 @@ def test_phone_change_verifies_new_number_and_moves_login(fresh, role):
             db.execute(delete(RequestDedup).where(RequestDedup.account_scope == new))
 
 
-def test_admin_staff_is_system_managed():
-    admin = login("19900000003")
+def test_admin_staff_is_system_managed(fresh):
+    admin = fresh("ADMIN")
     profile = client.get("me", headers=admin).json()["data"]
     account_id = int(profile["id"])
     assert profile["employee_no"] == f"ADM-{account_id:06d}"
     assert profile["department"] == "平台运营部"
-    change = {"phone": "18600000000", "challenge_id": "1", "code": "123456"}
-    for update in ({"display_name": "自改昵称"}, {"avatar_file_id": "1"}, {"phone_change": change}):
-        assert client.patch("me", headers=admin, json=update).status_code == 403
+    avatar = upload(admin, "AVATAR", picture()).json()["data"]["file_id"]
+    assert (
+        client.patch(
+            "me", headers=admin, json={"avatar_file_id": avatar, "display_name": "新昵称"}
+        ).status_code
+        == 200
+    )
     for update in ({"employee_no": "X1"}, {"department": "自选部门"}):
         assert client.patch("me", headers=admin, json=update).status_code == 422
-    assert (
-        client.post(
-            "me/phone/sms", headers=admin, json={"phone": change["phone"], "request_id": "test"}
-        ).status_code
-        == 403
-    )
-    assert upload(admin, "AVATAR", picture()).status_code == 403
-    assert client.get("me", headers=admin).json()["data"] == profile
-    try:
-        with SessionLocal.begin() as db:
-            assign(db, account_id, "客服部", "OPS-101")
-        updated = client.get("me", headers=admin).json()["data"]
-        assert (updated["department"], updated["employee_no"]) == ("客服部", "OPS-101")
-    finally:
-        with SessionLocal.begin() as db:
-            assign(db, account_id, profile["department"], profile["employee_no"])
+    assert client.get("me", headers=admin).json()["data"] == profile | {
+        "avatar_file_id": avatar,
+        "display_name": "新昵称",
+    }
+    with SessionLocal.begin() as db:
+        assign(db, account_id, "客服部", "OPS-101")
+    updated = client.get("me", headers=admin).json()["data"]
+    assert (updated["department"], updated["employee_no"]) == ("客服部", "OPS-101")
     passenger = client.get("me", headers=login("19900000001")).json()["data"]
     assert passenger["department"] is None and passenger["employee_no"] is None
