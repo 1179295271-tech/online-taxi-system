@@ -147,11 +147,11 @@
 - 负责人为C，建议分支为`feature/C03-功能英文名`。
 - 前置任务为A03、C01、C02。
 - 实现内容为实现司机 materials 提交/列表、管理审核列表与版本化处理、账户详情与启停；支持司机强制和乘客自愿提交的实名材料审核。
-- 提供或消费的接口包括`GET /drivers/me`、`POST /drivers/me/materials`、`GET /drivers/me/materials`、`GET /admin/accounts`、`GET /admin/accounts/{id}`、`PATCH /admin/accounts/{id}`、`GET /admin/qualifications`、`POST /admin/qualifications`、`POST /files`、`GET /files/{id}`。
+- 提供或消费的接口包括`GET /drivers/me`、`POST /drivers/me/materials`、`GET /drivers/me/materials`、`GET /admin/accounts`、`GET /admin/accounts/{id}`、`PATCH /admin/accounts/{id}`、`GET /admin/qualifications`、`POST /admin/qualifications`、`POST /admin/qualifications/{submission_id}/claim`、`POST /files`、`GET /files/{id}`。
 - 服务交接为消费 A 的文件授权，发布资格服务给 D；启停调用 A 的会话版本失效机制。
 - 验收条件为未审核司机不能出车；通过/驳回有理由与审计；旧版本审核冲突；司乘只能查询自己的材料。
 - 对应需求为FR-13、FR-20、FR-21、FR-22。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为待创建。
 
 <a id="d02"></a>
 
