@@ -5,9 +5,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.http import BusinessError, ErrorResponse, Result
-from app.db.session import SessionLocal
+from app.db.session import SessionLocal, get_db
 from app.main import app
 from app.modules.auth.contracts import PrivateFileInfo, SmsChallengeInfo, SmsRequest
 from app.modules.auth.models import UserAccount
@@ -73,3 +74,42 @@ def test_identity_snapshot_and_expiry(role):
         with pytest.raises(BusinessError) as expired:
             IdentityService.current_user(db, principal)
         assert (expired.value.status, expired.value.code) == (401, "SESSION_EXPIRED")
+
+
+def test_health_database_failure_matches_published_contract(monkeypatch):
+    def unavailable():
+        raise SQLAlchemyError("fixture: database unavailable")
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, unavailable)
+    r = TestClient(app).get("/api/v1/health")
+    assert r.status_code == 503
+    error = ErrorResponse.model_validate(r.json()).error
+    assert error.code == "DATABASE_UNAVAILABLE" and error.details is None
+    assert error.trace_id == r.headers["X-Trace-Id"]
+    assert "fixture:" not in r.text
+    spec = json.loads((Path(__file__).resolve().parents[2] / "docs/api/openapi.json").read_text("utf8"))
+    assert spec == app.openapi()
+    declared = spec["paths"]["/api/v1/health"]["get"]["responses"]["503"]
+    assert (
+        declared["content"]["application/json"]["schema"]["$ref"] == "#/components/schemas/ErrorResponse"
+    )
+
+
+def test_logout_revokes_only_the_current_session():
+    client = TestClient(app)
+    login = {"phone": "19900000001", "password": DEMO_PASSWORD}
+
+    def new_session():
+        reply = client.post("/api/v1/auth/login", json=login)
+        assert reply.status_code == 200
+        return {"Authorization": "Bearer " + reply.json()["data"]["access_token"]}
+
+    first, second = new_session(), new_session()
+    logout = client.post("/api/v1/auth/logout", headers=first)
+    assert logout.status_code == 200
+    assert logout.json() == {"data": True, "trace_id": logout.headers["X-Trace-Id"]}
+    repeat = client.post("/api/v1/auth/logout", headers=first)
+    assert repeat.status_code == 401
+    error = ErrorResponse.model_validate(repeat.json()).error
+    assert error.code == "SESSION_EXPIRED" and error.trace_id == repeat.headers["X-Trace-Id"]
+    assert client.get("/api/v1/me", headers=second).status_code == 200
