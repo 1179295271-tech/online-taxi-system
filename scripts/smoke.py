@@ -16,6 +16,31 @@ with sync_playwright() as p:
     button = lambda name: page.get_by_role("button", name=name, exact=True)
     button("乘客").wait_for()
 
+    for route in ("注册", "登录"):
+        page.get_by_role("link", name=route, exact=True).click()
+        page.set_viewport_size({"width": 360, "height": 740})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.set_viewport_size({"width": 1390, "height": 880})
+        password = page.get_by_label("密码", exact=True)
+        assert password.get_attribute("type") == "password"
+        password.fill("VisibleTest123")
+        button("显示密码").click()
+        assert password.get_attribute("type") == "text"
+        button("隐藏密码").click()
+        assert password.get_attribute("type") == "password"
+        assert password.input_value() == "VisibleTest123"
+
+    page.get_by_role("link", name="注册", exact=True).click()
+    phone = page.get_by_label("手机号码", exact=True)
+    phone.fill("19900000001")
+    button("获取验证码").click()
+    page.locator("#phone-error").get_by_text("该手机号已注册，请登录", exact=False).wait_for()
+    assert button("注册").is_disabled()
+    phone.fill("19900000002")
+    assert not page.locator("#phone-error").is_visible()
+    assert button("获取验证码").is_enabled()
+    page.get_by_role("link", name="登录", exact=True).click()
+
     for role, title in [
         ("乘客", "路线预览"),
         ("司机", "我的车辆"),

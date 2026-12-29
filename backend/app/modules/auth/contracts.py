@@ -18,6 +18,7 @@ class SmsRequest(BaseModel):
 class SmsChallengeInfo(BaseModel):
     challenge_id: str
     expires_in: int = Field(gt=0, le=300)
+    test_code: str | None = None
 
 
 class SmsPort(Protocol):

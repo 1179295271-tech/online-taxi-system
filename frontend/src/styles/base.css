@@ -38,33 +38,6 @@ button svg,
   vertical-align: middle;
   flex-shrink: 0;
 }
-.login {
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: 52% 48%;
-  background: white;
-}
-.poster {
-  isolation: isolate;
-  background: #e7f1dd;
-  position: relative;
-  overflow: hidden;
-  padding: clamp(34px, 5.4vw, 96px);
-  display: flex;
-  flex-direction: column;
-  min-height: 740px;
-}
-.poster img {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: auto;
-  max-height: 65%;
-  object-fit: cover;
-  object-position: top;
-  z-index: -1;
-}
 .brand {
   display: flex;
   align-items: center;
@@ -74,42 +47,58 @@ button svg,
   letter-spacing: 1px;
   color: #104d40;
 }
-.slogan {
-  margin-top: clamp(45px, 8vh, 110px);
-  color: #104d40;
+.entry {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 32px 16px;
+  background: #eff5f2;
 }
-.slogan p {
+.auth-card {
+  width: min(100%, 504px);
+  padding: clamp(24px, 4vw, 44px);
+  border: 1px solid #dae5df;
+  border-radius: 24px;
+  background: white;
+  box-shadow: 0 16px 48px #173c2910;
+}
+.auth-card h1 {
+  margin: 10px 0 26px;
   font-size: 16px;
   font-weight: 500;
-  letter-spacing: 2px;
-  margin: 0 0 15px;
-  color: #39725f;
+  color: #526a60;
 }
-.slogan h1 {
-  font-size: clamp(34px, 3.7vw, 74px);
-  line-height: 1.22;
-  margin: 0;
-  font-weight: 800;
+nav.auth-nav {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #eff4f1;
+  border-radius: 12px;
 }
-.entry {
-  display: grid;
-  place-items: center;
-  padding: 45px;
+.auth-nav a {
+  flex: 1;
+  text-align: center;
+  padding: 8px;
+  border-radius: 9px;
 }
-.entry form {
-  width: min(100%, 385px);
+.auth-nav a[aria-current="page"] {
+  color: #105849;
+  background: white;
+  box-shadow: 0 1px 4px #183d2b25;
 }
-.mobile-brand {
-  display: none;
+.auth-card select {
+  width: 100%;
 }
-.entry h2 {
-  font-size: 34px;
-  letter-spacing: 1px;
-  margin: 0;
+.auth-card .field button {
+  padding: 8px 2px;
+  color: #106451;
+  white-space: nowrap;
 }
-.entry p {
-  margin: 5px 0 35px;
-  color: #647570;
+.auth-card small:not(:empty) {
+  display: block;
+  margin-top: 6px;
+  color: #32634e;
 }
 .entry label {
   display: block;
@@ -288,23 +277,6 @@ nav a {
   margin: 20px 0 0;
 }
 @media (max-width: 800px) {
-  .poster {
-    display: none;
-  }
-  .mobile-brand {
-    display: flex;
-    margin-bottom: 40px;
-  }
-  .login {
-    display: block;
-    background: linear-gradient(#e7f1dd, white 32%);
-  }
-  .entry {
-    padding: 40px 25px;
-  }
-  .entry h2 {
-    font-size: 29px;
-  }
   .columns {
     grid-template-columns: 1fr;
   }
