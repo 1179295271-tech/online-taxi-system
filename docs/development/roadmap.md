@@ -112,7 +112,7 @@
 - 服务交接为向 C03 提供 get_owned/open_authorized，复用 C01 审核契约。
 - 验收条件为图片须为可解码的 JPG/PNG，证件另支持可读取且未加密的 PDF，每份最多 5 MiB；材料按归属或经办权限读取；提交后 PENDING；C03 审核能更新本人状态。
 - 对应需求为FR-03。
-- 当前进行中，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/10。
 
 <a id="b02"></a>
 
