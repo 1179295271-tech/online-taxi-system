@@ -503,8 +503,12 @@ export interface components {
         Profile: {
             /** Avatar File Id */
             avatar_file_id?: string | null;
+            /** Department */
+            department?: string | null;
             /** Display Name */
             display_name: string;
+            /** Employee No */
+            employee_no?: string | null;
             /** Id */
             id: string;
             /**
@@ -2035,6 +2039,17 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;

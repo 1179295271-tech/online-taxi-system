@@ -123,7 +123,7 @@
 - 操作为`GET /me`，后端负责人A，调用方A、B、C、D。
 - 权限要求为已登录。
 - 请求要点为无。
-- 返回要点为脱敏Profile，id/role/display_name/phone/identity_status。
+- 返回要点为脱敏Profile，id/role/display_name/phone/identity_status；管理员另含系统分配的 employee_no、department。
 - 主要异常为会话失效。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[A03](../development/roadmap.md#a03)，当前已有能力，来源为设计已有。
@@ -131,7 +131,7 @@
 ### API-005 · 修改个人资料
 
 - 操作为`PATCH /me`，后端负责人A，调用方A。
-- 权限要求为本人。
+- 权限要求为已登录乘客或司机本人。
 - 请求要点为昵称 display_name、avatar_file_id 或 phone_change（新手机号、换绑挑战和验证码）；司机昵称与头像由实名资料决定。
 - 返回要点为Profile。
 - 主要异常为非法字段、验证码错误/过期、号码已绑定、权限。
@@ -851,7 +851,7 @@
 ### API-077 · 发送换绑手机验证码
 
 - 操作为`POST /me/phone/sms`，后端负责人A，调用方A。
-- 权限要求为已登录本人。
+- 权限要求为已登录乘客或司机本人。
 - 请求要点为新手机号 phone、request_id；固定用途 CHANGE_PHONE，绑定当前账户。
 - 返回要点为challenge_id/expires_in，测试配置可有测试提示。
 - 主要异常为手机号占用/格式/频率/渠道不可用。

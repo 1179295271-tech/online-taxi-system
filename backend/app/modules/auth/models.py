@@ -215,3 +215,24 @@ class IdentityDocument(Base):
     vehicle_file_id = sa.Column(
         _file_key, sa.ForeignKey("private_file.id", name="fk_identity_vehicle"), nullable=True
     )
+
+
+class AdminStaff(Base):
+    """系统分配的管理员职工资料。"""
+
+    __tablename__ = "admin_staff"
+    account_id = sa.Column(
+        _file_key, sa.ForeignKey("user_account.id", ondelete="CASCADE"), primary_key=True
+    )
+    employee_no = sa.Column(sa.String(32), nullable=False, unique=True)
+    department = sa.Column(sa.String(64), nullable=False)
+
+
+@sa.event.listens_for(UserAccount, "after_insert")
+def assign_staff_details(mapper, connection, account: UserAccount) -> None:
+    if account.role == "ADMIN":
+        connection.execute(
+            AdminStaff.__table__.insert().values(
+                account_id=account.id, employee_no=f"ADM-{account.id:06d}", department="平台运营部"
+            )
+        )

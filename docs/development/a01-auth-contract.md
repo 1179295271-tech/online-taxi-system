@@ -22,6 +22,7 @@ A01 对应 FR-01 至 FR-03。已接通的登录、退出、当前账户与健康
 
 ## A03 本人资料与材料交接
 
+- 管理员资料由系统维护。GET /me 返回工号 employee_no 与所属部门 department。初始工号为 ADM- 加至少六位账户编号，初始部门为平台运营部。服务器可在 backend 目录运行 `python -m app.manage_staff <账户ID> --department "部门名称" [--employee-no 工号]` 更新分配。管理员个人资料页只读，昵称、头像、手机号及职工资料均不可自助修改。
 - 乘客可通过 PATCH /me 保存昵称 display_name 或本人 AVATAR 文件 avatar_file_id。换号先 POST /me/phone/sms 申请新手机号验证码，再 PATCH /me 提交 phone_change（phone、challenge_id、code）。手机号须为 1 开头的 11 位数字，验证码与当前账户、用途和新号码绑定；验证码消费与唯一号码更新在同一事务完成。下次使用新号码和原密码登录。个人资料保留脱敏手机号，头像为空时显示默认图。司机昵称取实名姓名，头像取单独上传的 PORTRAIT 本人照片。
 - POST /files 接受 JPG/PNG（每张 ≤5 MiB；IDENTITY、DRIVING、VEHICLE 同时接受未加密且可读取的 PDF）。证件两面分别使用 IDENTITY，司机本人照使用 PORTRAIT；原有资质及工单用途继续使用 DRIVING、VEHICLE、EVIDENCE。文件必须归属当前登录人。
 - POST /me/identity 接收 document_type、real_name、document_number、file_id（正面）、back_file_id（反面），姓名须为 2 至 64 个汉字，司机另须 portrait_file_id、driving_file_id 和 vehicle_file_id。类型为 RESIDENT_ID、HK_MACAO_PERMIT、TAIWAN_PERMIT、PASSPORT、OTHER。身份证号按18位基本格式校验，真实性由审核员比对材料。乘客自愿提交，任何审核状态均可使用乘客服务。司机须审核通过才能出车。

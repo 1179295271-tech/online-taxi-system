@@ -58,6 +58,8 @@ def document_mime(data: bytes, purpose: FilePurpose) -> str:
 
 
 def save(db: Session, principal: Principal, purpose: FilePurpose, upload: UploadFile) -> PrivateFileInfo:
+    if purpose == "AVATAR" and principal.account.role == "ADMIN":
+        raise BusinessError(403, "FORBIDDEN", "管理员头像由系统维护")
     if purpose in ("PORTRAIT", "DRIVING", "VEHICLE") and principal.account.role != "DRIVER":
         raise BusinessError(403, "FORBIDDEN", "仅司机可上传实名与资质材料")
     if purpose == "IDENTITY" and principal.account.role not in ("DRIVER", "PASSENGER"):

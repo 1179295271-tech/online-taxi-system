@@ -81,6 +81,8 @@ class IdentityReview(BaseModel):
 
 
 class Profile(BaseModel):
+    employee_no: str | None = None
+    department: str | None = None
     id: str
     role: Role
     display_name: str

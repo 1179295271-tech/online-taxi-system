@@ -161,7 +161,7 @@ async function submitted(result: Types["IdentityReview"]) {
           <h2>{{ user.display_name || "司机" }}</h2>
           <p>{{ roleNames[user.role] }}账户</p>
         </div>
-        <template v-if="!driver">
+        <template v-if="user.role === 'PASSENGER'">
           <button
             class="action avatar-action"
             :disabled="busy"
@@ -181,7 +181,11 @@ async function submitted(result: Types["IdentityReview"]) {
       </div>
       <div class="row">
         <span class="label">昵称</span>
-        <form v-if="editing" class="edit" @submit.prevent="saveName">
+        <form
+          v-if="editing && user.role === 'PASSENGER'"
+          class="edit"
+          @submit.prevent="saveName"
+        >
           <input
             v-model="name"
             aria-label="昵称"
@@ -204,7 +208,7 @@ async function submitted(result: Types["IdentityReview"]) {
         <template v-else
           ><span>{{ user.display_name || "提交实名资料后显示姓名" }}</span>
           <button
-            v-if="!driver"
+            v-if="user.role === 'PASSENGER'"
             class="action"
             :disabled="busy"
             @click="
@@ -216,10 +220,18 @@ async function submitted(result: Types["IdentityReview"]) {
           </button></template
         >
       </div>
+      <template v-if="user.role === 'ADMIN'">
+        <div class="row">
+          <span class="label">工号</span><span>{{ user.employee_no }}</span>
+        </div>
+        <div class="row">
+          <span class="label">所属部门</span><span>{{ user.department }}</span>
+        </div>
+      </template>
       <div class="row">
         <span class="label">手机号</span><span>{{ user.phone }}</span>
         <button
-          v-if="!changingPhone"
+          v-if="user.role !== 'ADMIN' && !changingPhone"
           class="action"
           @click="changingPhone = true"
         >
@@ -227,7 +239,7 @@ async function submitted(result: Types["IdentityReview"]) {
         </button>
       </div>
       <PhoneChangeForm
-        v-if="changingPhone"
+        v-if="user.role !== 'ADMIN' && changingPhone"
         @saved="phoneSaved"
         @cancel="changingPhone = false"
       />

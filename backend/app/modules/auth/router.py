@@ -2,12 +2,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request, Response, UploadFile
 
-from app.core.dependencies import DB, User
+from app.core.dependencies import DB, User, require
 from app.core.http import Result, error_responses, ok
 from app.integrations.sms.adapter import get_sms_port
 
 from . import files, profile, registration, service
 from .contracts import PhoneChangeSms, PrivateFileInfo, SmsChallengeInfo, SmsPort, SmsRequest
+from .models import UserAccount
 from .schemas import (
     Credentials,
     FilePurpose,
@@ -17,6 +18,7 @@ from .schemas import (
     ProfileUpdate,
     RegisteredAccount,
     Registration,
+    Role,
     SessionInfo,
 )
 
@@ -108,17 +110,17 @@ def submit_identity(request: Request, db: DB, user: User, body: IdentitySubmissi
     "/me/phone/sms",
     response_model=Result[SmsChallengeInfo],
     response_model_exclude_none=True,
-    responses=error_responses(401, 409, 422, 429, 503),
+    responses=error_responses(401, 403, 409, 422, 429, 503),
     summary="向新手机号发送换绑验证码",
 )
 def send_phone_change_sms(
     request: Request,
     db: DB,
-    user: User,
+    account: Annotated[UserAccount, Depends(require(Role.PASSENGER, Role.DRIVER))],
     body: PhoneChangeSms,
     port: Annotated[SmsPort, Depends(get_sms_port)],
 ):
-    return ok(request, registration.issue(db, body, port, user.account.id))
+    return ok(request, registration.issue(db, body, port, account.id))
 
 
 @router.post(

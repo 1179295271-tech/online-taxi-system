@@ -11,6 +11,7 @@ from sqlalchemy import delete, select
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.main import app
+from app.manage_staff import assign
 from app.modules.auth import files
 from app.modules.auth.models import AuthSession, IdentityDocument, PrivateFile, SmsChallenge, UserAccount
 from app.modules.auth.service import IdentityService, resolve, utcnow
@@ -358,3 +359,34 @@ def test_phone_change_verifies_new_number_and_moves_login(fresh, role):
             db.get(UserAccount, account_id).phone = old
             db.execute(delete(SmsChallenge).where(SmsChallenge.phone == new))
             db.execute(delete(RequestDedup).where(RequestDedup.account_scope == new))
+
+
+def test_admin_staff_is_system_managed():
+    admin = login("19900000003")
+    profile = client.get("me", headers=admin).json()["data"]
+    account_id = int(profile["id"])
+    assert profile["employee_no"] == f"ADM-{account_id:06d}"
+    assert profile["department"] == "平台运营部"
+    change = {"phone": "18600000000", "challenge_id": "1", "code": "123456"}
+    for update in ({"display_name": "自改昵称"}, {"avatar_file_id": "1"}, {"phone_change": change}):
+        assert client.patch("me", headers=admin, json=update).status_code == 403
+    for update in ({"employee_no": "X1"}, {"department": "自选部门"}):
+        assert client.patch("me", headers=admin, json=update).status_code == 422
+    assert (
+        client.post(
+            "me/phone/sms", headers=admin, json={"phone": change["phone"], "request_id": "test"}
+        ).status_code
+        == 403
+    )
+    assert upload(admin, "AVATAR", picture()).status_code == 403
+    assert client.get("me", headers=admin).json()["data"] == profile
+    try:
+        with SessionLocal.begin() as db:
+            assign(db, account_id, "客服部", "OPS-101")
+        updated = client.get("me", headers=admin).json()["data"]
+        assert (updated["department"], updated["employee_no"]) == ("客服部", "OPS-101")
+    finally:
+        with SessionLocal.begin() as db:
+            assign(db, account_id, profile["department"], profile["employee_no"])
+    passenger = client.get("me", headers=login("19900000001")).json()["data"]
+    assert passenger["department"] is None and passenger["employee_no"] is None

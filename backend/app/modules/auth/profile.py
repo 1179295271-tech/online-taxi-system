@@ -7,7 +7,7 @@ from app.modules.driver.models import QualificationSubmission
 
 from . import files, registration
 from .document_key import document_cipher
-from .models import IdentityDocument, ProfileAvatar, UserAccount
+from .models import AdminStaff, IdentityDocument, ProfileAvatar, UserAccount
 from .schemas import IdentityReview, IdentitySubmission, Profile, ProfileUpdate
 from .service import Principal, identity_status, latest_identity
 
@@ -32,7 +32,10 @@ def snapshot(db: Session, account: UserAccount) -> Profile:
         avatar = db.get(ProfileAvatar, account.id)
         avatar_id = avatar.file_id if avatar else None
         name = account.display_name
+    staff = db.get(AdminStaff, account.id) if account.role == "ADMIN" else None
     return Profile(
+        employee_no=staff.employee_no if staff else None,
+        department=staff.department if staff else None,
         id=str(account.id),
         role=account.role,
         display_name=name,
@@ -58,6 +61,8 @@ def lock_account(db: Session, account_id: int) -> UserAccount:
 
 
 def edit(db: Session, principal: Principal, body: ProfileUpdate) -> Profile:
+    if principal.account.role == "ADMIN":
+        raise BusinessError(403, "FORBIDDEN", "管理员资料由系统维护")
     if principal.account.role == "DRIVER" and (body.display_name or body.avatar_file_id):
         raise BusinessError(403, "FORBIDDEN", "司机昵称与头像随实名资料更新")
     account = lock_account(db, principal.account.id)
