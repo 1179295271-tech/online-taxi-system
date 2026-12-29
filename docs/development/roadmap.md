@@ -45,7 +45,7 @@
 - 服务交接为向 B/C/D 提供 current/require、IdentityService 和文件授权约定。
 - 验收条件为三角色与失效会话测试；运行时错误和文档字段一致；三位调用方可根据样例编写测试。
 - 对应需求为FR-01、FR-02、FR-03。
-- 当前进行中，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/4。
 
 <a id="b01"></a>
 
