@@ -1,14 +1,24 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Form, Request, Response, UploadFile
 
 from app.core.dependencies import DB, User
 from app.core.http import Result, error_responses, ok
 from app.integrations.sms.adapter import get_sms_port
 
-from . import registration, service
-from .contracts import SmsChallengeInfo, SmsPort, SmsRequest
-from .schemas import Credentials, Profile, RegisteredAccount, Registration, SessionInfo
+from . import files, profile, registration, service
+from .contracts import PrivateFileInfo, SmsChallengeInfo, SmsPort, SmsRequest
+from .schemas import (
+    Credentials,
+    FilePurpose,
+    IdentityReview,
+    IdentitySubmission,
+    Profile,
+    ProfileUpdate,
+    RegisteredAccount,
+    Registration,
+    SessionInfo,
+)
 
 router = APIRouter(tags=["公共账户与认证"])
 
@@ -31,18 +41,62 @@ def logout(request: Request, db: DB, user: User):
 
 
 @router.get("/me", response_model=Result[Profile], summary="当前账户")
-def me(request: Request, user: User):
-    a = user.account
-    return ok(
-        request,
-        Profile(
-            id=str(a.id),
-            role=a.role,
-            display_name=a.display_name,
-            phone=a.phone[:3] + "****" + a.phone[-4:],
-            identity_status=a.identity_status,
-        ),
-    )
+def me(request: Request, db: DB, user: User):
+    return ok(request, profile.snapshot(db, user.account))
+
+
+@router.patch(
+    "/me", response_model=Result[Profile], responses=error_responses(422), summary="修改本人显示名"
+)
+def edit_profile(request: Request, db: DB, user: User, body: ProfileUpdate):
+    user.account.display_name = body.display_name
+    db.commit()
+    return ok(request, profile.snapshot(db, user.account))
+
+
+@router.post(
+    "/files",
+    response_model=Result[PrivateFileInfo],
+    responses=error_responses(403, 413, 422),
+    summary="上传私有材料",
+)
+def upload_file(
+    request: Request, db: DB, user: User, purpose: Annotated[FilePurpose, Form()], file: UploadFile
+):
+    return ok(request, files.save(db, user, purpose, file))
+
+
+@router.get(
+    "/files/{id}",
+    response_class=Response,
+    responses={
+        **error_responses(404, 422),
+        200: {
+            "content": {
+                mime: {"schema": {"type": "string", "format": "binary"}} for mime in files.MIME.values()
+            }
+        },
+    },
+    summary="读取本人或获授权的材料",
+)
+def read_file(id: str, db: DB, user: User):
+    row = files.authorized_file(db, user, id)
+    with files.open_file(row) as stream:
+        return Response(
+            content=stream.read(),
+            media_type=row.mime_type,
+            headers={"X-Content-Type-Options": "nosniff"},
+        )
+
+
+@router.post(
+    "/me/identity",
+    response_model=Result[IdentityReview],
+    responses=error_responses(403, 404, 409, 422),
+    summary="司机提交实名材料供人工审核",
+)
+def submit_identity(request: Request, db: DB, user: User, body: IdentitySubmission):
+    return ok(request, profile.submit(db, user, body))
 
 
 @router.post(

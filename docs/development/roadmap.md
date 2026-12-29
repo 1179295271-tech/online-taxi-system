@@ -103,16 +103,16 @@
 
 <a id="a03"></a>
 
-### A03 · 私有文件、资料与乘客实名
+### A03 · 私有文件、资料与司机实名
 
 - 负责人为A，建议分支为`feature/A03-功能英文名`。
 - 前置任务为A02、C01。
-- 实现内容为实现文件上传/受控读取、PATCH /me、POST /me/identity，实名和资料页面；提交审核记录，不直接通过实名。
+- 实现内容为实现文件上传/受控读取、PATCH /me、POST /me/identity，司机实名和本人资料页面；提交审核记录，不直接通过实名。
 - 提供或消费的接口包括`GET /me`、`PATCH /me`、`POST /files`、`GET /files/{id}`、`POST /me/identity`。
 - 服务交接为向 C03 提供 get_owned/open_authorized，复用 C01 审核契约。
 - 验收条件为只允许可解码 JPG/PNG≤5MB；他人文件不可读；提交后 PENDING；C03 审核能更新本人状态。
 - 对应需求为FR-03。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为待创建。
 
 <a id="b02"></a>
 
@@ -120,7 +120,7 @@
 
 - 负责人为B，建议分支为`feature/B02-功能英文名`。
 - 前置任务为A01、B01。
-- 实现内容为补齐联系人新增/编辑/删除与表单；个人资料、实名状态通过 A 的入口使用公共能力。
+- 实现内容为补齐联系人新增/编辑/删除与表单；乘客个人资料通过 A 的入口使用公共能力。
 - 提供或消费的接口包括`GET /me/contacts`、`POST /me/contacts`、`DELETE /me/contacts/{id}`、`PATCH /me/contacts/{id}`、`GET /me`。
 - 服务交接为消费 A 的会话与个人资料接口，不重复实现认证。
 - 验收条件为只能维护本人联系人；非法手机号、空数据、重复点击有处理；已有 GET 保持兼容。
@@ -146,7 +146,7 @@
 
 - 负责人为C，建议分支为`feature/C03-功能英文名`。
 - 前置任务为A03、C01、C02。
-- 实现内容为实现司机 materials 提交/列表、管理审核列表与版本化处理、账户详情与启停；同时支持乘客实名材料审核。
+- 实现内容为实现司机 materials 提交/列表、管理审核列表与版本化处理、账户详情与启停；同时支持司机实名材料审核。
 - 提供或消费的接口包括`GET /drivers/me`、`POST /drivers/me/materials`、`GET /drivers/me/materials`、`GET /admin/accounts`、`GET /admin/accounts/{id}`、`PATCH /admin/accounts/{id}`、`GET /admin/qualifications`、`POST /admin/qualifications`、`POST /files`、`GET /files/{id}`。
 - 服务交接为消费 A 的文件授权，发布资格服务给 D；启停调用 A 的会话版本失效机制。
 - 验收条件为未审核司机不能出车；通过/驳回有理由与审计；旧版本审核冲突；司乘只能查询自己的材料。
@@ -202,7 +202,7 @@
 - 前置任务为D02、A01、C03、A03。
 - 实现内容为实现建单、详情、现有列表扩展、取消和 accept；引入幂等、expected_version、订单/司机唯一占用、状态日志与 Outbox 持久化。
 - 提供或消费的接口包括`POST /orders`、`GET /orders`、`GET /orders/{id}`、`POST /orders/{id}/cancel`、`POST /orders/{id}/accept`。
-- 服务交接为调用 A 实名、C 资格与规则，向 B04/C04 提供订单服务。
+- 服务交接为调用 A 的会话校验、C 资格与规则，向 B04/C04 提供订单服务。
 - 验收条件为MySQL50并发接单最多1人成功；取消/接单竞态只产生合法结果；相同键重放、异内容409；越权拒绝。
 - 对应需求为FR-05、FR-08、FR-15、FR-23、FR-28。
 - 当前待开发，PR为待创建。
@@ -373,7 +373,7 @@
 
 - 负责人为C，建议分支为`feature/C07-功能英文名`。
 - 前置任务为C03、D04。
-- 实现内容为实现司乘 tickets 创建/查询/证据追加，后台受理与处理，乘客实名审核复用已有审核功能。先交提交/受理/证据和处置协议；异常终止与退款执行在D08完成后共同验收，之前保留待处理状态。
+- 实现内容为实现司乘 tickets 创建/查询/证据追加，后台受理与处理，司机实名审核复用已有审核功能。先交提交/受理/证据和处置协议；异常终止与退款执行在D08完成后共同验收，之前保留待处理状态。
 - 提供或消费的接口包括`POST /tickets`、`GET /tickets`、`POST /admin/tickets/{id}/resolve`、`GET /admin/tickets`、`GET /tickets/{id}`、`POST /tickets/{id}/events`、`GET /files/{id}`。
 - 服务交接为文件消费 A03，异常终止/改派/退款调用 D08；给 B08 提供工单页接口。
 - 验收条件为保留原始内容/证据；角色和归属正确；敏感决定留审计；行程开始后通过工单处理。

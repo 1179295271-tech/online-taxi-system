@@ -5,11 +5,12 @@ from datetime import UTC, datetime, timedelta
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.http import BusinessError
+from app.modules.driver.models import QualificationSubmission
 
 from .models import AuthSession, UserAccount
 from .schemas import Credentials, IdentityInfo, SessionInfo
@@ -71,6 +72,21 @@ def _active_principal(db: Session, session: AuthSession | None) -> Principal:
     return Principal(account, session)
 
 
+def latest_identity(account_id: int) -> Select:
+    return (
+        select(QualificationSubmission)
+        .filter_by(account_id=account_id, material_type="IDENTITY")
+        .order_by(QualificationSubmission.version_no.desc(), QualificationSubmission.id.desc())
+        .limit(1)
+    )
+
+
+def identity_status(account: UserAccount, latest: QualificationSubmission | None) -> str:
+    if account.role == "PASSENGER":
+        return "NOT_REQUIRED"
+    return latest.status if latest else account.identity_status
+
+
 class IdentityService:
     @staticmethod
     def require_active(db: Session, principal: Principal) -> Principal:
@@ -80,13 +96,16 @@ class IdentityService:
     @staticmethod
     def current_user(db: Session, principal: Principal) -> IdentityInfo:
         account = IdentityService.require_active(db, principal).account
+        latest = db.scalar(latest_identity(account.id)) if account.role == "DRIVER" else None
         return IdentityInfo(
-            account_id=str(account.id), role=account.role, identity_status=account.identity_status
+            account_id=str(account.id),
+            role=account.role,
+            identity_status=identity_status(account, latest),
         )
 
     @staticmethod
     def require_identity(db: Session, principal: Principal) -> IdentityInfo:
         identity = IdentityService.current_user(db, principal)
-        if identity.identity_status != "APPROVED":
+        if identity.role != "PASSENGER" and identity.identity_status != "APPROVED":
             raise BusinessError(403, "IDENTITY_REQUIRED", "此操作需要已通过的实名审核")
         return identity

@@ -26,7 +26,7 @@
 | API-043 | GET /admin/accounts | C03 | planned | 关键字/角色/状态筛选 + 分页 → 账户分页（C03 与 A01 对齐 AccountDTO） |
 | API-044 | GET /admin/accounts/{id} | C03 | planned | 无请求 → 脱敏账户及审核状态（C03 与 A01 对齐） |
 | API-045 | PATCH /admin/accounts/{id} | C03 | planned | status/reason（幂等键）→ 账户状态/审计号 |
-| API-046 | GET /admin/qualifications | C03 | planned | material_type/status 筛选 + 分页（区分乘客实名与司机资质）→ {items: QualificationSubmissionDTO[], page, page_size, total} |
+| API-046 | GET /admin/qualifications | C03 | planned | material_type/status 筛选 + 分页（按司机实名、驾驶证和车辆材料区分）→ {items: QualificationSubmissionDTO[], page, page_size, total} |
 | API-047 | POST /admin/qualifications | C03 | planned | QualificationReviewCommand（幂等键）→ QualificationReviewDTO |
 | API-048 | GET /admin/vehicles | C08 | planned | 筛选 + 分页 → 车辆分页（vehicle_type_id/plate_no/approval_status/enabled） |
 | API-049 | POST /admin/vehicles | C08 | planned | 登记车辆 → 车辆记录 |
