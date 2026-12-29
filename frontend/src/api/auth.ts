@@ -4,3 +4,8 @@ export const login = (body: Types["Credentials"]) =>
 export const logout = () => post<boolean>("/auth/logout");
 export const me = () => get<Types["Profile"]>("/me");
 export const health = () => get<Types["Health"]>("/health");
+
+export const requestSms = (body: Types["SmsRequest"]) =>
+  post<Types["SmsChallengeInfo"]>("/auth/sms", body);
+export const registerAccount = (body: Types["Registration"]) =>
+  post<Types["RegisteredAccount"]>("/auth/register", body);

@@ -24,7 +24,7 @@ ID 为字符串，金额为十进制字符串，距离单位米、时长秒、�
 {"error":{"code":"STATE_CONFLICT","message":"订单状态已变化","details":{"status":"ACCEPTED","version":2},"trace_id":"example"}}
 ```
 
-响应 X-Trace-Id 与正文 trace_id 一致，不回传密码、令牌摘要、堆栈和数据库连接串。当前骨架已有运行时错误封装，但 OpenAPI 的默认 422 仍为框架结构，A01 统一声明错误模型及业务响应。
+响应 X-Trace-Id 与正文 trace_id 一致，不回传密码、令牌摘要、堆栈和数据库连接串。已注册接口通过 ErrorResponse 声明对应的错误响应，422 的 details 列出出错字段位置。认证、短信与文件的调用样例见 [A01 联调契约](../development/a01-auth-contract.md)。
 
 Authorization 使用 Bearer 访问凭据。所有受保护接口校验会话有效期、撤销、账户启停和角色，再校验账户、订单、文件、流水归属。管理接口必须 ADMIN。公开分享只提供有限脱敏视图。管理员不能通过公开注册接口创建。
 

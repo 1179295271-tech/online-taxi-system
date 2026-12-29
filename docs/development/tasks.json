@@ -17,8 +17,8 @@
         "FR-02",
         "FR-03"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/4",
       "uses": []
     },
     {
@@ -37,7 +37,7 @@
         "FR-07",
         "FR-12"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": []
     },
@@ -107,7 +107,7 @@
         "FR-01",
         "FR-02"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /auth/sms",

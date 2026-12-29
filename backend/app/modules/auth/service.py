@@ -12,7 +12,7 @@ from app.core.config import settings
 from app.core.http import BusinessError
 
 from .models import AuthSession, UserAccount
-from .schemas import Credentials, SessionInfo
+from .schemas import Credentials, IdentityInfo, SessionInfo
 
 hasher = PasswordHasher()
 _dummy = hasher.hash(secrets.token_hex(16))
@@ -59,9 +59,34 @@ def login(db: Session, credentials: Credentials):
 
 def resolve(db: Session, token: str) -> Principal:
     session = db.scalar(select(AuthSession).filter_by(token_digest=digest(token)))
+    return _active_principal(db, session)
+
+
+def _active_principal(db: Session, session: AuthSession | None) -> Principal:
     if not session or session.revoked_at or session.expires_at <= utcnow():
         raise BusinessError(401, "SESSION_EXPIRED", "登录已失效，请重新登录")
-    account = db.get(UserAccount, session.account_id)
+    account = db.get(UserAccount, session.account_id, populate_existing=True)
     if not account or account.status != "ACTIVE" or session.session_version != account.session_version:
         raise BusinessError(401, "SESSION_REVOKED", "账户或会话已停用")
     return Principal(account, session)
+
+
+class IdentityService:
+    @staticmethod
+    def require_active(db: Session, principal: Principal) -> Principal:
+        session = db.get(AuthSession, principal.session.id, populate_existing=True)
+        return _active_principal(db, session)
+
+    @staticmethod
+    def current_user(db: Session, principal: Principal) -> IdentityInfo:
+        account = IdentityService.require_active(db, principal).account
+        return IdentityInfo(
+            account_id=str(account.id), role=account.role, identity_status=account.identity_status
+        )
+
+    @staticmethod
+    def require_identity(db: Session, principal: Principal) -> IdentityInfo:
+        identity = IdentityService.current_user(db, principal)
+        if identity.identity_status != "APPROVED":
+            raise BusinessError(403, "IDENTITY_REQUIRED", "此操作需要已通过的实名审核")
+        return identity

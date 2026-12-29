@@ -1,0 +1,24 @@
+import type { RouteRecordRaw } from "vue-router";
+
+const planner = () => import("../views/passenger/Home.vue");
+const meta = { passengerOnly: true };
+
+export const passengerRoutes: RouteRecordRaw[] = [
+  { path: "/passenger", component: planner, meta },
+  {
+    path: "/passenger/reservation",
+    component: planner,
+    props: { reservation: true },
+    meta,
+  },
+  {
+    path: "/passenger/history",
+    component: () => import("../views/passenger/History.vue"),
+    meta,
+  },
+  {
+    path: "/passenger/orders/:id",
+    component: () => import("../views/passenger/Detail.vue"),
+    meta,
+  },
+];

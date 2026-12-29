@@ -13,8 +13,8 @@
 | API-003 | `POST /auth/logout` | A | A、B、C、D | [A01](../development/roadmap.md#a01) | 已有能力 | 设计已有 |
 | API-004 | `GET /me` | A | A、B、C、D | [A03](../development/roadmap.md#a03) | 已有能力 | 设计已有 |
 | API-005 | `PATCH /me` | A | A | [A03](../development/roadmap.md#a03) | 待开发 | 设计已有 |
-| API-006 | `POST /auth/sms` | A | A | [A02](../development/roadmap.md#a02) | 待开发 | 设计已有 |
-| API-007 | `POST /auth/register` | A | A | [A02](../development/roadmap.md#a02) | 待开发 | 设计已有 |
+| API-006 | `POST /auth/sms` | A | A | [A02](../development/roadmap.md#a02) | 已有能力 | 设计已有 |
+| API-007 | `POST /auth/register` | A | A | [A02](../development/roadmap.md#a02) | 已有能力 | 设计已有 |
 | API-008 | `POST /files` | A | A、C | [A03](../development/roadmap.md#a03) | 待开发 | 设计已有 |
 | API-009 | `GET /files/{id}` | A | A、C | [A03](../development/roadmap.md#a03) | 待开发 | 建议补全 |
 | API-010 | `POST /me/identity` | A | A、C | [A03](../development/roadmap.md#a03) | 待开发 | 设计已有 |
@@ -142,19 +142,19 @@
 - 权限要求为公开。
 - 请求要点为phone/purpose/request标识。
 - 返回要点为challenge_id/expires_in，测试配置可有测试提示。
-- 主要异常为频率/渠道不可用。
+- 主要异常为手机号已注册/频率/渠道不可用。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[A02](../development/roadmap.md#a02)，当前待开发，来源为设计已有。
+- 交付任务[A02](../development/roadmap.md#a02)，当前已有能力，来源为设计已有。
 
 ### API-007 · 注册
 
 - 操作为`POST /auth/register`，后端负责人A，调用方A。
 - 权限要求为公开。
-- 请求要点为phone/challenge_id/code/password/role，仅PASSENGER或DRIVER。
+- 请求要点为phone/challenge_id/code/password/role，仅PASSENGER或DRIVER。注册密码为6–16位，限定英文字母、数字及接口模式列出的半角标点。
 - 返回要点为account_id。
 - 主要异常为挑战过期/已消费/手机号重复。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[A02](../development/roadmap.md#a02)，当前待开发，来源为设计已有。
+- 交付任务[A02](../development/roadmap.md#a02)，当前已有能力，来源为设计已有。
 
 ### API-008 · 私有材料上传
 
