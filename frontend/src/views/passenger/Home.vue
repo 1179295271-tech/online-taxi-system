@@ -135,6 +135,12 @@ function swap() {
     </section>
     <section class="panel">
       <h2>紧急联系人</h2>
+      <div class="history">
+        <RouterLink to="/passenger/contacts"
+          >管理紧急联系人 <ArrowRight
+        /></RouterLink>
+        <RouterLink to="/profile">个人资料与实名状态 <ArrowRight /></RouterLink>
+      </div>
       <p v-if="contactLoading" role="status">正在加载联系人…</p>
       <p v-else-if="contactFailed" role="alert">
         联系人加载失败。
