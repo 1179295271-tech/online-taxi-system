@@ -124,7 +124,7 @@
       "auth": "公开",
       "request": "phone/purpose/request标识",
       "response": "challenge_id/expires_in，测试配置可有测试提示",
-      "errors": "频率/渠道不可用",
+      "errors": "手机号已注册/频率/渠道不可用",
       "source": "design",
       "status": "implemented",
       "idempotency": false,

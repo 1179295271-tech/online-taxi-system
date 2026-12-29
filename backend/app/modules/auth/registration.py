@@ -51,7 +51,13 @@ def reserve_send(db: Session, body: SmsRequest) -> None:
         )
 
 
+def require_available_phone(db: Session, phone: str) -> None:
+    if db.scalar(select(UserAccount.id).filter_by(phone=phone)) is not None:
+        raise BusinessError(409, "PHONE_IN_USE", "该手机号已注册，请登录")
+
+
 def issue(db: Session, body: SmsRequest, port: SmsPort) -> SmsChallengeInfo:
+    require_available_phone(db, body.phone)
     reserve_send(db, body)
     code = SecretStr(f"{randbelow(1_000_000):06d}")
     now = utcnow()
@@ -115,8 +121,7 @@ def register(db: Session, body: Registration) -> RegisteredAccount:
         db.flush()
     except IntegrityError:
         db.rollback()
-        if db.scalar(select(UserAccount.id).filter_by(phone=body.phone)) is not None:
-            raise BusinessError(409, "PHONE_IN_USE", "该手机号已注册，请登录") from None
+        require_available_phone(db, body.phone)
         raise
     if body.role == "DRIVER":
         db.add(DriverProfile(account_id=account.id))

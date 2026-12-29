@@ -49,7 +49,7 @@ def me(request: Request, user: User):
     "/auth/sms",
     response_model=Result[SmsChallengeInfo],
     response_model_exclude_none=True,
-    responses=error_responses(422, 429),
+    responses=error_responses(409, 422, 429),
     summary="申请注册验证码",
 )
 def send_sms(

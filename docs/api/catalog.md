@@ -142,7 +142,7 @@
 - 权限要求为公开。
 - 请求要点为phone/purpose/request标识。
 - 返回要点为challenge_id/expires_in，测试配置可有测试提示。
-- 主要异常为频率/渠道不可用。
+- 主要异常为手机号已注册/频率/渠道不可用。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[A02](../development/roadmap.md#a02)，当前已有能力，来源为设计已有。
 

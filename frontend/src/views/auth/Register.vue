@@ -12,6 +12,7 @@ const password = ref("");
 const code = ref("");
 const challenge = ref("");
 const hint = ref("");
+const phoneError = ref("");
 const sending = ref(false);
 const submitting = ref(false);
 const seconds = ref(0);
@@ -27,11 +28,24 @@ function countdown(duration: number) {
   }, 500);
 }
 watch(phone, () => {
+  phoneError.value = "";
   challenge.value = hint.value = code.value = "";
   clearInterval(timer);
   seconds.value = 0;
 });
 onUnmounted(() => clearInterval(timer));
+function showPhoneConflict(err: unknown, recipient: string) {
+  if (
+    recipient !== phone.value ||
+    !axios.isAxiosError(err) ||
+    err.response?.data?.error?.code !== "PHONE_IN_USE"
+  )
+    return;
+  phoneError.value = err.response.data.error.message;
+  challenge.value = hint.value = code.value = "";
+  clearInterval(timer);
+  seconds.value = 0;
+}
 async function send() {
   if (sending.value || seconds.value || !/^1[0-9]{10}$/.test(phone.value))
     return;
@@ -51,6 +65,7 @@ async function send() {
       : "验证码已发送，请查看短信";
     countdown(60);
   } catch (err) {
+    showPhoneConflict(err, recipient);
     if (
       phone.value === recipient &&
       axios.isAxiosError(err) &&
@@ -63,6 +78,7 @@ async function send() {
 }
 async function submit() {
   if (!challenge.value || submitting.value || sending.value) return;
+  const recipient = phone.value;
   submitting.value = true;
   try {
     await registerAccount({
@@ -78,8 +94,8 @@ async function submit() {
         : "注册成功，请登录",
     );
     await router.replace("/login");
-  } catch {
-    /* Shared interceptor reports server errors. */
+  } catch (err) {
+    showPhoneConflict(err, recipient);
   } finally {
     submitting.value = false;
   }
@@ -99,6 +115,8 @@ async function submit() {
         type="tel"
         placeholder="请输入 11 位手机号"
         autocomplete="tel"
+        :aria-invalid="!!phoneError"
+        :aria-describedby="phoneError ? 'phone-error' : undefined"
         pattern="1[0-9]{10}"
         maxlength="11"
         required
@@ -107,7 +125,11 @@ async function submit() {
       <button
         type="button"
         :disabled="
-          sending || submitting || seconds > 0 || !/^1[0-9]{10}$/.test(phone)
+          !!phoneError ||
+          sending ||
+          submitting ||
+          seconds > 0 ||
+          !/^1[0-9]{10}$/.test(phone)
         "
         @click="send"
       >
@@ -116,6 +138,9 @@ async function submit() {
         }}
       </button>
     </div>
+    <p v-if="phoneError" id="phone-error" role="alert">
+      {{ phoneError }} · <RouterLink to="/login">去登录</RouterLink>
+    </p>
     <small role="status">{{ hint }}</small>
     <label for="code">短信验证码</label>
     <div class="field">
@@ -140,3 +165,13 @@ async function submit() {
     </button>
   </form>
 </template>
+<style scoped>
+#phone-error {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: #a13529;
+}
+#phone-error a {
+  color: #106451;
+}
+</style>

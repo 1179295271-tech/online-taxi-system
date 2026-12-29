@@ -59,6 +59,13 @@ def test_registration_and_login(phone, role):
         "data"
     ]
     assert session["role"] == role
+    duplicate = sms(phone)
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "PHONE_IN_USE"
+    with SessionLocal() as db:
+        assert db.scalars(select(SmsChallenge.id).filter_by(phone=phone)).all() == [
+            int(challenge["challenge_id"])
+        ]
     if role == "DRIVER":
         profile = client.get(
             "/api/v1/drivers/me", headers={"Authorization": "Bearer " + session["access_token"]}
@@ -102,10 +109,11 @@ def test_competing_sends_and_registrations(phone):
 def test_duplicate_number_rolls_back_consumption(phone, monkeypatch):
     now = registration.utcnow()
     monkeypatch.setattr(registration, "utcnow", lambda: now)
-    assert client.post(api + "/register", json=form(phone, sms(phone).json()["data"])).status_code == 201
+    first = sms(phone).json()["data"]
     now += timedelta(seconds=60)
     data = sms(phone).json()["data"]
-    response = client.post(api + "/register", json=form(phone, data))
+    assert client.post(api + "/register", json=form(phone, first)).status_code == 201
+    response = client.post(api + "/register", json=form(phone, data) | {"role": "DRIVER"})
     assert response.status_code == 409 and response.json()["error"]["code"] == "PHONE_IN_USE"
     with SessionLocal() as db:
         assert db.get(SmsChallenge, int(data["challenge_id"])).consumed_at is None

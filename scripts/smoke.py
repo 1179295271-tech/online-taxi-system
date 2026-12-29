@@ -30,6 +30,17 @@ with sync_playwright() as p:
         assert password.get_attribute("type") == "password"
         assert password.input_value() == "VisibilityTest123"
 
+    page.get_by_role("link", name="注册", exact=True).click()
+    phone = page.get_by_label("手机号码", exact=True)
+    phone.fill("19900000001")
+    button("获取验证码").click()
+    page.locator("#phone-error").get_by_text("该手机号已注册，请登录", exact=False).wait_for()
+    assert button("注册").is_disabled()
+    phone.fill("19900000002")
+    assert not page.locator("#phone-error").is_visible()
+    assert button("获取验证码").is_enabled()
+    page.get_by_role("link", name="登录", exact=True).click()
+
     for role, title in [
         ("乘客", "路线预览"),
         ("司机", "我的车辆"),
