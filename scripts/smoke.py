@@ -1,0 +1,44 @@
+"""Run with the local demo running and Playwright installed."""
+
+import os
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(
+        channel=os.getenv("BROWSER_CHANNEL", "msedge"), headless=True
+    )
+    page = browser.new_page(viewport={"width": 1390, "height": 880})
+    page.set_default_timeout(15000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: print(m.text[:200]) if m.type == "error" else None)
+    page.goto("http://127.0.0.1:5173")
+    button = lambda name: page.get_by_role("button", name=name, exact=True)
+    button("乘客").wait_for()
+
+    for role, title in [
+        ("乘客", "路线预览"),
+        ("司机", "我的车辆"),
+        ("管理员", "运营概览"),
+    ]:
+        button(role).click()
+        button("登录").click()
+        page.get_by_text(title, exact=True).wait_for()
+        if role == "乘客":
+            page.set_viewport_size({"width": 390, "height": 844})
+            button("查看预估").click()
+            page.get_by_text("¥8.00", exact=False).wait_for()
+
+            page.get_by_text("我的订单", exact=True).click()
+            page.get_by_text("暂无行程记录").wait_for()
+        page.reload()
+        page.get_by_text("个人资料", exact=True).click()
+        page.get_by_text("实名状态", exact=False).wait_for()
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= window.innerWidth"
+        )
+        button("退出登录").click()
+        button("登录").wait_for()
+        print(role, "ok")
+    assert not errors, errors
+    browser.close()

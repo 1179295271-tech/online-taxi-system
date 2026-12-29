@@ -1,0 +1,46 @@
+name: Framework checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: ride_ci
+          MYSQL_USER: ride
+          MYSQL_PASSWORD: ci_local_only
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s --health-timeout=4s --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@11.25.0
+      - run: python scripts/dev.py --setup
+      - run: python scripts/dev.py --check
+      - name: Verify API types
+        run: |
+          (cd backend && .venv/bin/python -m app.export_api)
+          (cd frontend && pnpm run api)
+          git diff --exit-code -- docs/api/openapi.json frontend/src/types/api.d.ts
+      - name: Check MySQL 8.4 migrations in ephemeral service
+        working-directory: backend
+        env:
+          DATABASE_URL: mysql+pymysql://ride:ci_local_only@127.0.0.1:3307/ride_ci?charset=utf8mb4
+          APP_ENV: test
+        run: |
+          .venv/bin/python -m alembic upgrade head
+          .venv/bin/python -m app.seed
+          .venv/bin/python -m app.seed
+          .venv/bin/python -m alembic downgrade base

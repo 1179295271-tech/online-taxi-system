@@ -1,0 +1,43 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "首次初始化（本地演示）",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "--setup"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "运行前后端",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "测试与构建",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/dev.py",
+        "--check"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { useAuth } from "./stores/auth";
+import { useRouter } from "vue-router";
+import { homes, roleNames } from "./router/access";
+import Brand from "./components/Brand.vue";
+const auth = useAuth();
+const router = useRouter();
+async function exit() {
+  try {
+    await auth.signOut();
+  } catch {
+    /* Local credentials are always cleared. */
+  }
+  await router.replace("/login");
+}
+</script>
+<template>
+  <template v-if="auth.user">
+    <header>
+      <div class="bar">
+        <Brand />
+        <nav>
+          <RouterLink :to="homes[auth.user.role]"
+            >{{ roleNames[auth.user.role] }}首页</RouterLink
+          >
+          <RouterLink v-if="auth.user.role !== 'ADMIN'" to="/orders"
+            >我的订单</RouterLink
+          >
+          <RouterLink to="/profile">个人资料</RouterLink>
+        </nav>
+        <button class="link" @click="exit">退出登录</button>
+      </div>
+    </header>
+    <main class="workspace">
+      <span class="tag" v-if="auth.demo">本地演示</span><RouterView />
+    </main>
+  </template>
+  <RouterView v-else-if="$route.path === '/login'" />
+</template>

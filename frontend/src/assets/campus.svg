@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520">
+<defs>
+<pattern id="block" width="125" height="112" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="119" height="106" rx="11" fill="#d6e8d9"/><g fill="#b9d9c5"><rect x="15" y="16" width="65" height="22" rx="4"/><rect x="91" y="16" width="17" height="69" rx="4"/><rect x="15" y="49" width="26" height="42" rx="4"/><rect x="49" y="49" width="31" height="42" rx="4"/></g></pattern>
+<linearGradient id="fade" x2="0" y2="1"><stop stop-color="#e7f1dd"/><stop offset=".28" stop-color="#e7f1dd" stop-opacity="0"/></linearGradient>
+<g id="tree"><circle r="13" fill="#89bd94"/><circle r="10" cx="-2" cy="-4" fill="#9bcc9c"/></g>
+<filter id="shadow" x="-80%" y="-80%" width="260%" height="260%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0b473d" flood-opacity=".21"/></filter>
+</defs>
+<g transform="rotate(-16 360 250)">
+<rect x="-110" y="-125" width="960" height="815" fill="#f5faef"/>
+<rect x="-125" y="-112" width="1000" height="896" fill="url(#block)"/>
+<rect x="255" y="119" width="240" height="210" rx="13" fill="#b9ddb2"/>
+<rect x="295" y="145" width="155" height="154" rx="75" fill="none" stroke="#f2f7d1" stroke-width="13"/>
+<g fill="none" stroke="#fcfdf6" stroke-width="18"><path d="M-100 112H830M-100 336H810M250 -100V690M500 -99V650"/></g>
+<path d="M-110 485Q195 368 416 512T880 475" stroke="#91d1d4" stroke-width="63" fill="none"/>
+<path d="M500 397V608" stroke="#fefbf0" stroke-width="23"/>
+<use href="#tree" x="285" y="149"/><use href="#tree" x="289" y="181"/><use href="#tree" x="316" y="165"/><use href="#tree" x="426" y="292"/><use href="#tree" x="461" y="276"/><use href="#tree" x="390" y="249"/>
+<path d="M125 224H228Q250 224 250 246V313Q250 336 273 336H478Q500 336 500 314V135Q500 112 522 112H625" stroke="#0c715d" fill="none" stroke-width="10" stroke-linecap="round"/>
+<circle cx="125" cy="224" r="14" stroke="#076453" stroke-width="7" fill="#fff"/>
+<g transform="translate(361 336)" filter="url(#shadow)">
+<rect x="-40" y="-20" width="80" height="40" rx="14" fill="#fffef9" stroke="#9cafa4" stroke-width="2"/>
+<path d="M-29 -12Q-15 -18 18 -14L26 -8V8L18 14Q-15 18 -29 12Z" fill="#143f3c"/><rect x="-17" y="-13" width="29" height="26" rx="5" fill="#dbfa77"/><path d="M34 -13v7m0 12v7" stroke="#f5b930" stroke-width="4"/></g>
+</g>
+<rect width="720" height="520" fill="url(#fade)"/>
+<g filter="url(#shadow)"><rect x="68" y="204" width="112" height="48" rx="14" fill="#fff"/><circle cx="577" cy="44" r="14" stroke="#105849" stroke-width="7" fill="#ddff7a"/>
+<rect x="517" y="68" width="120" height="48" rx="14" fill="#105849"/></g>
+<g font-size="21" font-family="Microsoft YaHei,sans-serif" font-weight="bold" text-anchor="middle"><text x="124" y="236" fill="#17473e">北门</text><text x="577" y="100" fill="white">图书馆</text></g>
+</svg>

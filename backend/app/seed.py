@@ -1,0 +1,58 @@
+"""Idempotent local fixtures. Never reset existing passwords or overwrite user data."""
+
+from sqlalchemy import select
+
+from app.core.config import settings
+from app.db.session import SessionLocal
+from app.modules.admin.models import VehicleType
+from app.modules.auth.models import UserAccount
+from app.modules.auth.service import hasher
+from app.modules.driver.models import DriverProfile, Vehicle
+from app.modules.passenger.models import EmergencyContact
+
+DEMO_PASSWORD = "RideDemo!26"
+
+
+def seed():
+    if settings.app_env not in ("development", "test"):
+        raise RuntimeError("仅允许在开发和测试环境写入样例")
+    with SessionLocal.begin() as db:
+        kind = db.scalar(select(VehicleType).filter_by(code="DEMO"))
+        if not kind:
+            kind = VehicleType(code="DEMO", name="模拟快车")
+            db.add(kind)
+            db.flush()
+        for i, (role, name) in enumerate(
+            [("PASSENGER", "乘客小林"), ("DRIVER", "司机陈师傅"), ("ADMIN", "运营小周")], 1
+        ):
+            phone = f"1990000000{i}"
+            if db.scalar(select(UserAccount).filter_by(phone=phone)):
+                continue
+            account = UserAccount(
+                phone=phone,
+                role=role,
+                display_name=name,
+                password_hash=hasher.hash(DEMO_PASSWORD),
+                identity_status="APPROVED",
+            )
+            db.add(account)
+            db.flush()
+            if role == "DRIVER":
+                driver = DriverProfile(account_id=account.id, qualification_status="APPROVED")
+                db.add(driver)
+                db.flush()
+                db.add(
+                    Vehicle(
+                        driver_id=driver.id,
+                        vehicle_type_id=kind.id,
+                        plate_no="津A·TEST1",
+                        approval_status="APPROVED",
+                    )
+                )
+            if role == "PASSENGER":
+                db.add(EmergencyContact(account_id=account.id, name="示例联系人", phone="19900000009"))
+
+
+if __name__ == "__main__":
+    seed()
+    print("本地演示账号已就绪。")

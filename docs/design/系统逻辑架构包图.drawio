@@ -1,0 +1,112 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="系统逻辑架构包图" id="ride-logical-packages">
+    <mxGraphModel pageWidth="1380" pageHeight="1080" page="1" grid="0" arrows="1" connect="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" parent="1" vertex="1" style="rounded=1;absoluteArcSize=1;arcSize=8;fillColor=#ffffff;strokeWidth=2.4;strokeColor=#292929;connectable=0;pointerEvents=0;" value="">
+          <mxGeometry x="14" y="70" width="1352" height="996" as="geometry" />
+        </mxCell>
+        <mxCell id="title" parent="1" vertex="1" style="text;html=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=29;fontStyle=1;fontColor=#191919;strokeColor=none;fillColor=none;" value="网约车预约管理系统——系统逻辑架构包图">
+          <mxGeometry x="140.0" y="13" width="1100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="system" parent="1" vertex="1" style="text;html=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=26;fontStyle=1;fontColor=#191919;strokeColor=none;fillColor=none;" value="网约车预约管理系统">
+          <mxGeometry x="390.0" y="85" width="600" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="passenger" parent="1" vertex="1" style="html=1;whiteSpace=wrap;fontFamily=Microsoft YaHei;align=center;verticalAlign=middle;rounded=1;absoluteArcSize=1;arcSize=8;strokeColor=#8e8e8e;strokeWidth=1.6;fillColor=#f1f1f1;fontColor=#171717;" value="&lt;b style=&quot;font-size:26px&quot;&gt;乘客业务子系统&lt;/b&gt;&lt;br&gt;&lt;b style=&quot;font-size:23px&quot;&gt;(passenger)&lt;/b&gt;&lt;div style=&quot;margin-top:12px;font-size:19px;color:#505050&quot;&gt;SS-P&lt;/div&gt;">
+          <mxGeometry x="498" y="151" width="304" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="driver" parent="1" vertex="1" style="html=1;whiteSpace=wrap;fontFamily=Microsoft YaHei;align=center;verticalAlign=middle;rounded=1;absoluteArcSize=1;arcSize=8;strokeColor=#8e8e8e;strokeWidth=1.6;fillColor=#f1f1f1;fontColor=#171717;" value="&lt;b style=&quot;font-size:26px&quot;&gt;司机业务子系统&lt;/b&gt;&lt;br&gt;&lt;b style=&quot;font-size:23px&quot;&gt;(driver)&lt;/b&gt;&lt;div style=&quot;margin-top:12px;font-size:19px;color:#505050&quot;&gt;SS-D&lt;/div&gt;">
+          <mxGeometry x="498" y="613" width="304" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" parent="1" vertex="1" style="html=1;whiteSpace=wrap;fontFamily=Microsoft YaHei;align=center;verticalAlign=middle;rounded=1;absoluteArcSize=1;arcSize=8;strokeColor=#8e8e8e;strokeWidth=1.6;fillColor=#f1f1f1;fontColor=#171717;" value="&lt;b style=&quot;font-size:26px&quot;&gt;平台管理子系统&lt;/b&gt;&lt;br&gt;&lt;b style=&quot;font-size:23px&quot;&gt;(admin)&lt;/b&gt;&lt;div style=&quot;margin-top:12px;font-size:19px;color:#505050&quot;&gt;SS-M&lt;/div&gt;">
+          <mxGeometry x="498" y="873" width="304" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="order" parent="1" vertex="1" style="html=1;whiteSpace=wrap;fontFamily=Microsoft YaHei;align=center;verticalAlign=middle;rounded=1;absoluteArcSize=1;arcSize=8;strokeColor=#8e8e8e;strokeWidth=1.6;fillColor=#f1f1f1;fontColor=#171717;" value="&lt;b style=&quot;font-size:26px&quot;&gt;订单与支付子系统&lt;/b&gt;&lt;br&gt;&lt;b style=&quot;font-size:23px&quot;&gt;(order)&lt;/b&gt;&lt;div style=&quot;margin-top:12px;font-size:19px;color:#505050&quot;&gt;SS-O&lt;/div&gt;">
+          <mxGeometry x="888" y="381" width="304" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="auth" parent="1" vertex="1" style="html=1;whiteSpace=wrap;fontFamily=Microsoft YaHei;align=center;verticalAlign=middle;rounded=1;absoluteArcSize=1;arcSize=8;strokeColor=#8e8e8e;strokeWidth=1.6;fillColor=#f1f1f1;fontColor=#171717;" value="&lt;b style=&quot;font-size:26px&quot;&gt;公共账户与认证子系统&lt;/b&gt;&lt;br&gt;&lt;b style=&quot;font-size:23px&quot;&gt;(auth)&lt;/b&gt;&lt;div style=&quot;margin-top:12px;font-size:19px;color:#505050&quot;&gt;SS-A&lt;/div&gt;">
+          <mxGeometry x="108" y="381" width="304" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="intelligent" parent="1" vertex="1" style="html=1;whiteSpace=wrap;fontFamily=Microsoft YaHei;align=center;verticalAlign=middle;rounded=1;absoluteArcSize=1;arcSize=8;strokeColor=#8e8e8e;strokeWidth=1.6;fillColor=#f1f1f1;fontColor=#171717;" value="&lt;b style=&quot;font-size:26px&quot;&gt;智能服务子系统&lt;/b&gt;&lt;br&gt;&lt;b style=&quot;font-size:23px&quot;&gt;(intelligent)&lt;/b&gt;&lt;div style=&quot;margin-top:12px;font-size:19px;color:#505050&quot;&gt;SS-I&lt;/div&gt;">
+          <mxGeometry x="1008" y="151" width="304" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="passenger-auth" parent="1" edge="1" style="endArrow=classic;endFill=1;endSize=11;strokeWidth=2.1;strokeColor=#303030;curved=1;rounded=0;exitX=0.15;exitY=1;entryX=0.65;entryY=0;exitPerimeter=0;entryPerimeter=0;" source="passenger" target="auth">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="345" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="passenger-auth-label" parent="1" vertex="1" style="text;html=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;fontColor=#191919;strokeColor=none;fillColor=none;" value="乘客登录与身份校验">
+          <mxGeometry x="192.0" y="296" width="240" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="passenger-order" parent="1" edge="1" style="endArrow=classic;endFill=1;endSize=11;strokeWidth=2.1;strokeColor=#303030;curved=1;rounded=0;exitX=0.85;exitY=1;entryX=0.32;entryY=0;exitPerimeter=0;entryPerimeter=0;" source="passenger" target="order">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="870" y="345" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="passenger-order-label" parent="1" vertex="1" style="text;html=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;fontColor=#191919;strokeColor=none;fillColor=none;" value="下单">
+          <mxGeometry x="869.0" y="299" width="90" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="driver-auth" parent="1" edge="1" style="endArrow=classic;endFill=1;endSize=11;strokeWidth=2.1;strokeColor=#303030;curved=1;rounded=0;exitX=0;exitY=0.28;entryX=0.65;entryY=1;exitPerimeter=0;entryPerimeter=0;" source="driver" target="auth">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="570" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="driver-auth-label" parent="1" vertex="1" style="text;html=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;fontColor=#191919;strokeColor=none;fillColor=none;" value="司机登录与身份校验">
+          <mxGeometry x="166.0" y="563" width="240" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="driver-order" parent="1" edge="1" style="endArrow=classic;endFill=1;endSize=11;strokeWidth=2.1;strokeColor=#303030;curved=1;rounded=0;exitX=1;exitY=0.28;entryX=0.32;entryY=1;exitPerimeter=0;entryPerimeter=0;" source="driver" target="order">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="880" y="570" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="driver-order-label" parent="1" vertex="1" style="text;html=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;fontColor=#191919;strokeColor=none;fillColor=none;" value="接单履约">
+          <mxGeometry x="963.5" y="561" width="125" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="driver-admin" parent="1" edge="1" style="endArrow=classic;endFill=1;endSize=11;strokeWidth=2.1;strokeColor=#303030;curved=1;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" source="driver" target="admin">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="driver-admin-label" parent="1" vertex="1" style="text;html=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;fontColor=#191919;strokeColor=none;fillColor=none;" value="提交资质，由平台审核">
+          <mxGeometry x="683.0" y="790" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="admin-auth" parent="1" edge="1" style="endArrow=classic;endFill=1;endSize=11;strokeWidth=2.1;strokeColor=#303030;curved=1;rounded=0;exitX=0;exitY=0.55;entryX=0;entryY=0.7;exitPerimeter=0;entryPerimeter=0;" source="admin" target="auth">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="65" y="831" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="admin-auth-label" parent="1" vertex="1" style="text;html=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;fontColor=#191919;strokeColor=none;fillColor=none;" value="管理员登录与权限校验">
+          <mxGeometry x="210.0" y="757" width="280" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="admin-order" parent="1" edge="1" style="endArrow=classic;endFill=1;endSize=11;strokeWidth=2.1;strokeColor=#303030;curved=1;rounded=0;exitX=1;exitY=0.55;entryX=1;entryY=0.7;exitPerimeter=0;entryPerimeter=0;" source="admin" target="order">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1320" y="831" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="admin-order-label" parent="1" vertex="1" style="text;html=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;fontColor=#191919;strokeColor=none;fillColor=none;" value="管理处置">
+          <mxGeometry x="984.0" y="780" width="140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="order-intelligent" parent="1" edge="1" style="endArrow=classic;endFill=1;endSize=11;strokeWidth=2.1;strokeColor=#303030;curved=1;rounded=0;exitX=0.9;exitY=0;entryX=0.5;entryY=1;exitPerimeter=0;entryPerimeter=0;" source="order" target="intelligent">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="order-intelligent-label" parent="1" vertex="1" style="text;html=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;fontColor=#191919;strokeColor=none;fillColor=none;" value="派单/路线/ETA">
+          <mxGeometry x="1165.0" y="312" width="190" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="arrow-note" parent="1" vertex="1" style="text;html=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=18;fontStyle=0;fontColor=#191919;strokeColor=none;fillColor=none;" value="箭头表示调用或依赖方向；审核结果沿请求返回。">
+          <mxGeometry x="190.0" y="1012" width="1000" height="40" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
