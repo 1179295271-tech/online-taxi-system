@@ -103,11 +103,11 @@
 
 <a id="a03"></a>
 
-### A03 · 私有文件、资料与司机实名
+### A03 · 私有文件、个人资料与司乘实名认证
 
 - 负责人为A，建议分支为`feature/A03-功能英文名`。
 - 前置任务为A02、C01。
-- 实现内容为实现文件上传/受控读取、PATCH /me、POST /me/identity，司机实名和本人资料页面；提交审核记录，不直接通过实名。
+- 实现内容为实现文件上传/受控读取、PATCH /me、POST /me/identity，乘客自愿实名、司机强制实名和头像昵称管理；提交审核记录，不直接通过实名。
 - 提供或消费的接口包括`GET /me`、`PATCH /me`、`POST /files`、`GET /files/{id}`、`POST /me/identity`。
 - 服务交接为向 C03 提供 get_owned/open_authorized，复用 C01 审核契约。
 - 验收条件为只允许可解码 JPG/PNG≤5MB；他人文件不可读；提交后 PENDING；C03 审核能更新本人状态。
@@ -146,7 +146,7 @@
 
 - 负责人为C，建议分支为`feature/C03-功能英文名`。
 - 前置任务为A03、C01、C02。
-- 实现内容为实现司机 materials 提交/列表、管理审核列表与版本化处理、账户详情与启停；同时支持司机实名材料审核。
+- 实现内容为实现司机 materials 提交/列表、管理审核列表与版本化处理、账户详情与启停；支持司机强制和乘客自愿提交的实名材料审核。
 - 提供或消费的接口包括`GET /drivers/me`、`POST /drivers/me/materials`、`GET /drivers/me/materials`、`GET /admin/accounts`、`GET /admin/accounts/{id}`、`PATCH /admin/accounts/{id}`、`GET /admin/qualifications`、`POST /admin/qualifications`、`POST /files`、`GET /files/{id}`。
 - 服务交接为消费 A 的文件授权，发布资格服务给 D；启停调用 A 的会话版本失效机制。
 - 验收条件为未审核司机不能出车；通过/驳回有理由与审计；旧版本审核冲突；司乘只能查询自己的材料。

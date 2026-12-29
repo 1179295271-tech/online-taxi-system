@@ -131,7 +131,7 @@
 
 - 操作为`PATCH /me`，后端负责人A，调用方A。
 - 权限要求为本人。
-- 请求要点为白名单display_name等，禁止role/status。
+- 请求要点为昵称 display_name 或 avatar_file_id；司机昵称与头像由实名资料决定。
 - 返回要点为Profile。
 - 主要异常为非法字段/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -161,7 +161,7 @@
 
 - 操作为`POST /files`，后端负责人A，调用方A、C。
 - 权限要求为已登录按材料用途。
-- 请求要点为multipart file、purpose：IDENTITY/DRIVING/VEHICLE/EVIDENCE；可解码 JPG/PNG ≤5 MiB。
+- 请求要点为multipart file、purpose：IDENTITY/PORTRAIT/AVATAR/DRIVING/VEHICLE/EVIDENCE；可解码 JPG/PNG ≤5 MiB。
 - 返回要点为file_id/mime_type/size_bytes。
 - 主要异常为格式/体积/归属。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -177,11 +177,11 @@
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[A03](../development/roadmap.md#a03)，当前已有能力，来源为建议补全。
 
-### API-010 · 司机提交实名材料
+### API-010 · 司乘提交实名材料
 
 - 操作为`POST /me/identity`，后端负责人A，调用方A、C。
-- 权限要求为司机本人。
-- 请求要点为file_id、必要姓名字段。
+- 权限要求为乘客自愿、司机必需。
+- 请求要点为证件类型、姓名、证件号码、正反面文件ID；司机另附本人照片。
 - 返回要点为submission_id/status=PENDING。
 - 主要异常为材料无权/版本。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -541,7 +541,7 @@
 
 - 操作为`GET /admin/qualifications`，后端负责人C，调用方C。
 - 权限要求为ADMIN。
-- 请求要点为材料类型/状态/分页，按司机实名、驾驶证和车辆材料区分。
+- 请求要点为材料类型/状态/分页，按司乘实名、驾驶证和车辆材料区分。
 - 返回要点为审核记录分页。
 - 主要异常为筛选/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。

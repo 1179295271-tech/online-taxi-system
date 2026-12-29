@@ -118,12 +118,12 @@
       "id": "A03",
       "owner": "A",
       "stage": 1,
-      "title": "私有文件、资料与司机实名",
+      "title": "私有文件、个人资料与司乘实名认证",
       "dependencies": [
         "A02",
         "C01"
       ],
-      "work": "实现文件上传/受控读取、PATCH /me、POST /me/identity，司机实名和本人资料页面；提交审核记录，不直接通过实名。",
+      "work": "实现文件上传/受控读取、PATCH /me、POST /me/identity，乘客自愿实名、司机强制实名和头像昵称管理；提交审核记录，不直接通过实名。",
       "services": "向 C03 提供 get_owned/open_authorized，复用 C01 审核契约。",
       "acceptance": "只允许可解码 JPG/PNG≤5MB；他人文件不可读；提交后 PENDING；C03 审核能更新本人状态。",
       "requirements": [
@@ -197,7 +197,7 @@
         "C01",
         "C02"
       ],
-      "work": "实现司机 materials 提交/列表、管理审核列表与版本化处理、账户详情与启停；同时支持司机实名材料审核。",
+      "work": "实现司机 materials 提交/列表、管理审核列表与版本化处理、账户详情与启停；支持司机强制和乘客自愿提交的实名材料审核。",
       "services": "消费 A 的文件授权，发布资格服务给 D；启停调用 A 的会话版本失效机制。",
       "acceptance": "未审核司机不能出车；通过/驳回有理由与审计；旧版本审核冲突；司乘只能查询自己的材料。",
       "requirements": [

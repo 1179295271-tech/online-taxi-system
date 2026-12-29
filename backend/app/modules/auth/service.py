@@ -82,7 +82,7 @@ def latest_identity(account_id: int) -> Select:
 
 
 def identity_status(account: UserAccount, latest: QualificationSubmission | None) -> str:
-    if account.role == "PASSENGER":
+    if account.role == "PASSENGER" and latest is None:
         return "NOT_REQUIRED"
     return latest.status if latest else account.identity_status
 
@@ -96,7 +96,9 @@ class IdentityService:
     @staticmethod
     def current_user(db: Session, principal: Principal) -> IdentityInfo:
         account = IdentityService.require_active(db, principal).account
-        latest = db.scalar(latest_identity(account.id)) if account.role == "DRIVER" else None
+        latest = (
+            db.scalar(latest_identity(account.id)) if account.role in ("DRIVER", "PASSENGER") else None
+        )
         return IdentityInfo(
             account_id=str(account.id),
             role=account.role,

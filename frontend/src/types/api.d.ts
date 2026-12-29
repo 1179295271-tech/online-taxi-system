@@ -188,7 +188,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** 修改本人显示名 */
+        /** 修改本人昵称或头像 */
         patch: operations["edit_profile_api_v1_me_patch"];
         trace?: never;
     };
@@ -237,7 +237,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 司机提交实名材料供人工审核 */
+        /** 司乘提交证件供人工审核 */
         post: operations["submit_identity_api_v1_me_identity_post"];
         delete?: never;
         options?: never;
@@ -294,7 +294,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "IDENTITY" | "DRIVING" | "VEHICLE" | "EVIDENCE";
+            purpose: "IDENTITY" | "PORTRAIT" | "AVATAR" | "DRIVING" | "VEHICLE" | "EVIDENCE";
         };
         /** Contact */
         Contact: {
@@ -366,8 +366,19 @@ export interface components {
         };
         /** IdentitySubmission */
         IdentitySubmission: {
+            /** Back File Id */
+            back_file_id: string;
+            /** Document Number */
+            document_number: string;
+            /**
+             * Document Type
+             * @enum {string}
+             */
+            document_type: "RESIDENT_ID" | "HK_MACAO_PERMIT" | "TAIWAN_PERMIT" | "PASSPORT" | "OTHER";
             /** File Id */
             file_id: string;
+            /** Portrait File Id */
+            portrait_file_id?: string | null;
             /** Real Name */
             real_name: string;
         };
@@ -444,10 +455,17 @@ export interface components {
         };
         /** Profile */
         Profile: {
+            /** Avatar File Id */
+            avatar_file_id?: string | null;
             /** Display Name */
             display_name: string;
             /** Id */
             id: string;
+            /**
+             * Identity Details Complete
+             * @default false
+             */
+            identity_details_complete: boolean;
             identity_review?: components["schemas"]["IdentityReview"] | null;
             /** Identity Status */
             identity_status: string;
@@ -457,8 +475,10 @@ export interface components {
         };
         /** ProfileUpdate */
         ProfileUpdate: {
+            /** Avatar File Id */
+            avatar_file_id?: string | null;
             /** Display Name */
-            display_name: string;
+            display_name?: string | null;
         };
         /** RegisteredAccount */
         RegisteredAccount: {
@@ -1431,6 +1451,28 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;

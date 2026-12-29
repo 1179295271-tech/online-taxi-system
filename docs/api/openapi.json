@@ -12,6 +12,8 @@
           "purpose": {
             "enum": [
               "IDENTITY",
+              "PORTRAIT",
+              "AVATAR",
               "DRIVING",
               "VEHICLE",
               "EVIDENCE"
@@ -215,10 +217,44 @@
       "IdentitySubmission": {
         "additionalProperties": false,
         "properties": {
+          "back_file_id": {
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "title": "Back File Id",
+            "type": "string"
+          },
+          "document_number": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Document Number",
+            "type": "string"
+          },
+          "document_type": {
+            "enum": [
+              "RESIDENT_ID",
+              "HK_MACAO_PERMIT",
+              "TAIWAN_PERMIT",
+              "PASSPORT",
+              "OTHER"
+            ],
+            "title": "Document Type",
+            "type": "string"
+          },
           "file_id": {
             "pattern": "^[1-9][0-9]{0,17}$",
             "title": "File Id",
             "type": "string"
+          },
+          "portrait_file_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,17}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait File Id"
           },
           "real_name": {
             "maxLength": 64,
@@ -229,7 +265,10 @@
         },
         "required": [
           "real_name",
-          "file_id"
+          "document_type",
+          "document_number",
+          "file_id",
+          "back_file_id"
         ],
         "title": "IdentitySubmission",
         "type": "object"
@@ -416,6 +455,17 @@
       },
       "Profile": {
         "properties": {
+          "avatar_file_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar File Id"
+          },
           "display_name": {
             "title": "Display Name",
             "type": "string"
@@ -423,6 +473,11 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "identity_details_complete": {
+            "default": false,
+            "title": "Identity Details Complete",
+            "type": "boolean"
           },
           "identity_review": {
             "anyOf": [
@@ -459,16 +514,32 @@
       "ProfileUpdate": {
         "additionalProperties": false,
         "properties": {
+          "avatar_file_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,17}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar File Id"
+          },
           "display_name": {
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "Display Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
           }
         },
-        "required": [
-          "display_name"
-        ],
         "title": "ProfileUpdate",
         "type": "object"
       },
@@ -2181,6 +2252,42 @@
               }
             }
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2241,7 +2348,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "修改本人显示名",
+        "summary": "修改本人昵称或头像",
         "tags": [
           "公共账户与认证"
         ]
@@ -2943,7 +3050,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "司机提交实名材料供人工审核",
+        "summary": "司乘提交证件供人工审核",
         "tags": [
           "公共账户与认证"
         ]

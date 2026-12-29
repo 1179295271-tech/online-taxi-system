@@ -98,14 +98,38 @@ def test_passenger_profile_without_identity(fresh):
     assert client.patch("me", headers=actor, json={"display_name": "  新昵称  "}).status_code == 200
     assert client.get("me", headers=actor).json()["data"]["display_name"] == "新昵称"
     assert client.get("me/contacts", headers=actor).status_code == 200
-    assert upload(actor, "IDENTITY", picture()).status_code == 403
-    evidence = upload(actor, "EVIDENCE", picture()).json()["data"]["file_id"]
+    assert profile["avatar_file_id"] is None
+    avatar = upload(actor, "AVATAR", picture()).json()["data"]["file_id"]
     assert (
-        client.post(
-            "me/identity", headers=actor, json={"file_id": evidence, "real_name": "测试"}
-        ).status_code
-        == 403
+        client.patch("me", headers=actor, json={"avatar_file_id": avatar}).json()["data"][
+            "avatar_file_id"
+        ]
+        == avatar
     )
+    other = fresh("PASSENGER")
+    assert client.patch("me", headers=other, json={"avatar_file_id": avatar}).status_code == 404
+    body = document(actor)
+    assert client.patch("me", headers=actor, json={"avatar_file_id": body["file_id"]}).status_code == 404
+    assert client.post("me/identity", headers=actor, json=body).json()["data"]["status"] == "PENDING"
+    updated = client.get("me", headers=actor).json()["data"]
+    assert updated["display_name"] == "新昵称" and updated["avatar_file_id"] == avatar
+    assert updated["identity_status"] == "PENDING"
+    with SessionLocal() as db:
+        principal = resolve(db, actor["Authorization"].split()[1])
+        assert IdentityService.require_identity(db, principal).role == "PASSENGER"
+
+
+def document(actor, driver=False):
+    body = {
+        "real_name": "测试姓名",
+        "document_type": "PASSPORT",
+        "document_number": "DEMO12345",
+        "file_id": upload(actor, "IDENTITY", picture()).json()["data"]["file_id"],
+        "back_file_id": upload(actor, "IDENTITY", picture("JPEG")).json()["data"]["file_id"],
+    }
+    if driver:
+        body["portrait_file_id"] = upload(actor, "PORTRAIT", picture()).json()["data"]["file_id"]
+    return body
 
 
 def test_private_files(fresh):
@@ -127,7 +151,7 @@ def test_private_files(fresh):
             assert (r.status_code, r.json()["error"]["code"]) == (404, "RESOURCE_NOT_FOUND")
     assert (
         client.post(
-            "me/identity", headers=driver, json={"file_id": result["file_id"], "real_name": "测试"}
+            "me/identity", headers=driver, json=document(driver, True) | {"file_id": result["file_id"]}
         ).status_code
         == 404
     )
@@ -137,8 +161,23 @@ def test_driver_review_versions_and_access(fresh):
     driver = fresh("DRIVER")
     other = fresh("DRIVER")
     admin = login("19900000003")
-    file_id = upload(driver, "IDENTITY", picture()).json()["data"]["file_id"]
-    body = {"file_id": file_id, "real_name": "司机甲"}
+    body = document(driver, True)
+    file_id = body["file_id"]
+    assert client.patch("me", headers=driver, json={"display_name": "自选昵称"}).status_code == 403
+    assert (
+        client.post("me/identity", headers=driver, json=body | {"portrait_file_id": None}).status_code
+        == 422
+    )
+    assert (
+        client.post("me/identity", headers=driver, json=body | {"back_file_id": file_id}).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "me/identity", headers=driver, json=body | {"document_type": "RESIDENT_ID"}
+        ).status_code
+        == 422
+    )
     assert client.post("me/identity", headers=other, json=body).status_code == 404
 
     def submit():
@@ -157,7 +196,13 @@ def test_driver_review_versions_and_access(fresh):
         row = db.get(QualificationSubmission, int(first["submission_id"]))
         row.reviewer_id = db.scalar(select(UserAccount.id).filter_by(role="ADMIN"))
         assert row.version_no == 1
-    assert client.get("files/" + file_id, headers=admin).status_code == 200
+    for image in (file_id, body["back_file_id"], body["portrait_file_id"]):
+        assert client.get("files/" + image, headers=admin).status_code == 200
+        assert client.get("files/" + image, headers=other).status_code == 404
+    result = client.get("me", headers=driver)
+    assert result.json()["data"]["display_name"] == body["real_name"]
+    assert result.json()["data"]["avatar_file_id"] == body["portrait_file_id"]
+    assert body["document_number"] not in result.text
     with SessionLocal.begin() as db:
         row = db.get(QualificationSubmission, int(first["submission_id"]))
         row.status, row.opinion, row.reviewed_at = "REJECTED", "请上传清晰图片", utcnow()
@@ -179,3 +224,32 @@ def test_driver_review_versions_and_access(fresh):
         principal = resolve(db, driver["Authorization"].split()[1])
         assert IdentityService.require_identity(db, principal).identity_status == "APPROVED"
     assert client.post("me/identity", headers=driver, json=body).status_code == 409
+
+
+def test_legacy_pending_driver_can_complete_documents(fresh):
+    driver = fresh("DRIVER")
+    old_file = upload(driver, "IDENTITY", picture()).json()["data"]["file_id"]
+    with SessionLocal.begin() as db:
+        principal = resolve(db, driver["Authorization"].split()[1])
+        principal.account.real_name = "历史司机"
+        old = QualificationSubmission(
+            account_id=principal.account.id,
+            material_type="IDENTITY",
+            file_id=int(old_file),
+            version_no=1,
+            status="PENDING",
+        )
+        db.add(old)
+        db.flush()
+        old_id = old.id
+    before = client.get("me", headers=driver).json()["data"]
+    assert before["identity_review"]["submission_id"] == str(old_id)
+    assert before["avatar_file_id"] is None and not before["identity_details_complete"]
+    body = document(driver, True)
+    new = client.post("me/identity", headers=driver, json=body).json()["data"]
+    assert new["submission_id"] != str(old_id)
+    after = client.get("me", headers=driver).json()["data"]
+    assert after["identity_details_complete"] and after["identity_status"] == "PENDING"
+    with SessionLocal() as db:
+        assert db.get(QualificationSubmission, old_id).file_id == int(old_file)
+        assert db.get(QualificationSubmission, int(new["submission_id"])).version_no == 2

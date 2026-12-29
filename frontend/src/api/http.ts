@@ -54,3 +54,11 @@ export async function patch<T>(path: string, body: object): Promise<T> {
 export async function remove<T>(path: string): Promise<T> {
   return (await http.delete<{ data: T }>(path)).data.data;
 }
+
+export async function privateImage(fileId: string): Promise<Blob> {
+  return (
+    await http.get<Blob>("/files/" + encodeURIComponent(fileId), {
+      responseType: "blob",
+    })
+  ).data;
+}

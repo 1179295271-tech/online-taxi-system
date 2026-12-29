@@ -46,12 +46,13 @@ def me(request: Request, db: DB, user: User):
 
 
 @router.patch(
-    "/me", response_model=Result[Profile], responses=error_responses(422), summary="修改本人显示名"
+    "/me",
+    response_model=Result[Profile],
+    responses=error_responses(403, 404, 422),
+    summary="修改本人昵称或头像",
 )
 def edit_profile(request: Request, db: DB, user: User, body: ProfileUpdate):
-    user.account.display_name = body.display_name
-    db.commit()
-    return ok(request, profile.snapshot(db, user.account))
+    return ok(request, profile.edit(db, user, body))
 
 
 @router.post(
@@ -93,7 +94,7 @@ def read_file(id: str, db: DB, user: User):
     "/me/identity",
     response_model=Result[IdentityReview],
     responses=error_responses(403, 404, 409, 422),
-    summary="司机提交实名材料供人工审核",
+    summary="司乘提交证件供人工审核",
 )
 def submit_identity(request: Request, db: DB, user: User, body: IdentitySubmission):
     return ok(request, profile.submit(db, user, body))

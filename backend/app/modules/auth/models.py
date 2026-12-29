@@ -179,3 +179,28 @@ class PrivateFile(Base):
         server_default=CreatedAt(),
         comment="创建时间",
     )
+
+
+_file_key = mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite")
+
+
+class ProfileAvatar(Base):
+    __tablename__ = "profile_avatar"
+    account_id = sa.Column(
+        _file_key, sa.ForeignKey("user_account.id", ondelete="CASCADE"), primary_key=True
+    )
+    file_id = sa.Column(_file_key, sa.ForeignKey("private_file.id", ondelete="CASCADE"), nullable=False)
+
+
+class IdentityDocument(Base):
+    """实名材料按申请版本保留。正面沿用 qualification_submission.file_id。"""
+
+    __tablename__ = "identity_document"
+    submission_id = sa.Column(
+        _file_key, sa.ForeignKey("qualification_submission.id", ondelete="CASCADE"), primary_key=True
+    )
+    real_name = sa.Column(sa.String(64), nullable=False)
+    document_type = sa.Column(sa.String(24), nullable=False)
+    number_ciphertext = sa.Column(sa.LargeBinary, nullable=False)
+    back_file_id = sa.Column(_file_key, sa.ForeignKey("private_file.id"), nullable=False)
+    portrait_file_id = sa.Column(_file_key, sa.ForeignKey("private_file.id"), nullable=True)

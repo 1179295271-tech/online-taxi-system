@@ -1,163 +1,373 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
-import { ElButton, ElInput, ElMessage } from "element-plus";
-import "element-plus/theme-chalk/el-input.css";
-import "element-plus/theme-chalk/el-button.css";
-import {
-  me,
-  updateProfile,
-  uploadPrivateFile,
-  submitIdentity,
-} from "../../api/auth";
-import { useAuth } from "../../stores/auth";
-import PrivateImageInput from "../../components/PrivateImageInput.vue";
+import { computed, onMounted, ref, watch } from "vue";
+import { UserFilled } from "@element-plus/icons-vue";
+import { ElMessage } from "element-plus";
+import { me, updateProfile, uploadPrivateFile } from "../../api/auth";
+import { privateImage, type Types } from "../../api/http";
 import { roleNames } from "../../router/access";
+import { useAuth } from "../../stores/auth";
+import IdentityForm from "./IdentityForm.vue";
 
 const auth = useAuth();
-const name = ref(auth.user?.display_name ?? "");
-const realName = ref("");
-const photo = ref<File>();
-const fileId = ref("");
-const saving = ref(false);
-const submitting = ref(false);
-const status = computed(
+const user = computed(() => auth.user);
+const driver = computed(() => user.value?.role === "DRIVER");
+const name = ref(user.value?.display_name ?? "");
+const editing = ref(false);
+const busy = ref(false);
+const avatar = ref("");
+const choosing = ref<HTMLInputElement>();
+const showForm = ref(false);
+const review = computed(() => user.value?.identity_review);
+const state = computed(
   () =>
-    auth.user?.identity_review?.status ??
-    (auth.user?.identity_status === "APPROVED" ? "APPROVED" : "NEW"),
+    review.value?.status ??
+    (user.value?.identity_status === "APPROVED" ? "APPROVED" : "NEW"),
 );
 const labels = {
-  NEW: "尚未提交",
+  NEW: "未认证",
   PENDING: "待人工审核",
-  APPROVED: "已通过",
+  APPROVED: "已认证",
   REJECTED: "已退回",
 };
+const canSubmit = computed(
+  () => !user.value?.identity_details_complete || state.value === "REJECTED",
+);
+const legacy = computed(
+  () =>
+    !user.value?.identity_details_complete &&
+    (review.value || state.value === "APPROVED"),
+);
+watch(
+  () => user.value?.avatar_file_id,
+  async (id, _, onCleanup) => {
+    avatar.value = "";
+    if (!id) return;
+    let active = true,
+      url = "";
+    onCleanup(() => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    });
+    try {
+      const blob = await privateImage(id);
+      if (active) {
+        url = URL.createObjectURL(blob);
+        avatar.value = url;
+      }
+    } catch {
+      /* A failed private image request falls back to the default avatar. */
+    }
+  },
+  { immediate: true },
+);
 
 async function refresh() {
-  const current = await me();
-  if (auth.user?.id === current.id) auth.user = current;
+  const data = await me();
+  if (auth.user?.id === data.id) {
+    auth.user = data;
+    if (!editing.value) name.value = data.display_name;
+  }
 }
 onMounted(() => {
   refresh().catch(() => {});
 });
-
-async function save() {
-  if (!name.value.trim() || saving.value) return;
-  saving.value = true;
+async function persist(body: Types["ProfileUpdate"]) {
+  const data = await updateProfile(body);
+  if (auth.user?.id === data.id) auth.user = data;
+}
+async function saveName() {
+  if (!name.value.trim() || busy.value) return;
+  busy.value = true;
   try {
-    const updated = await updateProfile({
-      display_name: name.value.trim(),
-    });
-    if (auth.user?.id !== updated.id) return;
-    auth.user = updated;
-    name.value = updated.display_name;
-    ElMessage.success("显示名已保存");
+    await persist({ display_name: name.value.trim() });
+    editing.value = false;
+    ElMessage.success("昵称已保存");
   } catch {
-    /* The HTTP client displays the server error. */
+    /* Keep the input for retry. */
   } finally {
-    saving.value = false;
+    busy.value = false;
   }
 }
-
-function selectPhoto(file?: File) {
-  photo.value = file;
-  fileId.value = "";
-}
-
-async function submit() {
-  if (!photo.value || !realName.value.trim() || submitting.value) return;
-  submitting.value = true;
-  try {
-    if (!fileId.value) {
-      fileId.value = (await uploadPrivateFile(photo.value, "IDENTITY")).file_id;
-    }
-    const review = await submitIdentity({
-      real_name: realName.value.trim(),
-      file_id: fileId.value,
-    });
-    if (auth.user) {
-      auth.user.identity_review = review;
-      auth.user.identity_status = review.status;
-    }
-    realName.value = "";
-    photo.value = undefined;
-    fileId.value = "";
-    ElMessage.success("实名材料已提交");
-  } catch {
-    await refresh().catch(() => {});
-  } finally {
-    submitting.value = false;
+async function changeAvatar(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file || busy.value) return;
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.error("图片不能超过 5 MiB");
+    return;
   }
+  busy.value = true;
+  try {
+    const uploaded = await uploadPrivateFile(file, "AVATAR");
+    await persist({ avatar_file_id: uploaded.file_id });
+    ElMessage.success("头像已更新");
+  } catch {
+    /* The HTTP client reports the failure. */
+  } finally {
+    busy.value = false;
+  }
+}
+async function submitted(result: Types["IdentityReview"]) {
+  showForm.value = false;
+  if (auth.user) {
+    auth.user.identity_review = result;
+    auth.user.identity_status = result.status;
+    auth.user.identity_details_complete = true;
+  }
+  await refresh().catch(() => {});
 }
 </script>
-
 <template>
   <h1>个人资料</h1>
-  <div v-if="auth.user" class="profile-sections">
-    <section class="panel">
-      <h2>账户资料</h2>
-      <p>{{ roleNames[auth.user.role] }} · {{ auth.user.phone }}</p>
-      <form @submit.prevent="save">
-        <label for="display-name">显示名</label>
-        <el-input id="display-name" v-model="name" maxlength="64" required />
-        <el-button
-          type="primary"
-          native-type="submit"
-          :loading="saving"
-          :disabled="!name.trim() || name.trim() === auth.user.display_name"
-          >保存资料</el-button
+  <div v-if="user" class="profile">
+    <section class="panel account" aria-label="账户资料">
+      <div class="summary">
+        <div class="avatar">
+          <img v-if="avatar" :src="avatar" alt="个人头像" /><UserFilled
+            v-else
+            aria-label="默认头像"
+          />
+        </div>
+        <div class="person">
+          <h2>{{ user.display_name || "司机" }}</h2>
+          <p>{{ roleNames[user.role] }}账户</p>
+        </div>
+        <template v-if="!driver">
+          <button
+            class="action avatar-action"
+            :disabled="busy"
+            @click="choosing?.click()"
+          >
+            更换头像
+          </button>
+          <input
+            ref="choosing"
+            hidden
+            type="file"
+            aria-label="选择头像图片"
+            accept="image/jpeg,image/png"
+            @change="changeAvatar"
+          />
+        </template>
+      </div>
+      <div class="row">
+        <span class="label">昵称</span>
+        <form v-if="editing" class="edit" @submit.prevent="saveName">
+          <input
+            v-model="name"
+            aria-label="昵称"
+            required
+            maxlength="64"
+            autofocus
+          />
+          <button type="submit" class="action" :disabled="busy || !name.trim()">
+            保存
+          </button>
+          <button
+            type="button"
+            class="muted"
+            :disabled="busy"
+            @click="editing = false"
+          >
+            取消
+          </button>
+        </form>
+        <template v-else
+          ><span>{{ user.display_name || "提交实名资料后显示姓名" }}</span>
+          <button
+            v-if="!driver"
+            class="action"
+            :disabled="busy"
+            @click="
+              name = user.display_name;
+              editing = true;
+            "
+          >
+            修改昵称
+          </button></template
         >
-      </form>
-    </section>
-    <section v-if="auth.user.role === 'DRIVER'" class="panel">
-      <h2>司机实名认证</h2>
-      <p role="status">实名状态 · {{ labels[status] }}</p>
-      <p v-if="status === 'REJECTED'">
-        退回原因 · {{ auth.user.identity_review?.opinion }}
+      </div>
+      <div class="row">
+        <span class="label">手机号</span><span>{{ user.phone }}</span>
+      </div>
+      <div v-if="user.role !== 'ADMIN'" class="row">
+        <span class="label">实名认证</span>
+        <div class="status">
+          <b>{{ labels[state] }}</b
+          ><small>{{
+            driver ? "司机出车前须通过审核" : "自愿认证，不影响叫车"
+          }}</small>
+        </div>
+        <button
+          v-if="canSubmit"
+          class="action"
+          :aria-expanded="showForm"
+          aria-controls="identity-form"
+          @click="showForm = !showForm"
+        >
+          {{
+            showForm
+              ? "收起"
+              : legacy
+                ? "补充材料"
+                : state === "REJECTED"
+                  ? "重新提交"
+                  : "去认证"
+          }}
+        </button>
+      </div>
+      <p v-if="state === 'REJECTED'" class="feedback">
+        退回原因 · {{ review?.opinion }}
       </p>
-      <form
-        v-if="status === 'NEW' || status === 'REJECTED'"
-        @submit.prevent="submit"
-      >
-        <label for="real-name">真实姓名</label>
-        <el-input
-          id="real-name"
-          v-model="realName"
-          maxlength="64"
-          required
-          :disabled="submitting"
-        />
-        <PrivateImageInput
-          id="identity-photo"
-          label="身份证明图片"
-          :disabled="submitting"
-          @select="selectPhoto"
-        />
-        <el-button
-          type="primary"
-          native-type="submit"
-          :loading="submitting"
-          :disabled="!photo || !realName.trim()"
-          >提交审核</el-button
-        >
-      </form>
+    </section>
+    <section
+      v-if="showForm && canSubmit"
+      id="identity-form"
+      class="panel certificate"
+    >
+      <h2>{{ driver ? "司机实名认证" : "乘客自愿实名认证" }}</h2>
+      <p v-if="legacy">已有记录可补充完整证件，提交后将重新审核。</p>
+      <IdentityForm :driver="driver" @submitted="submitted" />
     </section>
   </div>
 </template>
-
 <style scoped>
-.profile-sections {
+.profile {
+  max-width: 48rem;
   display: grid;
-  gap: 1rem;
-  max-width: 40rem;
+  gap: 18px;
 }
-.profile-sections form {
+.account {
+  overflow: hidden;
+  padding: 0;
+}
+.summary,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.summary {
+  background: #edf5f0;
+  padding: 24px 28px;
+}
+.avatar {
+  width: 68px;
+  height: 68px;
+  flex: none;
+  border-radius: 50%;
+  background: #d2e6db;
+  color: #477461;
   display: grid;
-  gap: 0.7rem;
+  place-items: center;
+  overflow: hidden;
 }
-.profile-sections button {
-  justify-self: start;
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.profile-sections input {
-  max-width: 100%;
+.avatar svg {
+  width: 36px;
+  height: 36px;
+}
+.person {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.person p {
+  margin: 5px 0 0;
+}
+.action {
+  margin-left: auto;
+  color: #106451;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.avatar-action {
+  padding: 7px 12px;
+  border: 1px solid #9bbdad;
+  border-radius: 8px;
+}
+.row {
+  min-height: 68px;
+  margin: 0 28px;
+  border-bottom: 1px solid #e5ece8;
+  overflow-wrap: anywhere;
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.label {
+  width: 5.2rem;
+  flex: none;
+  color: #4e655c;
+}
+.status {
+  display: grid;
+  gap: 2px;
+}
+.status b {
+  font-weight: 550;
+}
+.status small,
+.muted {
+  color: #52695f;
+}
+.edit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.edit input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #b5c9bd;
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+.edit button {
+  white-space: nowrap;
+}
+.certificate h2 {
+  margin-bottom: 18px;
+}
+.account .feedback {
+  margin: 12px 28px 18px;
+  color: #8c5120;
+}
+@media (max-width: 560px) {
+  .summary {
+    padding: 18px 16px;
+    gap: 10px;
+  }
+  .avatar {
+    width: 52px;
+    height: 52px;
+  }
+  .row {
+    gap: 8px;
+    margin: 0 16px;
+    min-height: 62px;
+  }
+  .label {
+    width: 4.4rem;
+  }
+  .status small {
+    font-size: 0.75rem;
+  }
+  .avatar-action {
+    font-size: 0.85rem;
+  }
+  .edit {
+    flex-wrap: wrap;
+  }
+  .edit input {
+    width: auto;
+    flex: 1;
+  }
 }
 </style>

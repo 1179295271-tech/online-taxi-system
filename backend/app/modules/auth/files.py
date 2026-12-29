@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from fastapi import UploadFile
 from PIL import Image
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -14,7 +14,7 @@ from app.modules.admin.models import ServiceTicket, TicketEvent
 from app.modules.driver.models import QualificationSubmission
 
 from .contracts import PrivateFileInfo
-from .models import PrivateFile
+from .models import IdentityDocument, PrivateFile
 from .schemas import FilePurpose
 from .service import Principal
 
@@ -31,8 +31,10 @@ def metadata(row: PrivateFile) -> PrivateFileInfo:
 
 
 def save(db: Session, principal: Principal, purpose: FilePurpose, upload: UploadFile) -> PrivateFileInfo:
-    if purpose != "EVIDENCE" and principal.account.role != "DRIVER":
+    if purpose in ("PORTRAIT", "DRIVING", "VEHICLE") and principal.account.role != "DRIVER":
         raise BusinessError(403, "FORBIDDEN", "仅司机可上传实名与资质材料")
+    if purpose == "IDENTITY" and principal.account.role not in ("DRIVER", "PASSENGER"):
+        raise BusinessError(403, "FORBIDDEN", "仅乘客和司机可上传实名认证材料")
     data = upload.file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise BusinessError(413, "FILE_TOO_LARGE", "图片不能超过 5 MiB")
@@ -103,7 +105,20 @@ def authorized_file(db: Session, principal: Principal, file_id: str) -> PrivateF
                 .where(TicketEvent.file_id == row.id, ServiceTicket.handler_id == account.id)
             )
         else:
-            query = select(QualificationSubmission.id).filter_by(file_id=row.id, reviewer_id=account.id)
+            query = (
+                select(QualificationSubmission.id)
+                .outerjoin(
+                    IdentityDocument, IdentityDocument.submission_id == QualificationSubmission.id
+                )
+                .where(
+                    QualificationSubmission.reviewer_id == account.id,
+                    or_(
+                        QualificationSubmission.file_id == row.id,
+                        IdentityDocument.back_file_id == row.id,
+                        IdentityDocument.portrait_file_id == row.id,
+                    ),
+                )
+            )
         if db.scalar(query.limit(1)) is not None:
             return row
     raise unavailable()
