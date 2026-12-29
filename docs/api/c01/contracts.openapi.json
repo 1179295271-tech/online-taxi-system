@@ -1,0 +1,937 @@
+{
+  "components": {
+    "schemas": {
+      "AppendTicketEventRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/TicketEventType"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "File Id"
+          }
+        },
+        "required": [
+          "event_type",
+          "content"
+        ],
+        "title": "AppendTicketEventRequest",
+        "type": "object"
+      },
+      "CoordinateSystem": {
+        "enum": [
+          "GCJ02",
+          "WGS84"
+        ],
+        "title": "CoordinateSystem",
+        "type": "string"
+      },
+      "CreateTicketRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "evidence_file_ids": {
+            "items": {
+              "pattern": "^[1-9][0-9]{0,19}$",
+              "type": "string"
+            },
+            "title": "Evidence File Ids",
+            "type": "array"
+          },
+          "order_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "ticket_type": {
+            "$ref": "#/components/schemas/TicketType"
+          }
+        },
+        "required": [
+          "order_id",
+          "ticket_type",
+          "content"
+        ],
+        "title": "CreateTicketRequest",
+        "type": "object"
+      },
+      "DriverProfileDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "active_vehicle_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Vehicle Id"
+          },
+          "driver_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Driver Id",
+            "type": "string"
+          },
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "qualification_status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "review_summary": {
+            "items": {
+              "$ref": "#/components/schemas/MaterialReviewSummary"
+            },
+            "title": "Review Summary",
+            "type": "array"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleSummaryDTO"
+            },
+            "title": "Vehicles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "driver_id",
+          "qualification_status",
+          "online",
+          "active_vehicle_id",
+          "vehicles",
+          "review_summary"
+        ],
+        "title": "DriverProfileDTO",
+        "type": "object"
+      },
+      "LocationAcceptedDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LocationStatus"
+          }
+        },
+        "required": [
+          "received_at",
+          "status"
+        ],
+        "title": "LocationAcceptedDTO",
+        "type": "object"
+      },
+      "LocationStatus": {
+        "enum": [
+          "ACCEPTED",
+          "SUSPECT"
+        ],
+        "title": "LocationStatus",
+        "type": "string"
+      },
+      "LocationUploadRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "collected_at": {
+            "format": "date-time",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "coord_system": {
+            "$ref": "#/components/schemas/CoordinateSystem"
+          },
+          "latitude": {
+            "maximum": 90,
+            "minimum": -90,
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Longitude",
+            "type": "number"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PositionSource"
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude",
+          "coord_system",
+          "collected_at",
+          "source"
+        ],
+        "title": "LocationUploadRequest",
+        "type": "object"
+      },
+      "MaterialReviewSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "material_type": {
+            "$ref": "#/components/schemas/MaterialType"
+          },
+          "opinion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opinion"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "version_no": {
+            "minimum": 1,
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "material_type",
+          "version_no",
+          "status",
+          "opinion",
+          "reviewed_at"
+        ],
+        "title": "MaterialReviewSummary",
+        "type": "object"
+      },
+      "MaterialType": {
+        "enum": [
+          "IDENTITY",
+          "DRIVING",
+          "VEHICLE"
+        ],
+        "title": "MaterialType",
+        "type": "string"
+      },
+      "OnlineRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Vehicle Id"
+          }
+        },
+        "required": [
+          "online"
+        ],
+        "title": "OnlineRequest",
+        "type": "object"
+      },
+      "OnlineStatusDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "active_vehicle_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Vehicle Id"
+          },
+          "driver_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Driver Id",
+            "type": "string"
+          },
+          "eligible_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligible Until"
+          },
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "online_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Online At"
+          }
+        },
+        "required": [
+          "driver_id",
+          "online",
+          "active_vehicle_id",
+          "online_at",
+          "eligible_until"
+        ],
+        "title": "OnlineStatusDTO",
+        "type": "object"
+      },
+      "PositionSource": {
+        "enum": [
+          "REAL",
+          "SIMULATED"
+        ],
+        "title": "PositionSource",
+        "type": "string"
+      },
+      "PromotionSnapshot": {
+        "additionalProperties": false,
+        "description": "Read-only promotion version facts; order locking and quota belong to D.",
+        "properties": {
+          "discount_amount": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Discount Amount",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "min_fare": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Min Fare",
+            "type": "string"
+          },
+          "per_user_limit": {
+            "minimum": 1,
+            "title": "Per User Limit",
+            "type": "integer"
+          },
+          "promotion_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Promotion Id",
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "title": "Valid From",
+            "type": "string"
+          },
+          "valid_until": {
+            "format": "date-time",
+            "title": "Valid Until",
+            "type": "string"
+          },
+          "vehicle_type_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Type Id"
+          },
+          "version_no": {
+            "minimum": 1,
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "promotion_id",
+          "version_no",
+          "min_fare",
+          "discount_amount",
+          "per_user_limit",
+          "vehicle_type_id",
+          "valid_from",
+          "valid_until"
+        ],
+        "title": "PromotionSnapshot",
+        "type": "object"
+      },
+      "QualificationReviewCommand": {
+        "additionalProperties": false,
+        "description": "POST /admin/qualifications: review one submitted material version.",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/ReviewDecision"
+          },
+          "opinion": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Opinion"
+          },
+          "submission_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Submission Id",
+            "type": "string"
+          },
+          "version_no": {
+            "minimum": 1,
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "submission_id",
+          "version_no",
+          "decision"
+        ],
+        "title": "QualificationReviewCommand",
+        "type": "object"
+      },
+      "QualificationReviewDTO": {
+        "additionalProperties": false,
+        "description": "Review result: the decided submission plus the refreshed aggregate statuses.",
+        "properties": {
+          "driver_qualification_status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "submission": {
+            "$ref": "#/components/schemas/QualificationSubmissionDTO"
+          },
+          "vehicle_approval_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "submission",
+          "driver_qualification_status",
+          "vehicle_approval_status"
+        ],
+        "title": "QualificationReviewDTO",
+        "type": "object"
+      },
+      "QualificationSubmissionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "File Id",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "material_type": {
+            "$ref": "#/components/schemas/MaterialType"
+          },
+          "opinion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opinion"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewer_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          },
+          "version_no": {
+            "minimum": 1,
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "material_type",
+          "file_id",
+          "vehicle_id",
+          "version_no",
+          "status",
+          "reviewer_id",
+          "reviewed_at",
+          "opinion",
+          "created_at"
+        ],
+        "title": "QualificationSubmissionDTO",
+        "type": "object"
+      },
+      "ResolveTicketRequest": {
+        "additionalProperties": false,
+        "description": "POST /admin/tickets/{id}/resolve. Tickets have no version column, so concurrency uses\nexpected_status conditional update plus the Idempotency-Key header.",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/TicketDecision"
+          },
+          "expected_status": {
+            "$ref": "#/components/schemas/TicketStatus"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "reason",
+          "expected_status"
+        ],
+        "title": "ResolveTicketRequest",
+        "type": "object"
+      },
+      "ReviewDecision": {
+        "enum": [
+          "APPROVED",
+          "REJECTED"
+        ],
+        "title": "ReviewDecision",
+        "type": "string"
+      },
+      "ReviewStatus": {
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED"
+        ],
+        "title": "ReviewStatus",
+        "type": "string"
+      },
+      "SubmitMaterialsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "file_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "File Id",
+            "type": "string"
+          },
+          "material_type": {
+            "$ref": "#/components/schemas/MaterialType"
+          },
+          "vehicle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "material_type",
+          "file_id"
+        ],
+        "title": "SubmitMaterialsRequest",
+        "type": "object"
+      },
+      "TicketDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TicketEventDTO"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "evidence_file_ids": {
+            "items": {
+              "pattern": "^[1-9][0-9]{0,19}$",
+              "type": "string"
+            },
+            "title": "Evidence File Ids",
+            "type": "array"
+          },
+          "handler_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handler Id"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "order_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TicketStatus"
+          },
+          "ticket_type": {
+            "$ref": "#/components/schemas/TicketType"
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "ticket_type",
+          "status",
+          "content",
+          "evidence_file_ids",
+          "result",
+          "handler_id",
+          "created_at",
+          "events"
+        ],
+        "title": "TicketDTO",
+        "type": "object"
+      },
+      "TicketDecision": {
+        "enum": [
+          "RESOLVED",
+          "REJECTED"
+        ],
+        "title": "TicketDecision",
+        "type": "string"
+      },
+      "TicketEventDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "actor_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "content": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/TicketEventType"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "ticket_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Ticket Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ticket_id",
+          "actor_id",
+          "event_type",
+          "content",
+          "file_id",
+          "created_at"
+        ],
+        "title": "TicketEventDTO",
+        "type": "object"
+      },
+      "TicketEventType": {
+        "enum": [
+          "CREATED",
+          "EVIDENCE",
+          "COMMENT",
+          "RESOLVED"
+        ],
+        "title": "TicketEventType",
+        "type": "string"
+      },
+      "TicketStatus": {
+        "enum": [
+          "OPEN",
+          "PROCESSING",
+          "RESOLVED"
+        ],
+        "title": "TicketStatus",
+        "type": "string"
+      },
+      "TicketType": {
+        "enum": [
+          "COMPLAINT",
+          "NO_SHOW",
+          "APPEAL",
+          "TERMINATE"
+        ],
+        "title": "TicketType",
+        "type": "string"
+      },
+      "VehicleInput": {
+        "additionalProperties": false,
+        "properties": {
+          "plate_no": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Plate No",
+            "type": "string"
+          },
+          "vehicle_type_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Vehicle Type Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plate_no",
+          "vehicle_type_id"
+        ],
+        "title": "VehicleInput",
+        "type": "object"
+      },
+      "VehicleSummaryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "plate_no": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Plate No",
+            "type": "string"
+          },
+          "vehicle_type_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Vehicle Type Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "vehicle_type_id",
+          "plate_no",
+          "approval_status",
+          "enabled"
+        ],
+        "title": "VehicleSummaryDTO",
+        "type": "object"
+      },
+      "VehicleTypeDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "enabled"
+        ],
+        "title": "VehicleTypeDTO",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Schema-only consumer contract. Empty paths intentionally: business routes are not yet implemented.",
+    "title": "C01 planned contract models",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {},
+  "x-contract-status": "implemented-contracts-pending-team-review"
+}

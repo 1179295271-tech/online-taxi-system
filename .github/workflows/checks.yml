@@ -43,6 +43,11 @@ jobs:
           (cd backend && .venv/bin/python -m app.export_d01)
           (cd frontend && pnpm run api:d01)
           git diff --exit-code -- docs/api/d01/contracts.openapi.json frontend/src/types/d01.d.ts
+      - name: Verify C01 consumer contracts
+        run: |
+          (cd backend && .venv/bin/python -m app.export_c01)
+          (cd frontend && pnpm run api:c01)
+          git diff --exit-code -- docs/api/c01/contracts.openapi.json frontend/src/types/c01.d.ts
       - name: Check MySQL 8.4 migrations in ephemeral service
         working-directory: backend
         env:
