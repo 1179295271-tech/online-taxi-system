@@ -1253,10 +1253,10 @@
       "task": "C02",
       "auth": "已登录司乘",
       "request": "有效状态过滤",
-      "response": "车型id/code/name",
+      "response": "车型id/code/name/enabled（C01 VehicleTypeDTO）",
       "errors": "服务不可用",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
