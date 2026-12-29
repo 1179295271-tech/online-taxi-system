@@ -179,11 +179,13 @@
         "FR-22",
         "FR-25"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "GET /vehicle-types"
-      ]
+      ],
+      "delivery": "docs/development/c02-vehicle-type-pricing.md",
+      "review_note": "C02车型目录与计价版本种子已交付，待B03/D02消费方确认；优惠版本快照留C08。"
     },
     {
       "id": "C03",
