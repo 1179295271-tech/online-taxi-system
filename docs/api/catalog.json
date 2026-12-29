@@ -430,10 +430,10 @@
       "task": "D02",
       "auth": "已登录乘客",
       "request": "QuoteRequest",
-      "response": "QuoteDTO",
-      "errors": "无路/无法预测/优惠/车型",
+      "response": "QuoteDTO（含 simulated、historical_basis_version）",
+      "errors": "422无路/超区/节点/车型，409优惠未接通，503无路网/规则/历史速度",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },

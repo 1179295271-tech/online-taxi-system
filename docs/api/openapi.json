@@ -74,6 +74,14 @@
         "title": "ContactInput",
         "type": "object"
       },
+      "CoordinateSystem": {
+        "enum": [
+          "GCJ02",
+          "WGS84"
+        ],
+        "title": "CoordinateSystem",
+        "type": "string"
+      },
       "Credentials": {
         "properties": {
           "password": {
@@ -160,6 +168,121 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EtaDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_s": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "estimated_arrival_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Arrival At"
+          },
+          "method": {
+            "$ref": "#/components/schemas/EtaMethod"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "segment_type": {
+            "$ref": "#/components/schemas/SegmentType"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_type",
+          "duration_s",
+          "estimated_arrival_at",
+          "method",
+          "model_version",
+          "updated_at"
+        ],
+        "title": "EtaDTO",
+        "type": "object"
+      },
+      "EtaMethod": {
+        "enum": [
+          "RF",
+          "HISTORICAL",
+          "UNAVAILABLE"
+        ],
+        "title": "EtaMethod",
+        "type": "string"
+      },
+      "FareDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Base",
+            "type": "string"
+          },
+          "discount": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Discount",
+            "type": "string"
+          },
+          "distance": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Distance",
+            "type": "string"
+          },
+          "duration": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Duration",
+            "type": "string"
+          },
+          "rounding_adjustment": {
+            "pattern": "^-?(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Rounding Adjustment",
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "base",
+          "distance",
+          "duration",
+          "discount",
+          "rounding_adjustment",
+          "total"
+        ],
+        "title": "FareDTO",
         "type": "object"
       },
       "Health": {
@@ -477,30 +600,118 @@
         "title": "Place",
         "type": "string"
       },
+      "PlaceDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "coord_system": {
+            "$ref": "#/components/schemas/CoordinateSystem"
+          },
+          "latitude": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude",
+          "coord_system",
+          "name"
+        ],
+        "title": "PlaceDTO",
+        "type": "object"
+      },
+      "PointDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "coord_system": {
+            "$ref": "#/components/schemas/CoordinateSystem"
+          },
+          "latitude": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude",
+            "type": "number"
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude",
+          "coord_system"
+        ],
+        "title": "PointDTO",
+        "type": "object"
+      },
       "Preview": {
         "properties": {
           "distance_m": {
             "title": "Distance M",
-            "type": "integer"
+            "type": "number"
           },
           "duration_s": {
             "title": "Duration S",
-            "type": "integer"
+            "type": "number"
           },
           "estimated_fare": {
             "title": "Estimated Fare",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "network_version": {
+            "title": "Network Version",
             "type": "string"
           },
           "simulated": {
             "default": true,
             "title": "Simulated",
             "type": "boolean"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
           }
         },
         "required": [
           "distance_m",
           "duration_s",
-          "estimated_fare"
+          "estimated_fare",
+          "source",
+          "method",
+          "network_version"
         ],
         "title": "Preview",
         "type": "object"
@@ -655,6 +866,135 @@
           }
         },
         "title": "ProfileUpdate",
+        "type": "object"
+      },
+      "QuoteDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "departure_at": {
+            "format": "date-time",
+            "title": "Departure At",
+            "type": "string"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/PlaceDTO"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "fare": {
+            "$ref": "#/components/schemas/FareDTO"
+          },
+          "historical_basis_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Historical Basis Version"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/PlaceDTO"
+          },
+          "pricing_rule_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Pricing Rule Id",
+            "type": "string"
+          },
+          "promotion_version_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promotion Version Id"
+          },
+          "quote_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Quote Id",
+            "type": "string"
+          },
+          "route": {
+            "$ref": "#/components/schemas/RouteDTO"
+          },
+          "service_eta": {
+            "$ref": "#/components/schemas/EtaDTO"
+          },
+          "simulated": {
+            "default": false,
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "vehicle_type_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Vehicle Type Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote_id",
+          "expires_at",
+          "origin",
+          "destination",
+          "vehicle_type_id",
+          "departure_at",
+          "pricing_rule_id",
+          "promotion_version_id",
+          "route",
+          "service_eta",
+          "fare"
+        ],
+        "title": "QuoteDTO",
+        "type": "object"
+      },
+      "QuoteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "departure_at": {
+            "format": "date-time",
+            "title": "Departure At",
+            "type": "string"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/PlaceDTO"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/PlaceDTO"
+          },
+          "promotion_version_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promotion Version Id"
+          },
+          "vehicle_type_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Vehicle Type Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "vehicle_type_id",
+          "departure_at"
+        ],
+        "title": "QuoteRequest",
         "type": "object"
       },
       "RegisteredAccount": {
@@ -871,6 +1211,23 @@
         "title": "Result[Profile]",
         "type": "object"
       },
+      "Result_QuoteDTO_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/QuoteDTO"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[QuoteDTO]",
+        "type": "object"
+      },
       "Result_RegisteredAccount_": {
         "properties": {
           "data": {
@@ -989,6 +1346,96 @@
           "ADMIN"
         ],
         "title": "Role",
+        "type": "string"
+      },
+      "RouteDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "distance_m": {
+            "minimum": 0.0,
+            "title": "Distance M",
+            "type": "number"
+          },
+          "edge_ids": {
+            "items": {
+              "pattern": "^[1-9][0-9]{0,19}$",
+              "type": "string"
+            },
+            "title": "Edge Ids",
+            "type": "array"
+          },
+          "from_node_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Node Id"
+          },
+          "network_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network Version"
+          },
+          "polyline": {
+            "items": {
+              "$ref": "#/components/schemas/PointDTO"
+            },
+            "title": "Polyline",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/RouteSource"
+          },
+          "to_node_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Node Id"
+          }
+        },
+        "required": [
+          "source",
+          "network_version",
+          "from_node_id",
+          "to_node_id",
+          "edge_ids",
+          "polyline",
+          "distance_m"
+        ],
+        "title": "RouteDTO",
+        "type": "object"
+      },
+      "RouteSource": {
+        "enum": [
+          "SELF_DIJKSTRA",
+          "AMAP"
+        ],
+        "title": "RouteSource",
+        "type": "string"
+      },
+      "SegmentType": {
+        "enum": [
+          "PICKUP",
+          "SERVICE"
+        ],
+        "title": "SegmentType",
         "type": "string"
       },
       "SessionInfo": {
@@ -3490,6 +3937,150 @@
           }
         ],
         "summary": "本人的订单列表",
+        "tags": [
+          "订单与支付"
+        ]
+      }
+    },
+    "/api/v1/quotes": {
+      "post": {
+        "operationId": "quote_api_v1_quotes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_QuoteDTO_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "自主路线与历史均速费用报价",
         "tags": [
           "订单与支付"
         ]

@@ -1,0 +1,484 @@
+{
+  "version": "campus-demo-v1",
+  "source_name": "小组原创教学合成路网（非真实道路）",
+  "license_note": "本仓库原创合成数据，按 CC0-1.0 提供；未采集或复制高德、百度等第三方路网。",
+  "synthetic": true,
+  "coord_system": "GCJ02",
+  "bounds": [
+    117.09,
+    39.09,
+    117.13,
+    39.12
+  ],
+  "historical": {
+    "version": "synthetic-observations-v1",
+    "source": "教学手工观测样本，12km/1680s；非真实交通历史",
+    "synthetic": true,
+    "sample_count": 1,
+    "observed_until": "2026-01-01T00:00:00Z",
+    "valid_until": "2030-01-01T00:00:00Z",
+    "distance_m": "12000",
+    "duration_s": "1680"
+  },
+  "nodes": [
+    {
+      "code": "N01",
+      "name": "北门",
+      "longitude": 117.1,
+      "latitude": 39.1,
+      "pickup_allowed": true
+    },
+    {
+      "code": "N02",
+      "name": "图书馆",
+      "longitude": 117.104,
+      "latitude": 39.1,
+      "pickup_allowed": true
+    },
+    {
+      "code": "N03",
+      "name": "体育馆",
+      "longitude": 117.108,
+      "latitude": 39.1,
+      "pickup_allowed": true
+    },
+    {
+      "code": "N04",
+      "name": "教学楼",
+      "longitude": 117.112,
+      "latitude": 39.1,
+      "pickup_allowed": true
+    },
+    {
+      "code": "N05",
+      "name": "宿舍区",
+      "longitude": 117.1,
+      "latitude": 39.103,
+      "pickup_allowed": true
+    },
+    {
+      "code": "N06",
+      "name": "东门",
+      "longitude": 117.104,
+      "latitude": 39.103,
+      "pickup_allowed": true
+    },
+    {
+      "code": "N07",
+      "name": "南门",
+      "longitude": 117.108,
+      "latitude": 39.103,
+      "pickup_allowed": true
+    },
+    {
+      "code": "N08",
+      "name": "实验楼",
+      "longitude": 117.112,
+      "latitude": 39.103,
+      "pickup_allowed": true
+    },
+    {
+      "code": "N09",
+      "name": "单行入口",
+      "longitude": 117.1,
+      "latitude": 39.106,
+      "pickup_allowed": true
+    },
+    {
+      "code": "N10",
+      "name": "单行出口",
+      "longitude": 117.104,
+      "latitude": 39.106,
+      "pickup_allowed": true
+    },
+    {
+      "code": "N11",
+      "name": "孤立站点",
+      "longitude": 117.108,
+      "latitude": 39.106,
+      "pickup_allowed": true
+    }
+  ],
+  "edges": [
+    {
+      "source": "N01",
+      "target": "N02",
+      "length_m": "600",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.1,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.104,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N02",
+      "target": "N01",
+      "length_m": "650",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.104,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.1,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N02",
+      "target": "N03",
+      "length_m": "700",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.104,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.108,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N03",
+      "target": "N02",
+      "length_m": "750",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.108,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.104,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N03",
+      "target": "N04",
+      "length_m": "800",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.108,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.112,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N04",
+      "target": "N03",
+      "length_m": "850",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.112,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.108,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N04",
+      "target": "N05",
+      "length_m": "900",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.112,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.1,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N05",
+      "target": "N04",
+      "length_m": "950",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.1,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.112,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N05",
+      "target": "N06",
+      "length_m": "1000",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.1,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.104,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N06",
+      "target": "N05",
+      "length_m": "1050",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.104,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.1,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N06",
+      "target": "N07",
+      "length_m": "1100",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.104,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.108,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N07",
+      "target": "N06",
+      "length_m": "1150",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.108,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.104,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N07",
+      "target": "N08",
+      "length_m": "1200",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.108,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.112,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N08",
+      "target": "N07",
+      "length_m": "1250",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.112,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.108,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N08",
+      "target": "N01",
+      "length_m": "1300",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.112,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.1,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N01",
+      "target": "N08",
+      "length_m": "1350",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.1,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.112,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N01",
+      "target": "N02",
+      "length_m": "1500",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.1,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.104,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N01",
+      "target": "N05",
+      "length_m": "4000",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": false,
+      "geometry": [
+        {
+          "longitude": 117.1,
+          "latitude": 39.1,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.1,
+          "latitude": 39.103,
+          "coord_system": "GCJ02"
+        }
+      ]
+    },
+    {
+      "source": "N09",
+      "target": "N10",
+      "length_m": "700",
+      "speed_limit_kmh": "40",
+      "signal_count": 1,
+      "enabled": true,
+      "geometry": [
+        {
+          "longitude": 117.1,
+          "latitude": 39.106,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.104,
+          "latitude": 39.106,
+          "coord_system": "GCJ02"
+        }
+      ]
+    }
+  ]
+}

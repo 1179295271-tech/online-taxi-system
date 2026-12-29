@@ -54,10 +54,13 @@ def test_demo_and_order_pagination():
     h = login(1)
     r = client.get(api + "/demo/route", headers=h, params={"origin": "北门", "destination": "体育馆"})
     assert r.json()["data"] == {
-        "distance_m": 2400,
-        "duration_s": 660,
-        "estimated_fare": "8.30",
+        "distance_m": 1300.0,
+        "duration_s": 182.0,
+        "estimated_fare": "8.00",
         "simulated": True,
+        "source": "SELF_DIJKSTRA",
+        "method": "HISTORICAL",
+        "network_version": "campus-demo-v1",
     }
     assert client.get(api + "/orders", headers=h).json()["data"]["total"] == 0
     assert client.get(api + "/orders?page_size=101", headers=h).status_code == 422

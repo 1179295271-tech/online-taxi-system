@@ -1,0 +1,105 @@
+"""D02 quote command owns its transaction; pure services never commit."""
+
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
+from pydantic import ValidationError
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.http import BusinessError
+from app.modules.admin.service import PricingRuleUnavailable, rule_catalog
+from app.modules.intelligent.eta import EtaService, HistoricalBasis
+from app.modules.intelligent.models import RouteQuote
+from app.modules.intelligent.routing import RouteService
+from app.modules.intelligent.schemas import EtaMethod, SegmentType
+
+from .fare import FareService
+from .schemas import QuoteDTO, QuoteRequest
+
+
+def create_quote(db: Session, account_id: int, command: QuoteRequest) -> QuoteDTO:
+    if command.promotion_version_id is not None:
+        raise BusinessError(409, "PROMOTION_UNAVAILABLE", "优惠报价尚未接通，请移除优惠后重试")
+    if command.vehicle_type_id not in {v.id for v in rule_catalog.vehicle_types(db)}:
+        raise BusinessError(422, "VEHICLE_TYPE_UNAVAILABLE", "所选车型当前不可用")
+    try:
+        pricing = rule_catalog.pricing_at(db, command.vehicle_type_id, command.departure_at)
+    except PricingRuleUnavailable as exc:
+        raise BusinessError(503, "PRICING_UNAVAILABLE", "出发时刻没有可用计价规则") from exc
+    network, routing = RouteService.load(db)
+    if network.region_json.get("synthetic") and settings.app_env == "production":
+        raise BusinessError(503, "ROUTE_UNAVAILABLE", "生产环境不能使用教学模拟路网")
+    origin = routing.match_node(network.version_tag, command.origin)
+    destination = routing.match_node(network.version_tag, command.destination)
+    route = routing.shortest_path(network.version_tag, origin.node_id, destination.node_id)
+    raw_basis = network.region_json.get("historical")
+    try:
+        basis = HistoricalBasis.model_validate(raw_basis) if raw_basis else None
+    except ValidationError:
+        basis = None
+    if basis and basis.synthetic and settings.app_env == "production":
+        basis = None
+    eta = EtaService(network.version_tag, basis).predict(
+        route, command.departure_at, SegmentType.SERVICE
+    )
+    if eta.method == EtaMethod.UNAVAILABLE:
+        raise BusinessError(503, "ETA_UNAVAILABLE", "缺少有效历史速度，暂不能生成费用报价")
+    fare = FareService().calculate(
+        pricing, Decimal(str(route.distance_m)), Decimal(str(eta.duration_s)), Decimal(0)
+    )
+    now = datetime.now(UTC)
+    expires = now + timedelta(minutes=2)
+    simulated = network.region_json.get("synthetic", False) or bool(basis and basis.synthetic)
+    snapshot = RouteQuote(
+        account_id=account_id,
+        network_id=network.id,
+        route_kind=SegmentType.SERVICE.value,
+        from_node_id=int(origin.node_id),
+        to_node_id=int(destination.node_id),
+        locations_json={
+            "origin": origin.model_dump(mode="json"),
+            "destination": destination.model_dump(mode="json"),
+            "requested_origin": command.origin.model_dump(mode="json"),
+            "requested_destination": command.destination.model_dump(mode="json"),
+            "vehicle_type_id": command.vehicle_type_id,
+            "route": route.model_dump(mode="json"),
+            "eta": eta.model_dump(mode="json"),
+            "historical_basis": raw_basis,
+            "pricing": pricing.model_dump(mode="json"),
+            "source_name": network.source_name,
+            "license_note": network.license_note,
+            "synthetic": simulated,
+        },
+        edge_ids_json=route.edge_ids,
+        distance_m=Decimal(str(route.distance_m)),
+        departure_at=command.departure_at.astimezone(UTC).replace(tzinfo=None),
+        duration_s=Decimal(str(eta.duration_s)),
+        eta_method=eta.method.value,
+        model_version=None,
+        pricing_rule_id=int(pricing.id),
+        promotion_version_id=None,
+        fare_json=fare.model_dump(mode="json"),
+        source=route.source.value,
+        expires_at=expires.replace(tzinfo=None),
+        created_at=now.replace(tzinfo=None),
+    )
+    db.add(snapshot)
+    db.flush()
+    result = QuoteDTO(
+        quote_id=str(snapshot.id),
+        expires_at=expires,
+        origin=origin,
+        destination=destination,
+        vehicle_type_id=command.vehicle_type_id,
+        departure_at=command.departure_at,
+        pricing_rule_id=pricing.id,
+        promotion_version_id=None,
+        route=route,
+        service_eta=eta,
+        fare=fare,
+        simulated=simulated,
+        historical_basis_version=basis.version if basis else None,
+    )
+    db.commit()
+    return result

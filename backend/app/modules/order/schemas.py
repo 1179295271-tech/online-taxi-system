@@ -87,6 +87,8 @@ class QuoteDTO(ContractModel):
     route: RouteDTO
     service_eta: EtaDTO
     fare: FareDTO
+    simulated: bool = False
+    historical_basis_version: str | None = None
 
     @model_validator(mode="after")
     def quote_eta(self):

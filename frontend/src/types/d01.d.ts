@@ -435,6 +435,11 @@ export interface components {
              */
             expires_at: string;
             fare: components["schemas"]["FareDTO"];
+            /**
+             * Historical Basis Version
+             * @default null
+             */
+            historical_basis_version: string | null;
             origin: components["schemas"]["PlaceDTO"];
             /** Pricing Rule Id */
             pricing_rule_id: string;
@@ -444,6 +449,11 @@ export interface components {
             quote_id: string;
             route: components["schemas"]["RouteDTO"];
             service_eta: components["schemas"]["EtaDTO"];
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Vehicle Type Id */
             vehicle_type_id: string;
         };

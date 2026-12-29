@@ -1368,6 +1368,18 @@
           "fare": {
             "$ref": "#/components/schemas/FareDTO"
           },
+          "historical_basis_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Historical Basis Version"
+          },
           "origin": {
             "$ref": "#/components/schemas/PlaceDTO"
           },
@@ -1398,6 +1410,11 @@
           },
           "service_eta": {
             "$ref": "#/components/schemas/EtaDTO"
+          },
+          "simulated": {
+            "default": false,
+            "title": "Simulated",
+            "type": "boolean"
           },
           "vehicle_type_id": {
             "pattern": "^[1-9][0-9]{0,19}$",

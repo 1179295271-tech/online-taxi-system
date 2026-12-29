@@ -44,6 +44,8 @@ function coordinates({ longitude, latitude, coord_system }: Point): Point {
 }
 
 export const quote: QuoteDTO = {
+  simulated: true,
+  historical_basis_version: "b01-example-v1",
   ...quoteRequest,
   quote_id: "7101",
   expires_at: "2027-01-02T08:02:00+08:00",

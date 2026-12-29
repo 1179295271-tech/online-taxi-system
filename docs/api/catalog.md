@@ -29,7 +29,7 @@
 | API-019 | `POST /drivers/me/locations` | C | C | [C05](../development/roadmap.md#c05) | 待开发 | 设计已有 |
 | API-020 | `GET /drivers/me/income` | C | C | [C06](../development/roadmap.md#c06) | 待开发 | 设计已有 |
 | API-021 | `GET /drivers/me/reviews` | B | C | [B07](../development/roadmap.md#b07) | 待开发 | 设计已有 |
-| API-022 | `POST /quotes` | D | B | [D02](../development/roadmap.md#d02) | 待开发 | 设计已有 |
+| API-022 | `POST /quotes` | D | B | [D02](../development/roadmap.md#d02) | 已有能力 | 设计已有 |
 | API-023 | `POST /orders` | D | B | [D03](../development/roadmap.md#d03) | 待开发 | 设计已有 |
 | API-024 | `GET /orders` | D | B、C | [D03](../development/roadmap.md#d03) | 部分实现 | 设计已有 |
 | API-025 | `GET /orders/{id}` | D | B、C | [D03](../development/roadmap.md#d03) | 待开发 | 设计已有 |
@@ -303,10 +303,10 @@
 - 操作为`POST /quotes`，后端负责人D，调用方B。
 - 权限要求为已登录乘客。
 - 请求要点为QuoteRequest。
-- 返回要点为QuoteDTO。
-- 主要异常为无路/无法预测/优惠/车型。
+- 返回要点为QuoteDTO（含 simulated、historical_basis_version）。
+- 主要异常为422无路/超区/节点/车型，409优惠未接通，503无路网/规则/历史速度。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D02](../development/roadmap.md#d02)，当前待开发，来源为设计已有。
+- 交付任务[D02](../development/roadmap.md#d02)，当前已有能力，来源为设计已有。
 
 ### API-023 · 创建即时或预约订单
 
