@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "STATE_CONFLICT",
+    "message": "订单已被接单，请刷新",
+    "details": {
+      "order_id": "20001",
+      "status": "ACCEPTED",
+      "version": 2
+    },
+    "trace_id": "d01-conflict"
+  }
+}

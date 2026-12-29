@@ -45,7 +45,7 @@
 - 服务交接为向 B/C/D 提供 current/require、IdentityService 和文件授权约定。
 - 验收条件为三角色与失效会话测试；运行时错误和文档字段一致；三位调用方可根据样例编写测试。
 - 对应需求为FR-01、FR-02、FR-03。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/4。
 
 <a id="b01"></a>
 
@@ -84,7 +84,7 @@
 - 服务交接为消费 A01/C01 契约，交给 B01/C01 评审。数据 schema 先交 C10。
 - 验收条件为成功/冲突/报价过期样例均可校验；消费者认可单位、null、版本和来源；确认单体服务调用和事务入口。
 - 对应需求为FR-05、FR-06、FR-08、FR-09、FR-15、FR-17、FR-28、FR-29、FR-30、FR-32、FR-33。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/3。
 
 ## 阶段1 · 账户审核与报价基础
 

@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.core.dependencies import DB, Role, require
-from app.core.http import BusinessError, Result, ok
+from app.core.http import BusinessError, Result, error_responses, ok
 
 from .models import DriverProfile, Vehicle
 
@@ -17,7 +17,12 @@ class DriverInfo(BaseModel):
     vehicles: list[str]
 
 
-@router.get("/drivers/me", response_model=Result[DriverInfo], summary="我的出车信息")
+@router.get(
+    "/drivers/me",
+    responses=error_responses(404),
+    response_model=Result[DriverInfo],
+    summary="我的出车信息",
+)
 def driver_info(request: Request, db: DB, account=access):
     profile = db.scalar(select(DriverProfile).filter_by(account_id=account.id))
     if not profile:

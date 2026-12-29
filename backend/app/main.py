@@ -5,7 +5,7 @@ from sqlalchemy import text
 
 from app.core.config import settings
 from app.core.dependencies import DB
-from app.core.http import Result, configure_http, ok
+from app.core.http import Result, configure_http, error_responses, ok
 from app.modules.admin import router as admin
 from app.modules.auth import router as auth
 from app.modules.driver import router as driver
@@ -14,7 +14,10 @@ from app.modules.order import router as order
 from app.modules.passenger import router as passenger
 
 app = FastAPI(
-    title="网约车预约管理系统", version="0.1.0", description="仅展示已接通的接口。模拟路线不能用于下单。"
+    responses=error_responses(500, 503),
+    title="网约车预约管理系统",
+    version="0.1.0",
+    description="仅展示已接通的接口。模拟路线不能用于下单。",
 )
 app.add_middleware(
     CORSMiddleware,
@@ -24,10 +27,11 @@ app.add_middleware(
     expose_headers=["X-Trace-Id"],
 )
 configure_http(app)
-for module in (auth, passenger, driver, admin, order):
-    app.include_router(module.router, prefix="/api/v1")
+app.include_router(auth.router, prefix="/api/v1", responses=error_responses(401))
+for module in (passenger, driver, admin, order):
+    app.include_router(module.router, prefix="/api/v1", responses=error_responses(401, 403))
 if settings.app_env != "production":
-    app.include_router(intelligent.router, prefix="/api/v1")
+    app.include_router(intelligent.router, prefix="/api/v1", responses=error_responses(401, 403, 422))
 
 
 class Health(BaseModel):

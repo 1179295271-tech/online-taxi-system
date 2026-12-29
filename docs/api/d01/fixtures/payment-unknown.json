@@ -1,0 +1,14 @@
+{
+  "data": {
+    "id": "30001",
+    "order_id": "20001",
+    "provider": "TEST",
+    "status": "UNKNOWN",
+    "amount": "27.60",
+    "provider_trade_no": null,
+    "payment_parameters": null,
+    "confirmed_at": null,
+    "updated_at": "2027-01-02T08:41:00+08:00"
+  },
+  "trace_id": "d01-payment-unknown"
+}

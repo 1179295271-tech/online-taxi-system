@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Request
 
 from app.core.dependencies import DB, User
-from app.core.http import Result, ok
+from app.core.http import Result, error_responses, ok
 
 from . import service
 from .schemas import Credentials, Profile, SessionInfo
@@ -9,7 +9,12 @@ from .schemas import Credentials, Profile, SessionInfo
 router = APIRouter(tags=["公共账户与认证"])
 
 
-@router.post("/auth/login", response_model=Result[SessionInfo], summary="登录并建立会话")
+@router.post(
+    "/auth/login",
+    responses=error_responses(422),
+    response_model=Result[SessionInfo],
+    summary="登录并建立会话",
+)
 def login(request: Request, db: DB, body: Credentials):
     return ok(request, service.login(db, body))
 
