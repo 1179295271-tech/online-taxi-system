@@ -58,9 +58,11 @@
         "FR-22",
         "FR-24"
       ],
-      "status": "planned",
-      "pr": null,
-      "uses": []
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/8",
+      "uses": [],
+      "delivery": "docs/api/c01/README.md",
+      "review_note": "C01代码与样例已交付，待A01/B01/D01消费者确认；不宣称业务API已完成。"
     },
     {
       "id": "D01",

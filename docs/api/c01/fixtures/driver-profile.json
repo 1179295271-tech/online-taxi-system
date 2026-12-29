@@ -1,0 +1,38 @@
+{
+  "driver_id": "7",
+  "qualification_status": "APPROVED",
+  "online": false,
+  "active_vehicle_id": null,
+  "vehicles": [
+    {
+      "id": "8",
+      "vehicle_type_id": "1",
+      "plate_no": "津A·TEST1",
+      "approval_status": "APPROVED",
+      "enabled": true
+    }
+  ],
+  "review_summary": [
+    {
+      "material_type": "IDENTITY",
+      "version_no": 1,
+      "status": "APPROVED",
+      "opinion": "材料清晰",
+      "reviewed_at": "2027-01-01T10:00:00+08:00"
+    },
+    {
+      "material_type": "DRIVING",
+      "version_no": 1,
+      "status": "APPROVED",
+      "opinion": "材料清晰齐全",
+      "reviewed_at": "2027-01-02T09:30:00+08:00"
+    },
+    {
+      "material_type": "VEHICLE",
+      "version_no": 1,
+      "status": "APPROVED",
+      "opinion": "材料清晰",
+      "reviewed_at": "2027-01-01T10:10:00+08:00"
+    }
+  ]
+}

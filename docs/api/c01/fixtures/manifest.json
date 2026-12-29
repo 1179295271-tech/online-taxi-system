@@ -1,0 +1,128 @@
+[
+  {
+    "file": "submit-materials-driving.json",
+    "model": "SubmitMaterialsRequest",
+    "http_status": 201,
+    "scenario": "司机提交驾驶证材料"
+  },
+  {
+    "file": "submit-materials-vehicle.json",
+    "model": "SubmitMaterialsRequest",
+    "http_status": 201,
+    "scenario": "司机提交行驶证并登记车辆"
+  },
+  {
+    "file": "submission-pending.json",
+    "model": "QualificationSubmissionDTO",
+    "http_status": 201,
+    "scenario": "提交后待审核版本"
+  },
+  {
+    "file": "review-approve.json",
+    "model": "QualificationReviewCommand",
+    "http_status": 200,
+    "scenario": "管理员审核通过"
+  },
+  {
+    "file": "review-reject.json",
+    "model": "QualificationReviewCommand",
+    "http_status": 200,
+    "scenario": "管理员退回必须填写原因"
+  },
+  {
+    "file": "submission-approved.json",
+    "model": "QualificationSubmissionDTO",
+    "http_status": 200,
+    "scenario": "审核通过后的提交记录"
+  },
+  {
+    "file": "review-result-approved.json",
+    "model": "QualificationReviewDTO",
+    "http_status": 200,
+    "scenario": "审核结果与聚合状态"
+  },
+  {
+    "file": "driver-profile.json",
+    "model": "DriverProfileDTO",
+    "http_status": 200,
+    "scenario": "司机查询本人档案与审核摘要"
+  },
+  {
+    "file": "online-request.json",
+    "model": "OnlineRequest",
+    "http_status": 200,
+    "scenario": "出车并绑定车辆"
+  },
+  {
+    "file": "offline-request.json",
+    "model": "OnlineRequest",
+    "http_status": 200,
+    "scenario": "收车不带车辆"
+  },
+  {
+    "file": "online-status.json",
+    "model": "OnlineStatusDTO",
+    "http_status": 200,
+    "scenario": "出车状态"
+  },
+  {
+    "file": "location-upload.json",
+    "model": "LocationUploadRequest",
+    "http_status": 201,
+    "scenario": "司机上传位置"
+  },
+  {
+    "file": "location-accepted.json",
+    "model": "LocationAcceptedDTO",
+    "http_status": 201,
+    "scenario": "位置接收回执"
+  },
+  {
+    "file": "ticket-create.json",
+    "model": "CreateTicketRequest",
+    "http_status": 201,
+    "scenario": "乘客提交投诉工单"
+  },
+  {
+    "file": "ticket-open.json",
+    "model": "TicketDTO",
+    "http_status": 201,
+    "scenario": "待处理工单"
+  },
+  {
+    "file": "ticket-processing.json",
+    "model": "TicketDTO",
+    "http_status": 200,
+    "scenario": "管理员受理后处理中"
+  },
+  {
+    "file": "ticket-event.json",
+    "model": "AppendTicketEventRequest",
+    "http_status": 200,
+    "scenario": "补充工单证据"
+  },
+  {
+    "file": "ticket-resolve.json",
+    "model": "ResolveTicketRequest",
+    "http_status": 200,
+    "scenario": "管理员处置工单"
+  },
+  {
+    "file": "ticket-resolved.json",
+    "model": "TicketDTO",
+    "http_status": 200,
+    "scenario": "处置完成的工单"
+  },
+  {
+    "file": "vehicle-type.json",
+    "model": "VehicleTypeDTO",
+    "http_status": 200,
+    "scenario": "可用车型目录项"
+  },
+  {
+    "file": "promotion-version.json",
+    "model": "PromotionSnapshot",
+    "http_status": 200,
+    "scenario": "优惠版本快照"
+  }
+]

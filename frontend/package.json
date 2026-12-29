@@ -8,7 +8,8 @@
     "test": "vitest run",
     "api": "openapi-typescript ../docs/api/openapi.json -o src/types/api.d.ts",
     "format:check": "prettier --check src --ignore-path .prettierignore",
-    "api:d01": "openapi-typescript ../docs/api/d01/contracts.openapi.json -o src/types/d01.d.ts"
+    "api:d01": "openapi-typescript ../docs/api/d01/contracts.openapi.json -o src/types/d01.d.ts",
+    "api:c01": "openapi-typescript ../docs/api/c01/contracts.openapi.json -o src/types/c01.d.ts"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
