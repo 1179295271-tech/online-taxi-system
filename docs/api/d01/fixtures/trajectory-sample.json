@@ -1,0 +1,16 @@
+{
+  "trajectory_id": "trip-demo-001",
+  "batch_id": "batch-20270102",
+  "network_version": "demo-network-v1",
+  "simulator_version": "sim-design-v1",
+  "random_seed": 42,
+  "segment_type": "SERVICE",
+  "edge_ids": [
+    "21",
+    "22"
+  ],
+  "departure_at": "2027-01-02T08:08:00+08:00",
+  "arrived_at": "2027-01-02T08:40:00+08:00",
+  "actual_distance_m": 13000,
+  "actual_duration_s": 1920
+}

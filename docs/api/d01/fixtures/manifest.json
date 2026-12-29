@@ -1,0 +1,116 @@
+[
+  {
+    "file": "quote-request.json",
+    "model": "QuoteRequest",
+    "http_status": 200,
+    "scenario": "B报价表单"
+  },
+  {
+    "file": "quote-success.json",
+    "model": "QuoteResponse",
+    "http_status": 201,
+    "scenario": "D02正式报价成功样例，未实现HTTP"
+  },
+  {
+    "file": "create-immediate.json",
+    "model": "CreateOrderRequest",
+    "http_status": 201,
+    "scenario": "即时创建请求，header另传幂等键"
+  },
+  {
+    "file": "create-reservation.json",
+    "model": "CreateOrderRequest",
+    "http_status": 201,
+    "scenario": "预约请求，报价需对应预约出发时刻"
+  },
+  {
+    "file": "order-dispatching.json",
+    "model": "OrderResponse",
+    "http_status": 201,
+    "scenario": "本人即时单待派单"
+  },
+  {
+    "file": "order-accepted.json",
+    "model": "OrderResponse",
+    "http_status": 200,
+    "scenario": "接驾6分钟+载客28分钟"
+  },
+  {
+    "file": "order-completed.json",
+    "model": "OrderResponse",
+    "http_status": 200,
+    "scenario": "实际13公里32分钟，差额3.00"
+  },
+  {
+    "file": "accept-command.json",
+    "model": "AcceptOrderRequest",
+    "http_status": 200,
+    "scenario": "抢单；接受指派时带offer_id"
+  },
+  {
+    "file": "cancel-command.json",
+    "model": "CancelOrderRequest",
+    "http_status": 200,
+    "scenario": "开始前取消"
+  },
+  {
+    "file": "trip-command.json",
+    "model": "OrderCommand",
+    "http_status": 200,
+    "scenario": "到达/开始/结束均只传版本"
+  },
+  {
+    "file": "payment-request.json",
+    "model": "CreatePaymentRequest",
+    "http_status": 200,
+    "scenario": "金额由后端账单读取"
+  },
+  {
+    "file": "payment-unknown.json",
+    "model": "PaymentResponse",
+    "http_status": 200,
+    "scenario": "未知结果查询恢复，不发第二次扣款"
+  },
+  {
+    "file": "payment-success.json",
+    "model": "PaymentResponse",
+    "http_status": 200,
+    "scenario": "服务端核实成功"
+  },
+  {
+    "file": "state-conflict.json",
+    "model": "StateConflictResponse",
+    "http_status": 409,
+    "scenario": "当前状态与版本"
+  },
+  {
+    "file": "quote-expired.json",
+    "model": "QuoteChangedResponse",
+    "http_status": 409,
+    "scenario": "不静默按旧价建单"
+  },
+  {
+    "file": "idempotency-conflict.json",
+    "model": "IdempotencyConflictResponse",
+    "http_status": 409,
+    "scenario": "幂等异内容"
+  },
+  {
+    "file": "eta-unavailable.json",
+    "model": "EtaDTO",
+    "http_status": 200,
+    "scenario": "历史依据与模型均缺失"
+  },
+  {
+    "file": "dispatch-result.json",
+    "model": "DispatchResult",
+    "http_status": 200,
+    "scenario": "算法仅返回建议"
+  },
+  {
+    "file": "trajectory-sample.json",
+    "model": "TrajectorySample",
+    "http_status": 200,
+    "scenario": "独立模拟业务时钟标签"
+  }
+]

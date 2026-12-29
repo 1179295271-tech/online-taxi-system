@@ -1,0 +1,130 @@
+{
+  "data": {
+    "id": "20001",
+    "order_no": "DEMO202701020001",
+    "order_type": "IMMEDIATE",
+    "quote_id": "10001",
+    "status": "ACCEPTED",
+    "display_status": "待接驾",
+    "version": 2,
+    "origin": {
+      "name": "校园北门",
+      "node_id": "11",
+      "longitude": 117.1001,
+      "latitude": 39.1001,
+      "coord_system": "GCJ02"
+    },
+    "destination": {
+      "name": "市区图书馆",
+      "node_id": "15",
+      "longitude": 117.1401,
+      "latitude": 39.1301,
+      "coord_system": "GCJ02"
+    },
+    "vehicle_type_id": "1",
+    "pricing_rule_id": "101",
+    "promotion_version_id": "301",
+    "created_at": "2027-01-02T08:00:00+08:00",
+    "appointment_at": null,
+    "dispatch_at": "2027-01-02T08:00:00+08:00",
+    "accept_deadline": "2027-01-02T08:05:00+08:00",
+    "accepted_at": "2027-01-02T08:00:00+08:00",
+    "arrived_at": null,
+    "started_at": null,
+    "ended_at": null,
+    "paid_at": null,
+    "estimated_end_at": "2027-01-02T08:34:00+08:00",
+    "driver": {
+      "id": "7",
+      "display_name": "陈师傅",
+      "phone_masked": "199****0002"
+    },
+    "vehicle": {
+      "id": "8",
+      "vehicle_type_id": "1",
+      "plate_no": "津A·TEST1"
+    },
+    "pickup_route": {
+      "source": "SELF_DIJKSTRA",
+      "network_version": "demo-network-v1",
+      "from_node_id": "9",
+      "to_node_id": "11",
+      "edge_ids": [
+        "20"
+      ],
+      "polyline": [
+        {
+          "longitude": 117.0901,
+          "latitude": 39.0901,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.1001,
+          "latitude": 39.1001,
+          "coord_system": "GCJ02"
+        }
+      ],
+      "distance_m": 2000
+    },
+    "service_route": {
+      "source": "SELF_DIJKSTRA",
+      "network_version": "demo-network-v1",
+      "from_node_id": "11",
+      "to_node_id": "15",
+      "edge_ids": [
+        "21",
+        "22"
+      ],
+      "polyline": [
+        {
+          "longitude": 117.1001,
+          "latitude": 39.1001,
+          "coord_system": "GCJ02"
+        },
+        {
+          "longitude": 117.1401,
+          "latitude": 39.1301,
+          "coord_system": "GCJ02"
+        }
+      ],
+      "distance_m": 12000
+    },
+    "pickup_eta": {
+      "segment_type": "PICKUP",
+      "duration_s": 360,
+      "estimated_arrival_at": "2027-01-02T08:06:00+08:00",
+      "method": "RF",
+      "model_version": "rf-demo-v1",
+      "updated_at": "2027-01-02T08:00:00+08:00"
+    },
+    "service_eta": {
+      "segment_type": "SERVICE",
+      "duration_s": 1680,
+      "estimated_arrival_at": "2027-01-02T08:34:00+08:00",
+      "method": "HISTORICAL",
+      "model_version": null,
+      "updated_at": "2027-01-02T08:00:00+08:00"
+    },
+    "position": null,
+    "position_source": null,
+    "position_updated_at": null,
+    "estimated_fare": "24.60",
+    "estimated_fare_detail": {
+      "base": "8.00",
+      "distance": "16.20",
+      "duration": "5.40",
+      "discount": "5.00",
+      "rounding_adjustment": "0.00",
+      "total": "24.60"
+    },
+    "actual_fare": null,
+    "fare_detail": null,
+    "fare_difference": null,
+    "actual_distance_m": null,
+    "actual_duration_s": null,
+    "payment_status": null,
+    "review_status": "NOT_AVAILABLE",
+    "cancel_reason": null
+  },
+  "trace_id": "d01-accepted"
+}

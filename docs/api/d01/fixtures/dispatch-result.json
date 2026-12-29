@@ -1,0 +1,47 @@
+{
+  "algorithm_version": "hungarian-design-v1",
+  "matches": [
+    {
+      "order_id": "20001",
+      "driver_id": "7",
+      "cost": 0.2,
+      "pickup_route": {
+        "source": "SELF_DIJKSTRA",
+        "network_version": "demo-network-v1",
+        "from_node_id": "9",
+        "to_node_id": "11",
+        "edge_ids": [
+          "20"
+        ],
+        "polyline": [
+          {
+            "longitude": 117.0901,
+            "latitude": 39.0901,
+            "coord_system": "GCJ02"
+          },
+          {
+            "longitude": 117.1001,
+            "latitude": 39.1001,
+            "coord_system": "GCJ02"
+          }
+        ],
+        "distance_m": 2000
+      },
+      "pickup_eta": {
+        "segment_type": "PICKUP",
+        "duration_s": 360,
+        "estimated_arrival_at": "2027-01-02T08:06:00+08:00",
+        "method": "RF",
+        "model_version": "rf-demo-v1",
+        "updated_at": "2027-01-02T08:00:00+08:00"
+      }
+    }
+  ],
+  "unmatched": [
+    {
+      "order_id": "20002",
+      "reason": "NO_ELIGIBLE_DRIVER"
+    }
+  ],
+  "calculated_at": "2027-01-02T08:00:00+08:00"
+}

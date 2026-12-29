@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "IDEMPOTENCY_CONFLICT",
+    "message": "同一请求键不能用于不同内容",
+    "details": null,
+    "trace_id": "d01-key-conflict"
+  }
+}

@@ -84,9 +84,11 @@
         "FR-32",
         "FR-33"
       ],
-      "status": "planned",
-      "pr": null,
-      "uses": []
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/3",
+      "uses": [],
+      "delivery": "docs/api/d01/README.md",
+      "review_note": "D01代码与样例已交付，待A01/B01/C01消费者确认；不宣称业务API已完成。"
     },
     {
       "id": "A02",
