@@ -41,7 +41,8 @@ def error_responses(*statuses: int) -> dict:
     return {
         status: {
             "model": ErrorResponse,
-            "description": HTTPStatus(status).phrase,
+            # Python 3.12 and 3.14 use different reason phrases for 422.
+            "description": "Unprocessable Content" if status == 422 else HTTPStatus(status).phrase,
             "headers": {
                 "X-Trace-Id": {"schema": {"type": "string"}, "description": "与 error.trace_id 一致"}
             },
