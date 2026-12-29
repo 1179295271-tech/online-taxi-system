@@ -17,14 +17,14 @@ A01 对应 FR-01 至 FR-03。已接通的登录、退出、当前账户与健康
 ## 短信与文件的测试替身
 
 - **A02 注册短信**。使用 sms_request 和 sms_success 构造申请与响应。SmsPort.send 接收申请与服务端生成的验证码，渠道不可用时抛出 503 / PROVIDER_UNAVAILABLE。业务服务限制同一手机号和用途至少间隔 60 秒，频繁请求使用 sms_limited。验证码有效期 300 秒，VerificationService.consume 按手机号、用途、挑战及验证码校验，消费与创建账户使用同一事务。
-- **C03 / C07 材料审核**。上传使用 multipart 文件，服务端检查可解码的 JPG 或 PNG，最大 5 MiB，返回 file_uploaded 中的元数据。材料提交先用 get_owned 验证本人归属及用途。读取时用 open_authorized 校验本人或审核员与所办事项的授权关系，返回带正确 MIME 的二进制流。未获得读取权限与文件缺失使用同一 file_unavailable 响应。
+- **C03 / C07 材料审核**。上传使用 multipart 文件，服务端检查可解码的 JPG 或 PNG（证件也支持 PDF），最大 5 MiB，返回 file_uploaded 中的元数据。材料提交先用 get_owned 验证本人归属及用途。读取时用 open_authorized 校验本人或审核员与所办事项的授权关系，返回带正确 MIME 的二进制流。未获得读取权限与文件缺失使用同一 file_unavailable 响应。
 - **测试方法**。在调用方测试中向待测服务注入实现相应 Protocol 的替身。读取成功可用 `contextlib.closing(io.BytesIO(image_bytes))` 返回已知测试图像。越权或缺失用 `BusinessError(404, "RESOURCE_NOT_FOUND", "资源不存在")`。角色来自服务端 Principal。运行 `python -m pytest tests/test_a01_contract.py` 可在 backend 虚拟环境核对样例、会话和错误结构。
 
 ## A03 本人资料与材料交接
 
-- 乘客可通过 PATCH /me 保存昵称 display_name 或本人 AVATAR 文件 avatar_file_id。个人资料保留脱敏手机号，头像为空时显示默认图。司机昵称取实名姓名，头像取单独上传的 PORTRAIT 本人照片。
-- POST /files 接受 JPG/PNG（每张 ≤5 MiB）。证件两面分别使用 IDENTITY，司机本人照使用 PORTRAIT；原有资质及工单用途继续使用 DRIVING、VEHICLE、EVIDENCE。文件必须归属当前登录人。
-- POST /me/identity 接收 document_type、real_name、document_number、file_id（正面）、back_file_id（反面），司机另须 portrait_file_id。类型为 RESIDENT_ID、HK_MACAO_PERMIT、TAIWAN_PERMIT、PASSPORT、OTHER。身份证号按18位基本格式校验，真实性由审核员比对材料。乘客自愿提交，任何审核状态均可使用乘客服务。司机须审核通过才能出车。
-- 每个审核版本通过 identity_document 关联正反面、姓名、证件类型、加密号码及本人照。完整号码不进入资料响应。生产配置 IDENTITY_DOCUMENT_KEY（Fernet 密钥），开发环境自动在 PRIVATE_FILE_ROOT 保存 .identity.key，备份时应保留对应密钥。审核服务可在完成授权后解密比对。旧单图申请可通过资料页补充为新版本，原记录仍保留。
+- 乘客可通过 PATCH /me 保存昵称 display_name 或本人 AVATAR 文件 avatar_file_id。换号先 POST /me/phone/sms 申请新手机号验证码，再 PATCH /me 提交 phone_change（phone、challenge_id、code）。手机号须为 1 开头的 11 位数字，验证码与当前账户、用途和新号码绑定；验证码消费与唯一号码更新在同一事务完成。下次使用新号码和原密码登录。个人资料保留脱敏手机号，头像为空时显示默认图。司机昵称取实名姓名，头像取单独上传的 PORTRAIT 本人照片。
+- POST /files 接受 JPG/PNG（每张 ≤5 MiB；IDENTITY、DRIVING、VEHICLE 同时接受未加密且可读取的 PDF）。证件两面分别使用 IDENTITY，司机本人照使用 PORTRAIT；原有资质及工单用途继续使用 DRIVING、VEHICLE、EVIDENCE。文件必须归属当前登录人。
+- POST /me/identity 接收 document_type、real_name、document_number、file_id（正面）、back_file_id（反面），姓名须为 2 至 64 个汉字，司机另须 portrait_file_id、driving_file_id 和 vehicle_file_id。类型为 RESIDENT_ID、HK_MACAO_PERMIT、TAIWAN_PERMIT、PASSPORT、OTHER。身份证号按18位基本格式校验，真实性由审核员比对材料。乘客自愿提交，任何审核状态均可使用乘客服务。司机须审核通过才能出车。
+- 每个审核版本通过 identity_document 关联正反面、姓名、证件类型、加密号码及本人照。完整号码不进入资料响应。生产配置 IDENTITY_DOCUMENT_KEY（Fernet 密钥），开发环境自动在 PRIVATE_FILE_ROOT 保存 .identity.key，备份时应保留对应密钥。审核服务可在完成授权后解密比对。旧单图申请或缺少驾驶证、行驶证的旧司机申请可通过资料页补充为新版本，原记录仍保留。
 - C03 在审核事务中按账户、最新 IDENTITY 版本复核待审状态，写入 qualification_submission 的 status、reviewer_id、reviewed_at、opinion，同步 user_account.identity_status。资料页及身份服务优先读取最新版本。实名审核通过后出车仍需校验驾驶证及车辆。
 - C03/C07 可复用 app.modules.auth.files 的 get_owned 和 open_authorized；本人、材料记录关联的审核管理员或证据所属工单的处理管理员可读取相应文件。未关联事项的管理员不能任意调阅。C03 受理待审件时可用 reviewer_id 记录具体经办人，待审对外 DTO 仍按 C01 隐去审核结论字段，完成审核后再返回审核人和时间。管理端受理与审核操作由 C03/C07 实现。

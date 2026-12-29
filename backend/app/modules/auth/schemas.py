@@ -31,19 +31,28 @@ FileId = Annotated[str, Field(pattern=r"^[1-9][0-9]{0,17}$")]
 DocumentType = Literal["RESIDENT_ID", "HK_MACAO_PERMIT", "TAIWAN_PERMIT", "PASSPORT", "OTHER"]
 
 
+class PhoneChange(ContractModel):
+    phone: str = Field(pattern=r"^1[0-9]{10}$")
+    challenge_id: FileId
+    code: SecretStr = Field(min_length=6, max_length=6)
+
+
 class ProfileUpdate(ContractModel):
+    phone_change: PhoneChange | None = None
     display_name: Name | None = None
     avatar_file_id: FileId | None = None
 
     @model_validator(mode="after")
     def require_change(self):
-        if self.display_name is None and self.avatar_file_id is None:
-            raise ValueError("请填写昵称或选择头像")
+        if self.display_name is None and self.avatar_file_id is None and self.phone_change is None:
+            raise ValueError("请填写需要修改的资料")
         return self
 
 
 class IdentitySubmission(ContractModel):
-    real_name: Name
+    real_name: Annotated[
+        str, StringConstraints(min_length=2, max_length=64, pattern=r"^\p{Script=Han}+$")
+    ]
     document_type: DocumentType
     document_number: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)
@@ -51,6 +60,8 @@ class IdentitySubmission(ContractModel):
     file_id: FileId
     back_file_id: FileId
     portrait_file_id: FileId | None = None
+    driving_file_id: FileId | None = None
+    vehicle_file_id: FileId | None = None
 
     @model_validator(mode="after")
     def validate_document(self):

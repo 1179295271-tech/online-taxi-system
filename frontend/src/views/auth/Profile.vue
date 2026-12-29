@@ -6,6 +6,7 @@ import { me, updateProfile, uploadPrivateFile } from "../../api/auth";
 import { privateImage, type Types } from "../../api/http";
 import { roleNames } from "../../router/access";
 import { useAuth } from "../../stores/auth";
+import PhoneChangeForm from "./PhoneChangeForm.vue";
 import IdentityForm from "./IdentityForm.vue";
 
 const auth = useAuth();
@@ -15,6 +16,12 @@ const name = ref(user.value?.display_name ?? "");
 const editing = ref(false);
 const busy = ref(false);
 const avatar = ref("");
+const avatarDialog = ref<HTMLDialogElement>();
+const changingPhone = ref(false);
+function phoneSaved(profile: Types["Profile"]) {
+  if (auth.user?.id === profile.id) auth.user = profile;
+  changingPhone.value = false;
+}
 const choosing = ref<HTMLInputElement>();
 const showForm = ref(false);
 const review = computed(() => user.value?.identity_review);
@@ -123,12 +130,33 @@ async function submitted(result: Types["IdentityReview"]) {
   <div v-if="user" class="profile">
     <section class="panel account" aria-label="账户资料">
       <div class="summary">
-        <div class="avatar">
+        <button
+          type="button"
+          class="avatar"
+          aria-label="放大查看头像"
+          @click="avatarDialog?.showModal()"
+        >
           <img v-if="avatar" :src="avatar" alt="个人头像" /><UserFilled
             v-else
             aria-label="默认头像"
           />
-        </div>
+        </button>
+        <dialog
+          ref="avatarDialog"
+          class="avatar-dialog"
+          aria-label="头像预览"
+          @click.self="avatarDialog?.close()"
+        >
+          <div class="preview">
+            <img v-if="avatar" :src="avatar" alt="完整个人头像" /><UserFilled
+              v-else
+              aria-label="默认头像"
+            />
+            <button autofocus type="button" @click="avatarDialog?.close()">
+              关闭
+            </button>
+          </div>
+        </dialog>
         <div class="person">
           <h2>{{ user.display_name || "司机" }}</h2>
           <p>{{ roleNames[user.role] }}账户</p>
@@ -190,14 +218,23 @@ async function submitted(result: Types["IdentityReview"]) {
       </div>
       <div class="row">
         <span class="label">手机号</span><span>{{ user.phone }}</span>
+        <button
+          v-if="!changingPhone"
+          class="action"
+          @click="changingPhone = true"
+        >
+          修改手机号
+        </button>
       </div>
+      <PhoneChangeForm
+        v-if="changingPhone"
+        @saved="phoneSaved"
+        @cancel="changingPhone = false"
+      />
       <div v-if="user.role !== 'ADMIN'" class="row">
         <span class="label">实名认证</span>
         <div class="status">
-          <b>{{ labels[state] }}</b
-          ><small>{{
-            driver ? "司机出车前须通过审核" : "自愿认证，不影响叫车"
-          }}</small>
+          <b>{{ labels[state] }}</b>
         </div>
         <button
           v-if="canSubmit"
@@ -226,7 +263,7 @@ async function submitted(result: Types["IdentityReview"]) {
       id="identity-form"
       class="panel certificate"
     >
-      <h2>{{ driver ? "司机实名认证" : "乘客自愿实名认证" }}</h2>
+      <h2>{{ driver ? "司机实名认证" : "实名认证" }}</h2>
       <p v-if="legacy">已有记录可补充完整证件，提交后将重新审核。</p>
       <IdentityForm :driver="driver" @submitted="submitted" />
     </section>
@@ -262,6 +299,35 @@ async function submitted(result: Types["IdentityReview"]) {
   display: grid;
   place-items: center;
   overflow: hidden;
+}
+.avatar {
+  padding: 0;
+  cursor: zoom-in;
+}
+.avatar-dialog {
+  border: 0;
+  border-radius: 14px;
+  padding: 14px;
+  max-width: 90vw;
+  color: #477461;
+}
+.avatar-dialog::backdrop {
+  background: rgba(12, 27, 22, 0.7);
+}
+.preview {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.preview img,
+.preview svg {
+  width: min(68vw, 32rem);
+  height: min(62vh, 32rem);
+  object-fit: contain;
+}
+.preview button {
+  color: #106451;
+  padding: 6px 20px;
 }
 .avatar img {
   width: 100%;
@@ -311,7 +377,6 @@ async function submitted(result: Types["IdentityReview"]) {
 .status b {
   font-weight: 550;
 }
-.status small,
 .muted {
   color: #52695f;
 }
@@ -355,9 +420,6 @@ async function submitted(result: Types["IdentityReview"]) {
   }
   .label {
     width: 4.4rem;
-  }
-  .status small {
-    font-size: 0.75rem;
   }
   .avatar-action {
     font-size: 0.85rem;

@@ -108,7 +108,7 @@
 - 负责人为A，建议分支为`feature/A03-功能英文名`。
 - 前置任务为A02、C01。
 - 实现内容为实现文件上传/受控读取、PATCH /me、POST /me/identity，乘客自愿实名、司机强制实名和头像昵称管理；提交审核记录，不直接通过实名。
-- 提供或消费的接口包括`GET /me`、`PATCH /me`、`POST /files`、`GET /files/{id}`、`POST /me/identity`。
+- 提供或消费的接口包括`GET /me`、`PATCH /me`、`POST /files`、`GET /files/{id}`、`POST /me/identity`、`POST /me/phone/sms`。
 - 服务交接为向 C03 提供 get_owned/open_authorized，复用 C01 审核契约。
 - 验收条件为只允许可解码 JPG/PNG≤5MB；他人文件不可读；提交后 PENDING；C03 审核能更新本人状态。
 - 对应需求为FR-03。

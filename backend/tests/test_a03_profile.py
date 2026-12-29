@@ -5,13 +5,14 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
+from pypdf import PdfWriter
 from sqlalchemy import delete, select
 
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.main import app
 from app.modules.auth import files
-from app.modules.auth.models import AuthSession, PrivateFile, SmsChallenge, UserAccount
+from app.modules.auth.models import AuthSession, IdentityDocument, PrivateFile, SmsChallenge, UserAccount
 from app.modules.auth.service import IdentityService, resolve, utcnow
 from app.modules.driver.models import DriverProfile, QualificationSubmission
 from app.modules.order.models import RequestDedup
@@ -128,8 +129,18 @@ def document(actor, driver=False):
         "back_file_id": upload(actor, "IDENTITY", picture("JPEG")).json()["data"]["file_id"],
     }
     if driver:
+        body["driving_file_id"] = upload(actor, "DRIVING", pdf()).json()["data"]["file_id"]
+        body["vehicle_file_id"] = upload(actor, "VEHICLE", picture()).json()["data"]["file_id"]
         body["portrait_file_id"] = upload(actor, "PORTRAIT", picture()).json()["data"]["file_id"]
     return body
+
+
+def pdf():
+    stream = BytesIO()
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    writer.write(stream)
+    return stream.getvalue()
 
 
 def test_private_files(fresh):
@@ -137,6 +148,9 @@ def test_private_files(fresh):
     for data in (b"not an image", picture()[:30]):
         assert upload(driver, "IDENTITY", data).status_code == 422
     assert upload(driver, "IDENTITY", b"x" * (files.MAX_BYTES + 1)).status_code == 413
+    for purpose in ("PORTRAIT", "AVATAR", "EVIDENCE"):
+        assert upload(driver, purpose, pdf()).status_code == 422
+    assert upload(driver, "DRIVING", b"%PDF-not-a-document").status_code == 422
     data = picture("JPEG")
     result = upload(driver, "VEHICLE", data).json()["data"]
     assert result["size_bytes"] == len(data) and result["mime_type"] == "image/jpeg"
@@ -163,6 +177,16 @@ def test_driver_review_versions_and_access(fresh):
     admin = login("19900000003")
     body = document(driver, True)
     file_id = body["file_id"]
+    for field in ("driving_file_id", "vehicle_file_id"):
+        assert client.post("me/identity", headers=driver, json=body | {field: None}).status_code == 422
+        assert (
+            client.post("me/identity", headers=driver, json=body | {field: file_id}).status_code == 404
+        )
+    for name in ("李", "李3", "李 明", "123465", "John", "陈😀"):
+        assert (
+            client.post("me/identity", headers=driver, json=body | {"real_name": name}).status_code
+            == 422
+        )
     assert client.patch("me", headers=driver, json={"display_name": "自选昵称"}).status_code == 403
     assert (
         client.post("me/identity", headers=driver, json=body | {"portrait_file_id": None}).status_code
@@ -196,9 +220,19 @@ def test_driver_review_versions_and_access(fresh):
         row = db.get(QualificationSubmission, int(first["submission_id"]))
         row.reviewer_id = db.scalar(select(UserAccount.id).filter_by(role="ADMIN"))
         assert row.version_no == 1
-    for image in (file_id, body["back_file_id"], body["portrait_file_id"]):
+    for image in (
+        file_id,
+        body["back_file_id"],
+        body["portrait_file_id"],
+        body["driving_file_id"],
+        body["vehicle_file_id"],
+    ):
         assert client.get("files/" + image, headers=admin).status_code == 200
         assert client.get("files/" + image, headers=other).status_code == 404
+    electronic = client.get("files/" + body["driving_file_id"], headers=admin)
+    assert electronic.headers["content-type"] == "application/pdf" and electronic.content.startswith(
+        b"%PDF-"
+    )
     result = client.get("me", headers=driver)
     assert result.json()["data"]["display_name"] == body["real_name"]
     assert result.json()["data"]["avatar_file_id"] == body["portrait_file_id"]
@@ -253,3 +287,74 @@ def test_legacy_pending_driver_can_complete_documents(fresh):
     with SessionLocal() as db:
         assert db.get(QualificationSubmission, old_id).file_id == int(old_file)
         assert db.get(QualificationSubmission, int(new["submission_id"])).version_no == 2
+
+
+def test_previous_driver_version_can_supply_licenses(fresh):
+    driver = fresh("DRIVER")
+    body = document(driver, True)
+    original = client.post("me/identity", headers=driver, json=body).json()["data"]["submission_id"]
+    with SessionLocal.begin() as db:
+        doc = db.get(IdentityDocument, int(original))
+        doc.driving_file_id = doc.vehicle_file_id = None
+    assert not client.get("me", headers=driver).json()["data"]["identity_details_complete"]
+    second = client.post("me/identity", headers=driver, json=body).json()["data"]["submission_id"]
+    assert original != second
+    assert client.get("me", headers=driver).json()["data"]["identity_details_complete"]
+
+
+@pytest.mark.parametrize("role", ["PASSENGER", "DRIVER"])
+def test_phone_change_verifies_new_number_and_moves_login(fresh, role):
+    owner = fresh(role)
+    other = fresh("PASSENGER")
+    with SessionLocal() as db:
+        account = resolve(db, owner["Authorization"].split()[1]).account
+        old, account_id = account.phone, account.id
+    new = "183" + str(uuid4().int)[:8]
+    request = {"phone": new, "request_id": uuid4().hex}
+    route = "me/phone/sms"
+    try:
+        assert client.post(route, json=request).status_code == 401
+        assert client.post(route, headers=owner, json=request | {"phone": "1234"}).status_code == 422
+        assert client.post(route, headers=owner, json=request | {"phone": old}).status_code == 409
+        challenge = client.post(route, headers=owner, json=request).json()["data"]
+        assert client.post(route, headers=owner, json=request).status_code == 429
+        change = {
+            "phone": new,
+            "challenge_id": challenge["challenge_id"],
+            "code": challenge["test_code"],
+        }
+
+        def apply(actor, fields):
+            return client.patch("me", headers=actor, json={"phone_change": fields})
+
+        assert apply(other, change).status_code == 422
+        assert (
+            apply(
+                owner, change | {"code": "000001" if change["code"] == "000000" else "000000"}
+            ).status_code
+            == 422
+        )
+        assert apply(owner, change | {"phone": "123"}).status_code == 422
+        register_code = client.post("auth/sms", json=request | {"purpose": "REGISTER"}).json()["data"]
+        assert (
+            apply(
+                owner,
+                change
+                | {"challenge_id": register_code["challenge_id"], "code": register_code["test_code"]},
+            ).status_code
+            == 422
+        )
+        assert login(old, "A03-test")
+        saved = apply(owner, change)
+        assert saved.status_code == 200 and saved.json()["data"]["phone"] == new[:3] + "****" + new[-4:]
+        assert client.post("auth/logout", headers=owner).status_code == 200
+        assert client.post("auth/login", json={"phone": old, "password": "A03-test"}).status_code == 401
+        current = client.get("me", headers=login(new, "A03-test")).json()["data"]
+        assert current["id"] == str(account_id) and current["role"] == role
+        with SessionLocal() as db:
+            assert db.get(SmsChallenge, int(change["challenge_id"])).consumed_at
+    finally:
+        with SessionLocal.begin() as db:
+            db.get(UserAccount, account_id).phone = old
+            db.execute(delete(SmsChallenge).where(SmsChallenge.phone == new))
+            db.execute(delete(RequestDedup).where(RequestDedup.account_scope == new))

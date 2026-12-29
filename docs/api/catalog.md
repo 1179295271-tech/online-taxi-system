@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共76项操作。每项仅一名后端负责人，页面调用方单列。
+共77项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -84,6 +84,7 @@
 | API-074 | `GET /tickets/{id}` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
 | API-075 | `POST /tickets/{id}/events` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
 | API-076 | `PATCH /me/contacts/{id}` | B | B | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
+| API-077 | `POST /me/phone/sms` | A | A | [A03](../development/roadmap.md#a03) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -131,9 +132,9 @@
 
 - 操作为`PATCH /me`，后端负责人A，调用方A。
 - 权限要求为本人。
-- 请求要点为昵称 display_name 或 avatar_file_id；司机昵称与头像由实名资料决定。
+- 请求要点为昵称 display_name、avatar_file_id 或 phone_change（新手机号、换绑挑战和验证码）；司机昵称与头像由实名资料决定。
 - 返回要点为Profile。
-- 主要异常为非法字段/权限。
+- 主要异常为非法字段、验证码错误/过期、号码已绑定、权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[A03](../development/roadmap.md#a03)，当前已有能力，来源为设计已有。
 
@@ -161,7 +162,7 @@
 
 - 操作为`POST /files`，后端负责人A，调用方A、C。
 - 权限要求为已登录按材料用途。
-- 请求要点为multipart file、purpose：IDENTITY/PORTRAIT/AVATAR/DRIVING/VEHICLE/EVIDENCE；可解码 JPG/PNG ≤5 MiB。
+- 请求要点为multipart file、purpose：IDENTITY/PORTRAIT/AVATAR/DRIVING/VEHICLE/EVIDENCE；可解码 JPG/PNG ≤5 MiB；身份证件、驾驶证、行驶证也可上传未加密 PDF。
 - 返回要点为file_id/mime_type/size_bytes。
 - 主要异常为格式/体积/归属。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -172,7 +173,7 @@
 - 操作为`GET /files/{id}`，后端负责人A，调用方A、C。
 - 权限要求为本人或授权审核员。
 - 请求要点为path id。
-- 返回要点为图片文件流。
+- 返回要点为图片或电子证件文件流。
 - 主要异常为他人材料/不存在。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[A03](../development/roadmap.md#a03)，当前已有能力，来源为建议补全。
@@ -181,7 +182,7 @@
 
 - 操作为`POST /me/identity`，后端负责人A，调用方A、C。
 - 权限要求为乘客自愿、司机必需。
-- 请求要点为证件类型、姓名、证件号码、正反面文件ID；司机另附本人照片。
+- 请求要点为证件类型、至少两个汉字的姓名、证件号码、正反面文件ID；司机另附本人照片、驾驶证和行驶证。
 - 返回要点为submission_id/status=PENDING。
 - 主要异常为材料无权/版本。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -846,3 +847,13 @@
 - 主要异常为会话/权限/字段无效/不存在/重复联系人冲突。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[B02](../development/roadmap.md#b02)，当前已有能力，来源为建议补全。
+
+### API-077 · 发送换绑手机验证码
+
+- 操作为`POST /me/phone/sms`，后端负责人A，调用方A。
+- 权限要求为已登录本人。
+- 请求要点为新手机号 phone、request_id；固定用途 CHANGE_PHONE，绑定当前账户。
+- 返回要点为challenge_id/expires_in，测试配置可有测试提示。
+- 主要异常为手机号占用/格式/频率/渠道不可用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[A03](../development/roadmap.md#a03)，当前已有能力，来源为建议补全。

@@ -1,81 +1,26 @@
 <script setup lang="ts">
-import { ref, watch, onUnmounted } from "vue";
+import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import axios from "axios";
+import { useSmsCode } from "./useSmsCode";
 import PasswordField from "./PasswordField.vue";
 import { requestSms, registerAccount } from "../../api/auth";
 
-const phone = ref("");
+const {
+  phone,
+  code,
+  challenge,
+  hint,
+  phoneError,
+  sending,
+  seconds,
+  send,
+  showPhoneConflict,
+} = useSmsCode((body) => requestSms({ ...body, purpose: "REGISTER" }));
 const role = ref<"PASSENGER" | "DRIVER">("PASSENGER");
 const password = ref("");
-const code = ref("");
-const challenge = ref("");
-const hint = ref("");
-const phoneError = ref("");
-const sending = ref(false);
 const submitting = ref(false);
-const seconds = ref(0);
 const router = useRouter();
-let timer: ReturnType<typeof setInterval>;
-function countdown(duration: number) {
-  clearInterval(timer);
-  const until = Date.now() + duration * 1000;
-  seconds.value = duration;
-  timer = setInterval(() => {
-    seconds.value = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-    if (!seconds.value) clearInterval(timer);
-  }, 500);
-}
-watch(phone, () => {
-  phoneError.value = "";
-  challenge.value = hint.value = code.value = "";
-  clearInterval(timer);
-  seconds.value = 0;
-});
-onUnmounted(() => clearInterval(timer));
-function showPhoneConflict(err: unknown, recipient: string) {
-  if (
-    recipient !== phone.value ||
-    !axios.isAxiosError(err) ||
-    err.response?.data?.error?.code !== "PHONE_IN_USE"
-  )
-    return;
-  phoneError.value = err.response.data.error.message;
-  challenge.value = hint.value = code.value = "";
-  clearInterval(timer);
-  seconds.value = 0;
-}
-async function send() {
-  if (sending.value || seconds.value || !/^1[0-9]{10}$/.test(phone.value))
-    return;
-  const recipient = phone.value;
-  sending.value = true;
-  try {
-    const result = await requestSms({
-      phone: recipient,
-      purpose: "REGISTER",
-      request_id: crypto.randomUUID(),
-    });
-    if (phone.value !== recipient) return;
-    challenge.value = result.challenge_id;
-    code.value = "";
-    hint.value = result.test_code
-      ? "开发测试验证码：" + result.test_code
-      : "验证码已发送，请查看短信";
-    countdown(60);
-  } catch (err) {
-    showPhoneConflict(err, recipient);
-    if (
-      phone.value === recipient &&
-      axios.isAxiosError(err) &&
-      err.response?.status === 429
-    )
-      countdown(err.response.data.error.details.retry_after_s);
-  } finally {
-    sending.value = false;
-  }
-}
 async function submit() {
   if (!challenge.value || submitting.value || sending.value) return;
   const recipient = phone.value;

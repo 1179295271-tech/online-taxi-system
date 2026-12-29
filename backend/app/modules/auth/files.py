@@ -5,6 +5,8 @@ from uuid import uuid4
 
 from fastapi import UploadFile
 from PIL import Image
+from pypdf import PdfReader
+from pypdf.errors import PyPdfError
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -30,14 +32,15 @@ def metadata(row: PrivateFile) -> PrivateFileInfo:
     return PrivateFileInfo(file_id=str(row.id), mime_type=row.mime_type, size_bytes=row.size_bytes)
 
 
-def save(db: Session, principal: Principal, purpose: FilePurpose, upload: UploadFile) -> PrivateFileInfo:
-    if purpose in ("PORTRAIT", "DRIVING", "VEHICLE") and principal.account.role != "DRIVER":
-        raise BusinessError(403, "FORBIDDEN", "仅司机可上传实名与资质材料")
-    if purpose == "IDENTITY" and principal.account.role not in ("DRIVER", "PASSENGER"):
-        raise BusinessError(403, "FORBIDDEN", "仅乘客和司机可上传实名认证材料")
-    data = upload.file.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise BusinessError(413, "FILE_TOO_LARGE", "图片不能超过 5 MiB")
+def document_mime(data: bytes, purpose: FilePurpose) -> str:
+    if purpose in ("IDENTITY", "DRIVING", "VEHICLE") and data.startswith(b"%PDF-"):
+        try:
+            reader = PdfReader(BytesIO(data), strict=True)
+            if reader.is_encrypted or not reader.get_num_pages():
+                raise ValueError("encrypted or empty PDF")
+        except (PyPdfError, ValueError, TypeError, KeyError, IndexError, RecursionError, OSError):
+            raise BusinessError(422, "INVALID_FILE", "请选择可打开且未加密的 PDF 证件") from None
+        return "application/pdf"
     try:
         with Image.open(BytesIO(data), formats=list(MIME)) as image:
             mime = MIME[image.format]
@@ -49,9 +52,20 @@ def save(db: Session, principal: Principal, purpose: FilePurpose, upload: Upload
             for index in range(frames):
                 image.seek(index)
                 image.load()
+        return mime
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         raise BusinessError(422, "INVALID_FILE", "图片无法安全解码，请选择 JPG 或 PNG 图片") from None
 
+
+def save(db: Session, principal: Principal, purpose: FilePurpose, upload: UploadFile) -> PrivateFileInfo:
+    if purpose in ("PORTRAIT", "DRIVING", "VEHICLE") and principal.account.role != "DRIVER":
+        raise BusinessError(403, "FORBIDDEN", "仅司机可上传实名与资质材料")
+    if purpose == "IDENTITY" and principal.account.role not in ("DRIVER", "PASSENGER"):
+        raise BusinessError(403, "FORBIDDEN", "仅乘客和司机可上传实名认证材料")
+    data = upload.file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise BusinessError(413, "FILE_TOO_LARGE", "文件不能超过 5 MiB")
+    mime = document_mime(data, purpose)
     key = f"{purpose}/{uuid4().hex}"
     path = settings.private_file_root / key
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -116,6 +130,8 @@ def authorized_file(db: Session, principal: Principal, file_id: str) -> PrivateF
                         QualificationSubmission.file_id == row.id,
                         IdentityDocument.back_file_id == row.id,
                         IdentityDocument.portrait_file_id == row.id,
+                        IdentityDocument.driving_file_id == row.id,
+                        IdentityDocument.vehicle_file_id == row.id,
                     ),
                 )
             )

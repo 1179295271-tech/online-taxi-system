@@ -188,7 +188,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** 修改本人昵称或头像 */
+        /** 修改本人昵称、头像或已验证的手机号 */
         patch: operations["edit_profile_api_v1_me_patch"];
         trace?: never;
     };
@@ -239,6 +239,23 @@ export interface paths {
         put?: never;
         /** 司乘提交证件供人工审核 */
         post: operations["submit_identity_api_v1_me_identity_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/phone/sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 向新手机号发送换绑验证码 */
+        post: operations["send_phone_change_sms_api_v1_me_phone_sms_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -375,12 +392,16 @@ export interface components {
              * @enum {string}
              */
             document_type: "RESIDENT_ID" | "HK_MACAO_PERMIT" | "TAIWAN_PERMIT" | "PASSPORT" | "OTHER";
+            /** Driving File Id */
+            driving_file_id?: string | null;
             /** File Id */
             file_id: string;
             /** Portrait File Id */
             portrait_file_id?: string | null;
             /** Real Name */
             real_name: string;
+            /** Vehicle File Id */
+            vehicle_file_id?: string | null;
         };
         JsonValue: unknown;
         /**
@@ -422,6 +443,31 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PhoneChange */
+        PhoneChange: {
+            /** Challenge Id */
+            challenge_id: string;
+            /**
+             * Code
+             * Format: password
+             */
+            code: string;
+            /** Phone */
+            phone: string;
+        };
+        /** PhoneChangeSms */
+        PhoneChangeSms: {
+            /** Phone */
+            phone: string;
+            /**
+             * Purpose
+             * @default CHANGE_PHONE
+             * @constant
+             */
+            purpose: "CHANGE_PHONE";
+            /** Request Id */
+            request_id: string;
+        };
         /**
          * Place
          * @enum {string}
@@ -449,7 +495,7 @@ export interface components {
              * Mime Type
              * @enum {string}
              */
-            mime_type: "image/jpeg" | "image/png";
+            mime_type: "image/jpeg" | "image/png" | "application/pdf";
             /** Size Bytes */
             size_bytes: number;
         };
@@ -479,6 +525,7 @@ export interface components {
             avatar_file_id?: string | null;
             /** Display Name */
             display_name?: string | null;
+            phone_change?: components["schemas"]["PhoneChange"] | null;
         };
         /** RegisteredAccount */
         RegisteredAccount: {
@@ -1271,6 +1318,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/pdf": string;
                     "image/jpeg": string;
                     "image/png": string;
                 };
@@ -1473,6 +1521,17 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;
@@ -1919,6 +1978,96 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_phone_change_sms_api_v1_me_phone_sms_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneChangeSms"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_SmsChallengeInfo_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;

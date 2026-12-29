@@ -16,13 +16,13 @@ from app.integrations.sms.adapter import TestSmsAdapter
 from app.modules.driver.models import DriverProfile
 from app.modules.order.models import RequestDedup
 
-from .contracts import SmsChallengeInfo, SmsPort, SmsRequest
+from .contracts import PhoneChangeSms, SmsChallengeInfo, SmsPort, SmsRequest
 from .models import SmsChallenge, UserAccount
 from .schemas import RegisteredAccount, Registration
 from .service import digest, hasher, utcnow
 
 
-def reserve_send(db: Session, body: SmsRequest) -> None:
+def reserve_send(db: Session, body: SmsRequest | PhoneChangeSms) -> None:
     now = utcnow()
     key = {"account_scope": body.phone, "action": "SMS_COOLDOWN", "request_key": body.purpose}
     expiry = now + timedelta(seconds=60)
@@ -51,18 +51,25 @@ def reserve_send(db: Session, body: SmsRequest) -> None:
         )
 
 
-def require_available_phone(db: Session, phone: str) -> None:
+def require_available_phone(db: Session, phone: str, *, changing: bool = False) -> None:
     if db.scalar(select(UserAccount.id).filter_by(phone=phone)) is not None:
-        raise BusinessError(409, "PHONE_IN_USE", "该手机号已注册，请登录")
+        raise BusinessError(
+            409,
+            "PHONE_IN_USE",
+            "该手机号已绑定，请使用其他号码" if changing else "该手机号已注册，请登录",
+        )
 
 
-def issue(db: Session, body: SmsRequest, port: SmsPort) -> SmsChallengeInfo:
-    require_available_phone(db, body.phone)
+def issue(
+    db: Session, body: SmsRequest | PhoneChangeSms, port: SmsPort, account_id: int | None = None
+) -> SmsChallengeInfo:
+    require_available_phone(db, body.phone, changing=account_id is not None)
     reserve_send(db, body)
     code = SecretStr(f"{randbelow(1_000_000):06d}")
     now = utcnow()
     challenge = SmsChallenge(
         phone=body.phone,
+        account_id=account_id,
         purpose=body.purpose,
         verifier=hasher.hash(code.get_secret_value()),
         sent_at=now,
@@ -83,13 +90,21 @@ def issue(db: Session, body: SmsRequest, port: SmsPort) -> SmsChallengeInfo:
     )
 
 
-def consume(db: Session, phone: str, purpose: str, challenge_id: str, code: SecretStr) -> None:
+def consume(
+    db: Session,
+    phone: str,
+    purpose: str,
+    challenge_id: str,
+    code: SecretStr,
+    account_id: int | None = None,
+) -> None:
     invalid = BusinessError(422, "INVALID_SMS_CODE", "验证码错误、已失效或已使用")
     modes = ["REAL"] if settings.app_env == "production" else ["REAL", "TEST"]
     conditions = (
         SmsChallenge.id == int(challenge_id),
         SmsChallenge.phone == phone,
         SmsChallenge.purpose == purpose,
+        SmsChallenge.account_id == account_id,
         SmsChallenge.mode.in_(modes),
         SmsChallenge.consumed_at.is_(None),
     )

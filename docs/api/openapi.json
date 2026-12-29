@@ -239,6 +239,18 @@
             "title": "Document Type",
             "type": "string"
           },
+          "driving_file_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,17}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving File Id"
+          },
           "file_id": {
             "pattern": "^[1-9][0-9]{0,17}$",
             "title": "File Id",
@@ -258,9 +270,22 @@
           },
           "real_name": {
             "maxLength": 64,
-            "minLength": 1,
+            "minLength": 2,
+            "pattern": "^\\p{Script=Han}+$",
             "title": "Real Name",
             "type": "string"
+          },
+          "vehicle_file_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,17}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle File Id"
           }
         },
         "required": [
@@ -387,6 +412,62 @@
         "title": "Page[OrderSummary]",
         "type": "object"
       },
+      "PhoneChange": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge_id": {
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "code": {
+            "format": "password",
+            "maxLength": 6,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string",
+            "writeOnly": true
+          },
+          "phone": {
+            "pattern": "^1[0-9]{10}$",
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "challenge_id",
+          "code"
+        ],
+        "title": "PhoneChange",
+        "type": "object"
+      },
+      "PhoneChangeSms": {
+        "properties": {
+          "phone": {
+            "pattern": "^1[0-9]{10}$",
+            "title": "Phone",
+            "type": "string"
+          },
+          "purpose": {
+            "const": "CHANGE_PHONE",
+            "default": "CHANGE_PHONE",
+            "title": "Purpose",
+            "type": "string"
+          },
+          "request_id": {
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "request_id"
+        ],
+        "title": "PhoneChangeSms",
+        "type": "object"
+      },
       "Place": {
         "enum": [
           "北门",
@@ -433,7 +514,8 @@
           "mime_type": {
             "enum": [
               "image/jpeg",
-              "image/png"
+              "image/png",
+              "application/pdf"
             ],
             "title": "Mime Type",
             "type": "string"
@@ -538,6 +620,16 @@
               }
             ],
             "title": "Display Name"
+          },
+          "phone_change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhoneChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "ProfileUpdate",
@@ -951,8 +1043,8 @@
         },
         "required": [
           "phone",
-          "purpose",
-          "request_id"
+          "request_id",
+          "purpose"
         ],
         "title": "SmsRequest",
         "type": "object"
@@ -1958,6 +2050,12 @@
         "responses": {
           "200": {
             "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
               "image/jpeg": {
                 "schema": {
                   "format": "binary",
@@ -2288,6 +2386,24 @@
               }
             }
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2348,7 +2464,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "修改本人昵称或头像",
+        "summary": "修改本人昵称、头像或已验证的手机号",
         "tags": [
           "公共账户与认证"
         ]
@@ -3051,6 +3167,150 @@
           }
         ],
         "summary": "司乘提交证件供人工审核",
+        "tags": [
+          "公共账户与认证"
+        ]
+      }
+    },
+    "/api/v1/me/phone/sms": {
+      "post": {
+        "operationId": "send_phone_change_sms_api_v1_me_phone_sms_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneChangeSms"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_SmsChallengeInfo_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "向新手机号发送换绑验证码",
         "tags": [
           "公共账户与认证"
         ]

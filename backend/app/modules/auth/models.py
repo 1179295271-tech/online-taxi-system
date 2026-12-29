@@ -136,6 +136,11 @@ class SmsChallenge(Base):
         nullable=True,
         comment="使用时间",
     )
+    account_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("user_account.id", name="fk_sms_change_account", ondelete="CASCADE"),
+        nullable=True,
+    )
     provider_ref = sa.Column("provider_ref", sa.VARCHAR(128), nullable=True, comment="服务商流水")
     mode = sa.Column("mode", sa.VARCHAR(8), nullable=False, server_default="TEST", comment="服务模式")
 
@@ -204,3 +209,9 @@ class IdentityDocument(Base):
     number_ciphertext = sa.Column(sa.LargeBinary, nullable=False)
     back_file_id = sa.Column(_file_key, sa.ForeignKey("private_file.id"), nullable=False)
     portrait_file_id = sa.Column(_file_key, sa.ForeignKey("private_file.id"), nullable=True)
+    driving_file_id = sa.Column(
+        _file_key, sa.ForeignKey("private_file.id", name="fk_identity_driving"), nullable=True
+    )
+    vehicle_file_id = sa.Column(
+        _file_key, sa.ForeignKey("private_file.id", name="fk_identity_vehicle"), nullable=True
+    )

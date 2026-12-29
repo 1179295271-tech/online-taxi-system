@@ -7,6 +7,8 @@ export const health = () => get<Types["Health"]>("/health");
 
 export const requestSms = (body: Types["SmsRequest"]) =>
   post<Types["SmsChallengeInfo"]>("/auth/sms", body);
+export const requestPhoneChangeSms = (body: Types["PhoneChangeSms"]) =>
+  post<Types["SmsChallengeInfo"]>("/me/phone/sms", body);
 export const registerAccount = (body: Types["Registration"]) =>
   post<Types["RegisteredAccount"]>("/auth/register", body);
 

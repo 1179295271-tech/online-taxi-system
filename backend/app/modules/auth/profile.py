@@ -1,10 +1,11 @@
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.http import BusinessError
 from app.modules.driver.models import QualificationSubmission
 
-from . import files
+from . import files, registration
 from .document_key import document_cipher
 from .models import IdentityDocument, ProfileAvatar, UserAccount
 from .schemas import IdentityReview, IdentitySubmission, Profile, ProfileUpdate
@@ -13,6 +14,12 @@ from .service import Principal, identity_status, latest_identity
 
 def review(row: QualificationSubmission) -> IdentityReview:
     return IdentityReview(submission_id=str(row.id), status=row.status, opinion=row.opinion)
+
+
+def complete(document: IdentityDocument | None, role: str) -> bool:
+    return document is not None and (
+        role != "DRIVER" or bool(document.driving_file_id and document.vehicle_file_id)
+    )
 
 
 def snapshot(db: Session, account: UserAccount) -> Profile:
@@ -32,7 +39,7 @@ def snapshot(db: Session, account: UserAccount) -> Profile:
         phone=account.phone[:3] + "****" + account.phone[-4:],
         identity_status=identity_status(account, latest),
         identity_review=review(latest) if latest else None,
-        identity_details_complete=document is not None,
+        identity_details_complete=complete(document, account.role),
         avatar_file_id=str(avatar_id) if avatar_id else None,
     )
 
@@ -51,9 +58,21 @@ def lock_account(db: Session, account_id: int) -> UserAccount:
 
 
 def edit(db: Session, principal: Principal, body: ProfileUpdate) -> Profile:
-    if principal.account.role == "DRIVER":
+    if principal.account.role == "DRIVER" and (body.display_name or body.avatar_file_id):
         raise BusinessError(403, "FORBIDDEN", "司机昵称与头像随实名资料更新")
     account = lock_account(db, principal.account.id)
+    if change := body.phone_change:
+        registration.require_available_phone(db, change.phone, changing=True)
+        registration.consume(
+            db, change.phone, "CHANGE_PHONE", change.challenge_id, change.code, account.id
+        )
+        account.phone = change.phone
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            registration.require_available_phone(db, change.phone, changing=True)
+            raise
     if body.avatar_file_id:
         files.get_owned(db, principal, body.avatar_file_id, "AVATAR")
         avatar = db.scalar(select(ProfileAvatar).filter_by(account_id=account.id).with_for_update())
@@ -71,13 +90,23 @@ def submit(db: Session, principal: Principal, body: IdentitySubmission) -> Ident
     role = principal.account.role
     if role not in ("DRIVER", "PASSENGER"):
         raise BusinessError(403, "FORBIDDEN", "仅乘客和司机可提交实名材料")
-    if (role == "DRIVER") != bool(body.portrait_file_id):
-        raise BusinessError(422, "INVALID_ARGUMENT", "司机须上传本人照片，乘客仅需提交证件")
+    driver_files = {
+        "portrait_file_id": ("PORTRAIT", body.portrait_file_id),
+        "driving_file_id": ("DRIVING", body.driving_file_id),
+        "vehicle_file_id": ("VEHICLE", body.vehicle_file_id),
+    }
+    if any(bool(file_id) != (role == "DRIVER") for _, file_id in driver_files.values()):
+        raise BusinessError(
+            422, "INVALID_ARGUMENT", "司机须上传本人照片、驾驶证和行驶证，乘客仅需提交身份证件"
+        )
     account = lock_account(db, principal.account.id)
     for side in (body.file_id, body.back_file_id):
         files.get_owned(db, principal, side, "IDENTITY")
-    if body.portrait_file_id:
-        files.get_owned(db, principal, body.portrait_file_id, "PORTRAIT")
+    attachments = {}
+    for field, (purpose, file_id) in driver_files.items():
+        if file_id:
+            files.get_owned(db, principal, file_id, purpose)
+            attachments[field] = int(file_id)
 
     latest = db.scalar(latest_identity(account.id).with_for_update())
     detail = db.get(IdentityDocument, latest.id) if latest else None
@@ -85,19 +114,18 @@ def submit(db: Session, principal: Principal, body: IdentitySubmission) -> Ident
         body.document_number.upper() if body.document_type == "RESIDENT_ID" else body.document_number
     )
     cipher = document_cipher()
-    if detail and latest.status == "PENDING":
+    if complete(detail, role) and latest.status == "PENDING":
         if (
             latest.file_id == int(body.file_id)
             and detail.real_name == body.real_name
             and detail.document_type == body.document_type
             and detail.back_file_id == int(body.back_file_id)
-            and detail.portrait_file_id
-            == (int(body.portrait_file_id) if body.portrait_file_id else None)
+            and all(getattr(detail, key) == value for key, value in attachments.items())
             and cipher.decrypt(detail.number_ciphertext).decode() == number
         ):
             return review(latest)
         raise BusinessError(409, "STATE_CONFLICT", "已有实名材料待审核")
-    if detail and latest.status == "APPROVED":
+    if complete(detail, role) and latest.status == "APPROVED":
         raise BusinessError(409, "STATE_CONFLICT", "实名审核已通过")
 
     row = QualificationSubmission(
@@ -116,7 +144,7 @@ def submit(db: Session, principal: Principal, body: IdentitySubmission) -> Ident
             document_type=body.document_type,
             number_ciphertext=cipher.encrypt(number.encode()),
             back_file_id=int(body.back_file_id),
-            portrait_file_id=int(body.portrait_file_id) if body.portrait_file_id else None,
+            **attachments,
         )
     )
     account.real_name = body.real_name

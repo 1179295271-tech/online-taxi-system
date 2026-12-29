@@ -19,19 +19,32 @@ const kind = ref<DocType | "">("");
 const name = ref("");
 const number = ref("");
 const busy = ref(false);
-type Side = "front" | "back" | "portrait";
+type Side = "front" | "back" | "portrait" | "driving" | "vehicle";
+const purposes = {
+  front: "IDENTITY",
+  back: "IDENTITY",
+  portrait: "PORTRAIT",
+  driving: "DRIVING",
+  vehicle: "VEHICLE",
+} as const;
 const images = reactive<Record<Side, { file?: File; id?: string }>>({
   front: {},
   back: {},
   portrait: {},
+  driving: {},
+  vehicle: {},
 });
 const slots = computed<Side[]>(() =>
-  props.driver ? ["front", "back", "portrait"] : ["front", "back"],
+  props.driver
+    ? ["front", "back", "portrait", "driving", "vehicle"]
+    : ["front", "back"],
 );
 const titles = computed(() => ({
   front: kind.value === "PASSPORT" ? "护照资料页（正面）" : "证件正面",
   back: kind.value === "PASSPORT" ? "护照背面或相邻页" : "证件反面",
   portrait: "本人正面照片（司机头像）",
+  driving: "驾驶证",
+  vehicle: "行驶证",
 }));
 const numberLabel = computed(() =>
   kind.value === "RESIDENT_ID"
@@ -50,23 +63,18 @@ function changeKind() {
 async function upload(side: Side) {
   const entry = images[side];
   if (!entry.id && entry.file)
-    entry.id = (
-      await uploadPrivateFile(
-        entry.file,
-        side === "portrait" ? "PORTRAIT" : "IDENTITY",
-      )
-    ).file_id;
+    entry.id = (await uploadPrivateFile(entry.file, purposes[side])).file_id;
   return entry.id!;
 }
 async function submit() {
-  if (
-    !kind.value ||
-    !name.value.trim() ||
-    !number.value.trim() ||
-    busy.value ||
-    slots.value.some((side) => !images[side].file)
-  )
+  if (!kind.value || !name.value.trim() || !number.value.trim() || busy.value)
     return;
+  const missing = slots.value.find((side) => !images[side].file);
+  if (missing) {
+    ElMessage.error("请上传" + titles.value[missing]);
+    document.getElementById("doc-" + missing)?.focus();
+    return;
+  }
   busy.value = true;
   try {
     const reply = await submitIdentity({
@@ -75,6 +83,8 @@ async function submit() {
       document_number: number.value.trim(),
       file_id: await upload("front"),
       back_file_id: await upload("back"),
+      driving_file_id: props.driver ? await upload("driving") : null,
+      vehicle_file_id: props.driver ? await upload("vehicle") : null,
       portrait_file_id: props.driver ? await upload("portrait") : null,
     });
     emit("submitted", reply);
@@ -104,7 +114,10 @@ async function submit() {
           required
           maxlength="64"
           autocomplete="name"
-          placeholder="与证件上的姓名一致"
+          minlength="2"
+          pattern="\p{Script=Han}{2,64}"
+          title="姓名须为至少两个汉字"
+          placeholder="请输入证件上的姓名，至少两个汉字"
         />
         <label for="document-number">{{ numberLabel }}</label>
         <input
@@ -122,14 +135,18 @@ async function submit() {
         <div class="materials">
           <PrivateImageInput
             v-for="side in slots"
-            :key="side === 'portrait' ? side : kind + side"
+            :key="side === 'front' || side === 'back' ? kind + side : side"
             :id="'doc-' + side"
             :label="titles[side]"
+            :document-file="side !== 'portrait'"
             :disabled="busy"
             @select="(file) => (images[side] = { file })"
           />
         </div>
-        <small>支持 JPG、PNG，每张最多 5 MiB。</small>
+        <small
+          >可拍摄原件或选择相册照片。电子证件支持 JPG、PNG 和 PDF，每份最多 5
+          MiB。</small
+        >
         <button type="submit" class="confirm" :disabled="busy">
           {{ busy ? "正在提交…" : "提交审核" }}
         </button>
