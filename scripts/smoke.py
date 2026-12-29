@@ -23,12 +23,12 @@ with sync_playwright() as p:
         page.set_viewport_size({"width": 1390, "height": 880})
         password = page.get_by_label("密码", exact=True)
         assert password.get_attribute("type") == "password"
-        password.fill("VisibilityTest123")
+        password.fill("VisibleTest123")
         button("显示密码").click()
         assert password.get_attribute("type") == "text"
         button("隐藏密码").click()
         assert password.get_attribute("type") == "password"
-        assert password.input_value() == "VisibilityTest123"
+        assert password.input_value() == "VisibleTest123"
 
     page.get_by_role("link", name="注册", exact=True).click()
     phone = page.get_by_label("手机号码", exact=True)

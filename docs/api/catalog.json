@@ -141,7 +141,7 @@
       ],
       "task": "A02",
       "auth": "公开",
-      "request": "phone/challenge_id/code/password/role，仅PASSENGER或DRIVER。注册密码为6–128位，限定英文字母、数字及接口模式列出的半角标点",
+      "request": "phone/challenge_id/code/password/role，仅PASSENGER或DRIVER。注册密码为6–16位，限定英文字母、数字及接口模式列出的半角标点",
       "response": "account_id",
       "errors": "挑战过期/已消费/手机号重复",
       "source": "design",

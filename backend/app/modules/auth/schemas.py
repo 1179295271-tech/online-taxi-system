@@ -42,7 +42,7 @@ REGISTRATION_PASSWORD_PATTERN = r"""^[A-Za-z0-9.,;:!?'"()_-]+$"""
 
 class Registration(Credentials):
     password: SecretStr = Field(
-        min_length=6, max_length=128, json_schema_extra={"pattern": REGISTRATION_PASSWORD_PATTERN}
+        min_length=6, max_length=16, json_schema_extra={"pattern": REGISTRATION_PASSWORD_PATTERN}
     )
     role: Literal["PASSENGER", "DRIVER"]
     challenge_id: str = Field(pattern=r"^[1-9][0-9]{0,17}$")

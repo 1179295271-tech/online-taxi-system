@@ -150,7 +150,7 @@
 
 - 操作为`POST /auth/register`，后端负责人A，调用方A。
 - 权限要求为公开。
-- 请求要点为phone/challenge_id/code/password/role，仅PASSENGER或DRIVER。注册密码为6–128位，限定英文字母、数字及接口模式列出的半角标点。
+- 请求要点为phone/challenge_id/code/password/role，仅PASSENGER或DRIVER。注册密码为6–16位，限定英文字母、数字及接口模式列出的半角标点。
 - 返回要点为account_id。
 - 主要异常为挑战过期/已消费/手机号重复。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。

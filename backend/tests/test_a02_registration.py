@@ -73,7 +73,7 @@ def test_registration_and_login(phone, role):
         assert profile.json()["data"]["qualification_status"] == "PENDING"
 
 
-@pytest.mark.parametrize("valid", ["123456", "abcdef", ".,;:!?", "Ab1!_-", "a" * 128])
+@pytest.mark.parametrize("valid", ["123456", "abcdef", ".,;:!?", "Ab1!_-", "a" * 16])
 def test_registration_password_policy(phone, valid):
     body = form(phone, sms(phone).json()["data"])
     for invalid in (
@@ -85,7 +85,7 @@ def test_registration_password_policy(phone, valid):
         "abc😀123",
         "abc@123",
         "abc123\n",
-        "a" * 129,
+        "a" * 17,
     ):
         response = client.post(api + "/register", json=body | {"password": invalid})
         assert response.status_code == 422
