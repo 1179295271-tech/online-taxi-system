@@ -8,6 +8,7 @@ import { passengerRoutes } from "../../router/passenger";
 import {
   conflict,
   emptyHistory,
+  expired,
   immediate,
   quote,
   quoteRequest,
@@ -16,7 +17,7 @@ import {
   unavailable,
   vehicles,
 } from "./fixtures";
-import { pageNumber, reservationMessage } from "./trip";
+import { etaDisplay, pageNumber, reservationMessage } from "./trip";
 import { useQuery } from "./useQuery";
 
 vi.mock("../../api/http", () => ({ get: vi.fn() }));
@@ -140,7 +141,7 @@ describe("B01 乘客页面", () => {
     ])
       expect(pageNumber(value)).toBe(1);
   });
-  it("C01 目录与 D01 报价、订单和冲突样例对应", () => {
+  it("车型、报价、建单和订单详情样例一致", () => {
     expect(quoteRequest.vehicle_type_id).toBe(vehicles[0].id);
     expect(quoteRequest.origin.coord_system).toBe(
       quoteRequest.destination.coord_system,
@@ -158,9 +159,53 @@ describe("B01 乘客页面", () => {
       expect(amount).toMatch(/^-?\d+\.\d{2}$/);
     expect(sampleOrder.actual_fare).toBeNull();
     expect(sampleOrder.estimated_fare).toBe(quote.fare.total);
+    expect(sampleOrder.quote_id).toBe(quote.quote_id);
+    expect(sampleOrder.vehicle?.vehicle_type_id).toBe(
+      quoteRequest.vehicle_type_id,
+    );
+    expect(sampleOrder.service_route.from_node_id).toBe(quote.origin.node_id);
+    expect(sampleOrder.service_route.to_node_id).toBe(
+      quote.destination.node_id,
+    );
+    expect(sampleOrder.position_updated_at).toBe(
+      sampleOrder.position?.collected_at,
+    );
+  });
+  it("D01 的冲突指向当前订单，失效报价不可继续使用", () => {
     expect(conflict.error.details).toEqual({
+      order_id: sampleOrder.id,
       status: sampleOrder.status,
       version: sampleOrder.version,
     });
+    expect(expired.error.details).toEqual({
+      quote_id: quote.quote_id,
+      reason: "EXPIRED",
+      replacement_quote: null,
+    });
+  });
+  it("接驾与送达分别显示，缺失时间不能误报为零分钟", () => {
+    expect(etaDisplay(sampleOrder.pickup_eta)).toBeNull();
+    expect(etaDisplay(sampleOrder.service_eta)).toMatchObject({
+      minutes: 5,
+      source: "按历史均速估算",
+    });
+    expect(
+      etaDisplay({
+        ...sampleOrder.service_eta,
+        method: "UNAVAILABLE",
+        duration_s: null,
+        estimated_arrival_at: null,
+      }),
+    ).toBeNull();
+    expect(
+      etaDisplay({
+        ...sampleOrder.service_eta,
+        segment_type: "PICKUP",
+        method: "RF",
+        model_version: "rf-demo-v1",
+        duration_s: 0,
+        estimated_arrival_at: sampleOrder.service_eta.updated_at,
+      }),
+    ).toMatchObject({ minutes: 0, source: "随机森林预测" });
   });
 });

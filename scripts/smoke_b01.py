@@ -107,6 +107,10 @@ def run(page):
     check_layout(page)
     link("查看订单详情示例").click()
     expect(page.get_by_text("待结算")).to_be_visible()
+    expect(page.get_by_text("津A·***01", exact=False)).to_be_visible()
+    expect(page.get_by_text("已上车，接驾结束")).to_be_visible()
+    expect(page.get_by_text("08:09:00", exact=False)).to_be_visible()
+    expect(page.get_by_text("按历史均速估算 · 5 分钟", exact=False)).to_be_visible()
     check_layout(page)
     order = {
         "id": "9007199254740993",

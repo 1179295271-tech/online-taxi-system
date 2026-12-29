@@ -1,4 +1,5 @@
 import type { Types } from "../../api/http";
+import type { EtaDTO } from "../../types/passenger";
 
 export const orderLabels: Record<Types["OrderStatus"], string> = {
   SCHEDULED: "预约待触发",
@@ -21,6 +22,23 @@ export const businessTime = new Intl.DateTimeFormat("zh-CN", {
   second: "2-digit",
   hourCycle: "h23",
 });
+
+// D01 在无可用估计时仍返回 ETA 对象，空时间和时长不能转换成 1970 年或 0 分钟。
+export function etaDisplay(eta: EtaDTO | null) {
+  if (
+    !eta ||
+    eta.method === "UNAVAILABLE" ||
+    eta.estimated_arrival_at === null ||
+    eta.duration_s === null
+  )
+    return null;
+  return {
+    arrival: businessTime.format(new Date(eta.estimated_arrival_at)),
+    minutes: Math.ceil(eta.duration_s / 60),
+    source: eta.method === "HISTORICAL" ? "按历史均速估算" : "随机森林预测",
+    updated: businessTime.format(new Date(eta.updated_at)),
+  };
+}
 
 // datetime-local 没有时区。按项目业务时区解析，不使用浏览器所在时区。
 export function reservationMessage(input: string, now = Date.now()) {

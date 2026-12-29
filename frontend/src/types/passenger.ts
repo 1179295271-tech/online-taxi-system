@@ -1,16 +1,20 @@
-import type { Types } from "../api/http";
+import type { components } from "./d01";
 
-// B01 消费端字段清单。C/D 发布 schema 后改用 api.d.ts，不能用这些类型发起正式请求。
-export interface Point {
-  longitude: number;
-  latitude: number;
-  coord_system: "GCJ02" | "WGS84";
-}
+// D01 发布的契约独立于已上线的 api.d.ts，不代表对应 HTTP 接口已开放。
+type D01 = components["schemas"];
+export type Point = D01["PointDTO"];
+export type PlaceDTO = D01["PlaceDTO"];
+export type QuoteRequest = D01["QuoteRequest"];
+export type QuoteDTO = D01["QuoteDTO"];
+export type OrderDTO = D01["OrderDTO"];
+export type EtaDTO = D01["EtaDTO"];
 
-export interface PlaceDTO extends Point {
-  name: string;
-  node_id: string | null;
-}
+// 保留后端跨字段校验的约束，防止即时单带预约时间或预约单漏填时间。
+export type CreateOrderRequest = D01["CreateOrderRequest"] &
+  (
+    | { type: "IMMEDIATE"; appointment_at: null }
+    | { type: "RESERVATION"; appointment_at: string }
+  );
 
 export interface MapPort {
   locate(): Promise<Point & { accuracy_m: number; collected_at: string }>;
@@ -31,6 +35,7 @@ export interface MapPort {
   to_display_coordinates(points: Point[]): Point[];
 }
 
+// API-065/066 暂按目录准备消费端样例，待 C 发布正式类型。
 export interface VehicleType {
   id: string;
   code: string;
@@ -41,69 +46,3 @@ export interface Promotion {
   name: string;
   condition: string;
 }
-
-export interface QuoteRequest {
-  origin: PlaceDTO;
-  destination: PlaceDTO;
-  vehicle_type_id: string;
-  departure_at: string;
-  promotion_version_id: string | null;
-}
-
-interface RouteDTO {
-  network_version: string;
-  edge_ids: string[];
-  polyline: Point[];
-  distance_m: number;
-  source: "SELF_DIJKSTRA";
-}
-
-interface EtaDTO {
-  duration_s: number;
-  estimated_arrival_at: string;
-  method: string;
-  model_version: string | null;
-  updated_at: string;
-}
-
-export interface QuoteDTO {
-  quote_id: string;
-  expires_at: string;
-  pricing_rule_id: string;
-  promotion_version_id: string | null;
-  route: RouteDTO;
-  service_eta: EtaDTO;
-  fare: {
-    base: string;
-    distance: string;
-    duration: string;
-    discount: string;
-    rounding_adjustment: string;
-    total: string;
-  };
-}
-
-export type CreateOrderRequest = { quote_id: string } & (
-  | { type: "IMMEDIATE"; appointment_at: null }
-  | { type: "RESERVATION"; appointment_at: string }
-);
-
-// 沿用已经生成的 id、order_no、status、version、actual_fare。
-export type OrderDTO = Types["OrderSummary"] & {
-  order_type: CreateOrderRequest["type"];
-  display_status: string;
-  appointment_at: string | null;
-  dispatch_at: string;
-  accept_deadline: string;
-  driver: { display_name: string } | null;
-  vehicle: { masked_plate: string } | null;
-  pickup_route: RouteDTO | null;
-  service_route: RouteDTO | null;
-  eta: { pickup: EtaDTO | null; service: EtaDTO | null };
-  estimated_fare: string | null;
-  fare_difference: string | null;
-  payment_status: string | null;
-  review_status: string | null;
-  position_source: "REAL" | "SIMULATED" | null;
-  position_updated_at: string | null;
-};
