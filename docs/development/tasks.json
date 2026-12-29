@@ -208,7 +208,7 @@
         "FR-22"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/12",
       "uses": [
         "POST /files",
         "GET /files/{id}",

@@ -41,3 +41,5 @@
 - D（D03/D04/D09）确认 `EligibilityReason` 原因码与 `validate_locked` 的锁前提；C04 出车接口调用 `driver_eligibility.inspect` 保证未审核司机不能出车。
 - 幂等键：`POST /admin/qualifications`、`PATCH /admin/accounts/{id}` 的 Idempotency-Key 尚未接入（D01 的 replay 策略已就绪，留待统一接入）；当前靠状态前置条件（version_no / status）防重。
 - 司机/后台的前端页面仍按原计划在后续任务中推进。
+
+评审见 [PR #12](https://github.com/1179295271-tech/online-taxi-system/pull/12)，D/A 确认后把 C03 状态更新为 done。
