@@ -7,6 +7,7 @@ from typing import Annotated
 from pydantic import AwareDatetime, Field, model_validator
 
 from app.common.contracts import ContractModel, Identifier, Money
+from app.modules.auth.schemas import Role
 from app.modules.driver.schemas import (
     MaterialType,
     QualificationSubmissionDTO,
@@ -39,7 +40,8 @@ class QualificationReviewDTO(ContractModel):
     """Review result: the decided submission plus the refreshed aggregate statuses."""
 
     submission: QualificationSubmissionDTO
-    driver_qualification_status: ReviewStatus
+    identity_status: ReviewStatus | None = None
+    driver_qualification_status: ReviewStatus | None
     vehicle_approval_status: ReviewStatus | None
 
     @model_validator(mode="after")
@@ -179,3 +181,35 @@ class PromotionSnapshot(ContractModel):
         if Decimal(self.discount_amount) <= 0:
             raise ValueError("discount_amount must be positive")
         return self
+
+
+class AccountStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    DISABLED = "DISABLED"
+
+
+class AccountDTO(ContractModel):
+    id: Identifier
+    role: Role
+    display_name: str
+    phone_masked: str
+    status: AccountStatus
+    identity_status: str
+    created_at: AwareDatetime
+
+
+class AccountDetailDTO(AccountDTO):
+    driver_id: Identifier | None
+    qualification_status: ReviewStatus | None
+    online: bool | None
+
+
+class AccountStatusChangeRequest(ContractModel):
+    status: AccountStatus
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class AccountStatusChangeResult(ContractModel):
+    account_id: Identifier
+    status: AccountStatus
+    audit_id: Identifier

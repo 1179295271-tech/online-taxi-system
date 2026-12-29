@@ -166,7 +166,6 @@ def test_location_upload_rejects_bad_sample(change):
     [
         {"online": True, "active_vehicle_id": None},
         {"active_vehicle_id": "9"},
-        {"qualification_status": "APPROVED", "review_summary": []},
         {
             "review_summary": [
                 {

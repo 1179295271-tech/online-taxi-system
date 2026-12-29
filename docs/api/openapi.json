@@ -1,6 +1,183 @@
 {
   "components": {
     "schemas": {
+      "AccountDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "identity_status": {
+            "title": "Identity Status",
+            "type": "string"
+          },
+          "phone_masked": {
+            "title": "Phone Masked",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "display_name",
+          "phone_masked",
+          "status",
+          "identity_status",
+          "created_at"
+        ],
+        "title": "AccountDTO",
+        "type": "object"
+      },
+      "AccountDetailDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "driver_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Id"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "identity_status": {
+            "title": "Identity Status",
+            "type": "string"
+          },
+          "online": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Online"
+          },
+          "phone_masked": {
+            "title": "Phone Masked",
+            "type": "string"
+          },
+          "qualification_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "display_name",
+          "phone_masked",
+          "status",
+          "identity_status",
+          "created_at",
+          "driver_id",
+          "qualification_status",
+          "online"
+        ],
+        "title": "AccountDetailDTO",
+        "type": "object"
+      },
+      "AccountStatus": {
+        "enum": [
+          "ACTIVE",
+          "DISABLED"
+        ],
+        "title": "AccountStatus",
+        "type": "string"
+      },
+      "AccountStatusChangeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ],
+        "title": "AccountStatusChangeRequest",
+        "type": "object"
+      },
+      "AccountStatusChangeResult": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "audit_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Audit Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          }
+        },
+        "required": [
+          "account_id",
+          "status",
+          "audit_id"
+        ],
+        "title": "AccountStatusChangeResult",
+        "type": "object"
+      },
       "Body_upload_file_api_v1_files_post": {
         "properties": {
           "file": {
@@ -97,30 +274,57 @@
         "title": "Credentials",
         "type": "object"
       },
-      "DriverInfo": {
+      "DriverProfileDTO": {
+        "additionalProperties": false,
         "properties": {
+          "active_vehicle_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Vehicle Id"
+          },
+          "driver_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Driver Id",
+            "type": "string"
+          },
           "online": {
             "title": "Online",
             "type": "boolean"
           },
           "qualification_status": {
-            "title": "Qualification Status",
-            "type": "string"
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "review_summary": {
+            "items": {
+              "$ref": "#/components/schemas/MaterialReviewSummary"
+            },
+            "title": "Review Summary",
+            "type": "array"
           },
           "vehicles": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/VehicleSummaryDTO"
             },
             "title": "Vehicles",
             "type": "array"
           }
         },
         "required": [
+          "driver_id",
           "qualification_status",
           "online",
-          "vehicles"
+          "active_vehicle_id",
+          "vehicles",
+          "review_summary"
         ],
-        "title": "DriverInfo",
+        "title": "DriverProfileDTO",
         "type": "object"
       },
       "ErrorDetail": {
@@ -299,6 +503,63 @@
         "type": "object"
       },
       "JsonValue": {},
+      "MaterialReviewSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "material_type": {
+            "$ref": "#/components/schemas/MaterialType"
+          },
+          "opinion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opinion"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "version_no": {
+            "minimum": 1.0,
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "material_type",
+          "version_no",
+          "status",
+          "opinion",
+          "reviewed_at"
+        ],
+        "title": "MaterialReviewSummary",
+        "type": "object"
+      },
+      "MaterialType": {
+        "enum": [
+          "IDENTITY",
+          "DRIVING",
+          "VEHICLE"
+        ],
+        "title": "MaterialType",
+        "type": "string"
+      },
       "OrderStatus": {
         "enum": [
           "SCHEDULED",
@@ -381,6 +642,37 @@
         "title": "Overview",
         "type": "object"
       },
+      "Page_AccountDTO_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AccountDTO"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "title": "Page[AccountDTO]",
+        "type": "object"
+      },
       "Page_OrderSummary_": {
         "properties": {
           "items": {
@@ -410,6 +702,37 @@
           "total"
         ],
         "title": "Page[OrderSummary]",
+        "type": "object"
+      },
+      "Page_QualificationSubmissionDTO_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QualificationSubmissionDTO"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "title": "Page[QualificationSubmissionDTO]",
         "type": "object"
       },
       "PhoneChange": {
@@ -657,6 +980,188 @@
         "title": "ProfileUpdate",
         "type": "object"
       },
+      "QualificationReviewCommand": {
+        "additionalProperties": false,
+        "description": "POST /admin/qualifications: review one submitted material version.",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/ReviewDecision"
+          },
+          "opinion": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opinion"
+          },
+          "submission_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Submission Id",
+            "type": "string"
+          },
+          "version_no": {
+            "minimum": 1.0,
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "submission_id",
+          "version_no",
+          "decision"
+        ],
+        "title": "QualificationReviewCommand",
+        "type": "object"
+      },
+      "QualificationReviewDTO": {
+        "additionalProperties": false,
+        "description": "Review result: the decided submission plus the refreshed aggregate statuses.",
+        "properties": {
+          "driver_qualification_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "identity_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submission": {
+            "$ref": "#/components/schemas/QualificationSubmissionDTO"
+          },
+          "vehicle_approval_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "submission",
+          "driver_qualification_status",
+          "vehicle_approval_status"
+        ],
+        "title": "QualificationReviewDTO",
+        "type": "object"
+      },
+      "QualificationSubmissionDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "File Id",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "material_type": {
+            "$ref": "#/components/schemas/MaterialType"
+          },
+          "opinion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opinion"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewer_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          },
+          "version_no": {
+            "minimum": 1.0,
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "material_type",
+          "file_id",
+          "vehicle_id",
+          "version_no",
+          "status",
+          "reviewer_id",
+          "reviewed_at",
+          "opinion",
+          "created_at"
+        ],
+        "title": "QualificationSubmissionDTO",
+        "type": "object"
+      },
       "RegisteredAccount": {
         "properties": {
           "account_id": {
@@ -718,6 +1223,40 @@
         "title": "Registration",
         "type": "object"
       },
+      "Result_AccountDetailDTO_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AccountDetailDTO"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[AccountDetailDTO]",
+        "type": "object"
+      },
+      "Result_AccountStatusChangeResult_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AccountStatusChangeResult"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[AccountStatusChangeResult]",
+        "type": "object"
+      },
       "Result_Contact_": {
         "properties": {
           "data": {
@@ -735,10 +1274,10 @@
         "title": "Result[Contact]",
         "type": "object"
       },
-      "Result_DriverInfo_": {
+      "Result_DriverProfileDTO_": {
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/DriverInfo"
+            "$ref": "#/components/schemas/DriverProfileDTO"
           },
           "trace_id": {
             "title": "Trace Id",
@@ -749,7 +1288,7 @@
           "data",
           "trace_id"
         ],
-        "title": "Result[DriverInfo]",
+        "title": "Result[DriverProfileDTO]",
         "type": "object"
       },
       "Result_Health_": {
@@ -803,6 +1342,23 @@
         "title": "Result[Overview]",
         "type": "object"
       },
+      "Result_Page_AccountDTO__": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Page_AccountDTO_"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[Page[AccountDTO]]",
+        "type": "object"
+      },
       "Result_Page_OrderSummary__": {
         "properties": {
           "data": {
@@ -818,6 +1374,23 @@
           "trace_id"
         ],
         "title": "Result[Page[OrderSummary]]",
+        "type": "object"
+      },
+      "Result_Page_QualificationSubmissionDTO__": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Page_QualificationSubmissionDTO_"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[Page[QualificationSubmissionDTO]]",
         "type": "object"
       },
       "Result_Preview_": {
@@ -869,6 +1442,40 @@
           "trace_id"
         ],
         "title": "Result[Profile]",
+        "type": "object"
+      },
+      "Result_QualificationReviewDTO_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/QualificationReviewDTO"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[QualificationReviewDTO]",
+        "type": "object"
+      },
+      "Result_QualificationSubmissionDTO_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/QualificationSubmissionDTO"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[QualificationSubmissionDTO]",
         "type": "object"
       },
       "Result_RegisteredAccount_": {
@@ -982,6 +1589,23 @@
         "title": "Result[list[VehicleTypeDTO]]",
         "type": "object"
       },
+      "ReviewDecision": {
+        "enum": [
+          "APPROVED",
+          "REJECTED"
+        ],
+        "title": "ReviewDecision",
+        "type": "string"
+      },
+      "ReviewStatus": {
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED"
+        ],
+        "title": "ReviewStatus",
+        "type": "string"
+      },
       "Role": {
         "enum": [
           "PASSENGER",
@@ -1071,6 +1695,94 @@
         "title": "SmsRequest",
         "type": "object"
       },
+      "SubmitMaterialsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "file_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "File Id",
+            "type": "string"
+          },
+          "material_type": {
+            "$ref": "#/components/schemas/MaterialType"
+          },
+          "vehicle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "material_type",
+          "file_id"
+        ],
+        "title": "SubmitMaterialsRequest",
+        "type": "object"
+      },
+      "VehicleInput": {
+        "additionalProperties": false,
+        "properties": {
+          "plate_no": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Plate No",
+            "type": "string"
+          },
+          "vehicle_type_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Vehicle Type Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plate_no",
+          "vehicle_type_id"
+        ],
+        "title": "VehicleInput",
+        "type": "object"
+      },
+      "VehicleSummaryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "plate_no": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Plate No",
+            "type": "string"
+          },
+          "vehicle_type_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Vehicle Type Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "vehicle_type_id",
+          "plate_no",
+          "approval_status",
+          "enabled"
+        ],
+        "title": "VehicleSummaryDTO",
+        "type": "object"
+      },
       "VehicleTypeDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1120,6 +1832,493 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/accounts": {
+      "get": {
+        "operationId": "list_accounts_api_v1_admin_accounts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Keyword"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Role"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AccountStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Page_AccountDTO__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "账户列表",
+        "tags": [
+          "平台管理"
+        ]
+      }
+    },
+    "/api/v1/admin/accounts/{id}": {
+      "get": {
+        "operationId": "get_account_api_v1_admin_accounts__id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_AccountDetailDTO_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "账户详情",
+        "tags": [
+          "平台管理"
+        ]
+      },
+      "patch": {
+        "operationId": "change_account_status_api_v1_admin_accounts__id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountStatusChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_AccountStatusChangeResult_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "账户启停",
+        "tags": [
+          "平台管理"
+        ]
+      }
+    },
     "/api/v1/admin/overview": {
       "get": {
         "operationId": "overview_api_v1_admin_overview_get",
@@ -1213,6 +2412,518 @@
           }
         ],
         "summary": "运营概览",
+        "tags": [
+          "平台管理"
+        ]
+      }
+    },
+    "/api/v1/admin/qualifications": {
+      "get": {
+        "operationId": "list_qualifications_api_v1_admin_qualifications_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "material_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MaterialType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Material Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReviewStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Role"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Page_QualificationSubmissionDTO__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "审核记录列表",
+        "tags": [
+          "平台管理"
+        ]
+      },
+      "post": {
+        "operationId": "review_qualification_api_v1_admin_qualifications_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QualificationReviewCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_QualificationReviewDTO_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "审核材料版本",
+        "tags": [
+          "平台管理"
+        ]
+      }
+    },
+    "/api/v1/admin/qualifications/{submission_id}/claim": {
+      "post": {
+        "operationId": "claim_qualification_api_v1_admin_qualifications__submission_id__claim_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_QualificationSubmissionDTO_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "受理待审材料",
         "tags": [
           "平台管理"
         ]
@@ -1803,7 +3514,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result_DriverInfo_"
+                  "$ref": "#/components/schemas/Result_DriverProfileDTO_"
                 }
               }
             },
@@ -1905,7 +3616,340 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "我的出车信息",
+        "summary": "司机档案与审核摘要",
+        "tags": [
+          "司机业务"
+        ]
+      }
+    },
+    "/api/v1/drivers/me/materials": {
+      "get": {
+        "operationId": "list_materials_api_v1_drivers_me_materials_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "material_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MaterialType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Material Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReviewStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Page_QualificationSubmissionDTO__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "查询本人审核材料",
+        "tags": [
+          "司机业务"
+        ]
+      },
+      "post": {
+        "operationId": "submit_materials_api_v1_drivers_me_materials_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitMaterialsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_QualificationSubmissionDTO_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "提交驾驶证或车辆材料",
         "tags": [
           "司机业务"
         ]

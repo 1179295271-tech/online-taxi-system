@@ -7,6 +7,66 @@ export type paths = Record<string, never>;
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountDTO */
+        AccountDTO: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: string;
+            /** Identity Status */
+            identity_status: string;
+            /** Phone Masked */
+            phone_masked: string;
+            role: components["schemas"]["Role"];
+            status: components["schemas"]["AccountStatus"];
+        };
+        /** AccountDetailDTO */
+        AccountDetailDTO: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Display Name */
+            display_name: string;
+            /** Driver Id */
+            driver_id: string | null;
+            /** Id */
+            id: string;
+            /** Identity Status */
+            identity_status: string;
+            /** Online */
+            online: boolean | null;
+            /** Phone Masked */
+            phone_masked: string;
+            qualification_status: components["schemas"]["ReviewStatus"] | null;
+            role: components["schemas"]["Role"];
+            status: components["schemas"]["AccountStatus"];
+        };
+        /**
+         * AccountStatus
+         * @enum {string}
+         */
+        AccountStatus: "ACTIVE" | "DISABLED";
+        /** AccountStatusChangeRequest */
+        AccountStatusChangeRequest: {
+            /** Reason */
+            reason: string;
+            status: components["schemas"]["AccountStatus"];
+        };
+        /** AccountStatusChangeResult */
+        AccountStatusChangeResult: {
+            /** Account Id */
+            account_id: string;
+            /** Audit Id */
+            audit_id: string;
+            status: components["schemas"]["AccountStatus"];
+        };
         /** AppendTicketEventRequest */
         AppendTicketEventRequest: {
             /** Content */
@@ -170,7 +230,9 @@ export interface components {
          * @description Review result: the decided submission plus the refreshed aggregate statuses.
          */
         QualificationReviewDTO: {
-            driver_qualification_status: components["schemas"]["ReviewStatus"];
+            driver_qualification_status: components["schemas"]["ReviewStatus"] | null;
+            /** @default null */
+            identity_status: components["schemas"]["ReviewStatus"] | null;
             submission: components["schemas"]["QualificationSubmissionDTO"];
             vehicle_approval_status: components["schemas"]["ReviewStatus"] | null;
         };
@@ -221,6 +283,11 @@ export interface components {
          * @enum {string}
          */
         ReviewStatus: "PENDING" | "APPROVED" | "REJECTED";
+        /**
+         * Role
+         * @enum {string}
+         */
+        Role: "PASSENGER" | "DRIVER" | "ADMIN";
         /** SubmitMaterialsRequest */
         SubmitMaterialsRequest: {
             /** File Id */

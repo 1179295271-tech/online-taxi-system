@@ -207,8 +207,8 @@
         "FR-21",
         "FR-22"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/12",
       "uses": [
         "POST /files",
         "GET /files/{id}",
@@ -217,7 +217,9 @@
         "GET /admin/qualifications",
         "POST /admin/qualifications",
         "PATCH /admin/accounts/{id}"
-      ]
+      ],
+      "delivery": "docs/development/c03-qualification-review.md",
+      "review_note": "C03实名与资质审核、账户启停已交付；资格服务供D03/D04/D09，待D确认原因码与锁定复核边界。"
     },
     {
       "id": "D02",
