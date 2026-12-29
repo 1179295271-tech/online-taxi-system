@@ -1,0 +1,1081 @@
+{
+  "schema_version": 1,
+  "basis": "SRS V0.5 / design V0.3 / origin/dev 6475d53",
+  "note": "planned为开发计划，未宣称实现。依赖指可真实联调的提供方契约/服务，消费者可先用fixture开发。",
+  "tasks": [
+    {
+      "id": "A01",
+      "owner": "A",
+      "stage": 0,
+      "title": "统一认证、错误模型与文件契约",
+      "dependencies": [],
+      "work": "确认角色、会话、错误响应模型，补充 OpenAPI 的错误声明；提交私有文件与短信契约 fixture，保持现有登录兼容。",
+      "services": "向 B/C/D 提供 current/require、IdentityService 和文件授权约定。",
+      "acceptance": "三角色与失效会话测试；运行时错误和文档字段一致；三位调用方可根据样例编写测试。",
+      "requirements": [
+        "FR-01",
+        "FR-02",
+        "FR-03"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    },
+    {
+      "id": "B01",
+      "owner": "B",
+      "stage": 0,
+      "title": "乘客页面骨架和地图调用契约",
+      "dependencies": [],
+      "work": "整理乘客首页、预约、详情、历史页路由与 API 边界，定义地图组件和所需 Quote/Order 字段，准备页面 fixture。",
+      "services": "与 D01 对齐报价/订单 DTO，与 C01 对齐车型和优惠目录。",
+      "acceptance": "所有入口可跳转，加载/空数据/失败可展示；地图拒绝定位仍可手工选点的交互已明确。",
+      "requirements": [
+        "FR-04",
+        "FR-05",
+        "FR-06",
+        "FR-07",
+        "FR-12"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    },
+    {
+      "id": "C01",
+      "owner": "C",
+      "stage": 0,
+      "title": "司机与管理端边界和审核契约",
+      "dependencies": [],
+      "work": "确定材料类型、资质状态、出车状态、审核版本与 TicketDTO，整理司机/后台路由清单及数据库迁移协调方式。",
+      "services": "给 D01 提供资格、规则和位置服务契约；与 A01 对齐私有材料授权。",
+      "acceptance": "司机提交、管理员审核、司机查询三方样例一致；接单状态写入明确归 D。",
+      "requirements": [
+        "FR-13",
+        "FR-14",
+        "FR-20",
+        "FR-21",
+        "FR-22",
+        "FR-24"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    },
+    {
+      "id": "D01",
+      "owner": "D",
+      "stage": 0,
+      "title": "报价订单契约、状态机与幂等设计",
+      "dependencies": [],
+      "work": "提交 Quote/Order/Command/Payment/Route/Eta/Fare schemas 和 fixture，细化状态表、锁顺序、幂等记录与内部服务协议。",
+      "services": "消费 A01/C01 契约，交给 B01/C01 评审。数据 schema 先交 C10。",
+      "acceptance": "成功/冲突/报价过期样例均可校验；消费者认可单位、null、版本和来源；确认单体服务调用和事务入口。",
+      "requirements": [
+        "FR-05",
+        "FR-06",
+        "FR-08",
+        "FR-09",
+        "FR-15",
+        "FR-17",
+        "FR-28",
+        "FR-29",
+        "FR-30",
+        "FR-32",
+        "FR-33"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    },
+    {
+      "id": "A02",
+      "owner": "A",
+      "stage": 1,
+      "title": "测试短信与注册",
+      "dependencies": [
+        "A01"
+      ],
+      "work": "完成 /auth/sms 和 /auth/register，乘客/司机注册页面，短信测试适配器及真实服务接口预留；公开入口禁止创建 ADMIN。",
+      "services": "SmsPort、VerificationService；与账户唯一手机号事务协调。",
+      "acceptance": "5分钟过期、60秒间隔、用途绑定、一次消费、重复手机号、错误验证码覆盖；测试码仅开发配置展示。",
+      "requirements": [
+        "FR-01",
+        "FR-02"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /auth/sms",
+        "POST /auth/register"
+      ]
+    },
+    {
+      "id": "A03",
+      "owner": "A",
+      "stage": 1,
+      "title": "私有文件、资料与乘客实名",
+      "dependencies": [
+        "A02",
+        "C01"
+      ],
+      "work": "实现文件上传/受控读取、PATCH /me、POST /me/identity，实名和资料页面；提交审核记录，不直接通过实名。",
+      "services": "向 C03 提供 get_owned/open_authorized，复用 C01 审核契约。",
+      "acceptance": "只允许可解码 JPG/PNG≤5MB；他人文件不可读；提交后 PENDING；C03 审核能更新本人状态。",
+      "requirements": [
+        "FR-03"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /files",
+        "GET /files/{id}",
+        "GET /me",
+        "PATCH /me",
+        "POST /me/identity"
+      ]
+    },
+    {
+      "id": "B02",
+      "owner": "B",
+      "stage": 1,
+      "title": "联系人维护和乘客资料入口",
+      "dependencies": [
+        "A01",
+        "B01"
+      ],
+      "work": "补齐联系人新增/删除与表单；个人资料、实名页通过 A 的入口使用公共能力。",
+      "services": "消费 A 的会话与个人资料接口，不重复实现认证。",
+      "acceptance": "只能维护本人联系人；非法手机号、空数据、重复点击有处理；已有 GET 保持兼容。",
+      "requirements": [
+        "FR-03"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "GET /me/contacts",
+        "POST /me/contacts",
+        "DELETE /me/contacts/{id}",
+        "GET /me"
+      ]
+    },
+    {
+      "id": "C02",
+      "owner": "C",
+      "stage": 1,
+      "title": "车型、计价与小型联调种子",
+      "dependencies": [
+        "C01"
+      ],
+      "work": "先提供可用车型和一套不可变计价版本、开发种子及读取服务；后台完整配置在 C08 继续。",
+      "services": "RuleCatalogService 供 D02、B03；同步公开目录契约。",
+      "acceptance": "重复初始化不改已有订单；下拉可读；规则版本可追溯；干净数据库迁移可运行。",
+      "requirements": [
+        "FR-22",
+        "FR-25"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "GET /vehicle-types"
+      ]
+    },
+    {
+      "id": "C03",
+      "owner": "C",
+      "stage": 1,
+      "title": "司机资质、车辆提交与后台审核",
+      "dependencies": [
+        "A03",
+        "C01",
+        "C02"
+      ],
+      "work": "实现司机 materials 提交/列表、管理审核列表与版本化处理、账户详情与启停；同时支持乘客实名材料审核。",
+      "services": "消费 A 的文件授权，发布资格服务给 D；启停调用 A 的会话版本失效机制。",
+      "acceptance": "未审核司机不能出车；通过/驳回有理由与审计；旧版本审核冲突；司乘只能查询自己的材料。",
+      "requirements": [
+        "FR-13",
+        "FR-20",
+        "FR-21",
+        "FR-22"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /files",
+        "GET /files/{id}",
+        "POST /drivers/me/materials",
+        "GET /drivers/me/materials",
+        "GET /admin/qualifications",
+        "POST /admin/qualifications",
+        "PATCH /admin/accounts/{id}"
+      ]
+    },
+    {
+      "id": "D02",
+      "owner": "D",
+      "stage": 1,
+      "title": "自主路径、历史均速、计价与报价",
+      "dependencies": [
+        "D01",
+        "C02"
+      ],
+      "work": "建立有许可来源的小型路网与导入脚本，实现节点匹配、Dijkstra、历史均速 ETA、Decimal 计价、POST /quotes。",
+      "services": "消费 C RuleCatalogService；Route/Eta/Fare 内部服务供 B03/C06/D09。",
+      "acceptance": "同点/不可达/单行路正确；预估24.60算例；保存报价、规则与来源；无模型显示 HISTORICAL。",
+      "requirements": [
+        "FR-04",
+        "FR-25",
+        "FR-32",
+        "FR-33"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "GET /vehicle-types",
+        "POST /quotes"
+      ]
+    },
+    {
+      "id": "B03",
+      "owner": "B",
+      "stage": 2,
+      "title": "高德地图、选点与正式报价页",
+      "dependencies": [
+        "B01",
+        "D02",
+        "C02"
+      ],
+      "work": "封装 MapPort，接入高德定位/搜索/参考导航、本地预设回退；显示车型、送达路线、时长和费用，报价变化要求确认。",
+      "services": "调用 D POST /quotes 与 C 公开车型，Web服务密钥后端保存；C06复用地图。",
+      "acceptance": "拒绝定位可选点；超区/无路提示；同一坐标系；来源明确；不把 /demo/route 当可建单报价。",
+      "requirements": [
+        "FR-04",
+        "FR-32",
+        "FR-33"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "GET /map/search",
+        "GET /map/reverse-geocode",
+        "GET /map/reference-driving",
+        "GET /vehicle-types",
+        "POST /quotes"
+      ]
+    },
+    {
+      "id": "C04",
+      "owner": "C",
+      "stage": 2,
+      "title": "出收车、接单大厅与接单页面",
+      "dependencies": [
+        "C03",
+        "D03"
+      ],
+      "work": "实现出收车和合格订单大厅，前端调用 accept/reject；提供当前司机资格、位置和负载快照。",
+      "services": "资格服务由 C，订单占用和接拒单由 D03/D06；大厅资格过滤与提交复核同规则。",
+      "acceptance": "未审核/停用/不合车型不可出车或接单；司机只看到可接范围；抢单失败展示最新状态。",
+      "requirements": [
+        "FR-14",
+        "FR-15",
+        "FR-16"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /drivers/me/online",
+        "GET /drivers/me/hall",
+        "POST /orders/{id}/accept",
+        "POST /offers/{id}/reject"
+      ]
+    },
+    {
+      "id": "D03",
+      "owner": "D",
+      "stage": 2,
+      "title": "即时建单、查询、取消与唯一接单",
+      "dependencies": [
+        "D02",
+        "A01",
+        "C03",
+        "A03"
+      ],
+      "work": "实现建单、详情、现有列表扩展、取消和 accept；引入幂等、expected_version、订单/司机唯一占用、状态日志与 Outbox 持久化。",
+      "services": "调用 A 实名、C 资格与规则，向 B04/C04 提供订单服务。",
+      "acceptance": "MySQL50并发接单最多1人成功；取消/接单竞态只产生合法结果；相同键重放、异内容409；越权拒绝。",
+      "requirements": [
+        "FR-05",
+        "FR-08",
+        "FR-15",
+        "FR-23",
+        "FR-28"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /orders",
+        "GET /orders",
+        "GET /orders/{id}",
+        "POST /orders/{id}/cancel",
+        "POST /orders/{id}/accept"
+      ]
+    },
+    {
+      "id": "B04",
+      "owner": "B",
+      "stage": 2,
+      "title": "即时下单、订单详情与取消",
+      "dependencies": [
+        "B03",
+        "D03"
+      ],
+      "work": "把报价确认、创建订单、详情、取消接通；历史列表补日期状态筛选，复用 D 统一订单 API。",
+      "services": "调用 D03，消费 A 身份状态；等待状态先用3秒授权查询轮询。",
+      "acceptance": "双击不重复建单；报价变更重新确认；只能查本人；接单竞争和取消结果能刷新。",
+      "requirements": [
+        "FR-05",
+        "FR-07",
+        "FR-08",
+        "FR-12"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /quotes",
+        "POST /orders",
+        "GET /orders",
+        "GET /orders/{id}",
+        "POST /orders/{id}/cancel"
+      ]
+    },
+    {
+      "id": "C05",
+      "owner": "C",
+      "stage": 2,
+      "title": "位置接收与可信模拟观测",
+      "dependencies": [
+        "C03",
+        "D01"
+      ],
+      "work": "实现 locations 接口和位置模拟器基础；校验出车/履约关系、时间、坐标与来源，接 D 的观测入口，载客累加与接驾分开。先按D01协议使用观测测试替身验证接收，D04实现真实观测后共同完成入库联调。",
+      "services": "给 D04 提供可信观测；消费 D TripObservationService，地图复用 B。",
+      "acceptance": "每5秒采样可去重；异常跳点标记；IN_TRIP外不累加载客里程；禁止客户端任意总里程入账。",
+      "requirements": [
+        "FR-07",
+        "FR-17",
+        "FR-33"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /drivers/me/locations"
+      ]
+    },
+    {
+      "id": "D04",
+      "owner": "D",
+      "stage": 3,
+      "title": "到达、开始、结束和冻结账单",
+      "dependencies": [
+        "D03",
+        "C05"
+      ],
+      "work": "实现 arrive/start/end 与 TripObservationService；记录业务开始结束、冻结实际费用、释放司机执行占用。",
+      "services": "消费 C 观测与资格服务、锁定规则，交 C06/B05。",
+      "acceptance": "非法状态拒绝；结束重复返回原账单；载客13km32min=27.60；接驾/等候不计；异常观测转核查。",
+      "requirements": [
+        "FR-09",
+        "FR-17",
+        "FR-18",
+        "FR-28",
+        "FR-33"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /orders/{id}/arrive",
+        "POST /orders/{id}/start",
+        "POST /orders/{id}/end"
+      ]
+    },
+    {
+      "id": "C06",
+      "owner": "C",
+      "stage": 3,
+      "title": "履约导航、司机评价与收入页",
+      "dependencies": [
+        "C04",
+        "D04"
+      ],
+      "work": "接通接驾/送达地图、到达开始结束按钮；收入读取和评价查询接口随提供方任务合入后完成，不阻塞履约页面。",
+      "services": "消费 D04 状态命令、D05 流水事实、B07 ReviewService；B03 地图。",
+      "acceptance": "只能操作本人订单；版本冲突刷新；实际观测与预测分开；完成B07/D05后补评价收入联调。",
+      "requirements": [
+        "FR-07",
+        "FR-17",
+        "FR-18",
+        "FR-19"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "GET /orders/{id}",
+        "POST /orders/{id}/arrive",
+        "POST /orders/{id}/start",
+        "POST /orders/{id}/end",
+        "GET /drivers/me/income",
+        "GET /drivers/me/reviews"
+      ]
+    },
+    {
+      "id": "A04",
+      "owner": "A",
+      "stage": 2,
+      "title": "认证加固与真实短信适配器",
+      "dependencies": [
+        "A03",
+        "C03"
+      ],
+      "work": "完善登录频率控制、撤销、禁用及时失效、文件读取授权；按 SmsPort 实现真实渠道配置及可验证测试。",
+      "services": "给 C03 账户启停服务，给全部模块统一权限与错误模型。",
+      "acceptance": "失效/停用会话不可继续操作；日志不包含凭据材料；无账号时保留测试模式并记录验收待教师确认。",
+      "requirements": [
+        "FR-01",
+        "FR-02",
+        "FR-03",
+        "FR-20"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /auth/login",
+        "PATCH /admin/accounts/{id}"
+      ]
+    },
+    {
+      "id": "A05",
+      "owner": "A",
+      "stage": 2,
+      "title": "支付测试适配器与渠道协议",
+      "dependencies": [
+        "A01",
+        "D01"
+      ],
+      "work": "实现 PaymentPort 的发起、查询、通知核验和退款查询，测试适配器可模拟成功、失败、超时与未知。",
+      "services": "交给 D05/D08，适配器只返回标准可信结果，不写订单。",
+      "acceptance": "重复渠道键同一交易；伪造来源/错误金额测试；测试与真实接口同契约，生产禁用测试通知入口。",
+      "requirements": [
+        "FR-09",
+        "FR-18"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    },
+    {
+      "id": "D05",
+      "owner": "D",
+      "stage": 3,
+      "title": "支付核实与唯一结算",
+      "dependencies": [
+        "D04",
+        "A05"
+      ],
+      "work": "实现 payments、结果查询与 provider 通知；支付确认、优惠核销、收入、状态日志、Outbox同事务，UNKNOWN查询恢复。",
+      "services": "消费 A PaymentPort；为 C06 收入页提供结算事实，B05完成支付页。",
+      "acceptance": "重复回调只一次成功收款与收入；金额不符不确认；未知不发起第二扣款；零元账单可追踪。",
+      "requirements": [
+        "FR-09",
+        "FR-18",
+        "FR-28"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /orders/{id}/payments",
+        "GET /payments/{id}",
+        "POST /payment-notifications/{provider}"
+      ]
+    },
+    {
+      "id": "B05",
+      "owner": "B",
+      "stage": 3,
+      "title": "账单、支付与完成状态",
+      "dependencies": [
+        "B04",
+        "D05"
+      ],
+      "work": "展示预估/实际费用与差额、发起支付、处理失败/未知、查询结果，完成后显示评价入口。",
+      "services": "调用 D05，不由浏览器直接把订单改为已完成。",
+      "acceptance": "预估24.60/实际27.60差额3.00可解释；支付重试复用业务键；未知有查询提示。",
+      "requirements": [
+        "FR-09",
+        "FR-18"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "GET /orders/{id}",
+        "POST /orders/{id}/payments",
+        "GET /payments/{id}"
+      ]
+    },
+    {
+      "id": "D06",
+      "owner": "D",
+      "stage": 4,
+      "title": "预约、拒单与超时任务",
+      "dependencies": [
+        "D03",
+        "D04"
+      ],
+      "work": "实现预约建单区间校验、15分钟前触发、30秒指派应答、拒单改派和最终取消；基础可用确定性策略，D09替换匹配算法。",
+      "services": "消费 C 资格，向 B06/C04 提供预约与指派；业务时钟可注入测试。",
+      "acceptance": "预约30分钟后至7天内；区间+前后10分钟冲突；每2秒扫描可重跑；即时5分钟/预约出发后10分钟未接取消。",
+      "requirements": [
+        "FR-06",
+        "FR-16",
+        "FR-28",
+        "FR-29"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /orders",
+        "POST /offers/{id}/reject"
+      ]
+    },
+    {
+      "id": "B06",
+      "owner": "B",
+      "stage": 4,
+      "title": "预约用车、订单跟踪与恢复",
+      "dependencies": [
+        "B04",
+        "D06"
+      ],
+      "work": "实现预约表单、触发时刻、取消和预约历史；当前轮询恢复，A06/D10后接推送。",
+      "services": "调用 D06，按订单version更新，地图 ETA 按段显示。",
+      "acceptance": "取消预约不再触发；时区和截止时间可读；断线重查不重复下单；预约与即时页均可演示。",
+      "requirements": [
+        "FR-06",
+        "FR-07",
+        "FR-08",
+        "FR-12"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /quotes",
+        "POST /orders",
+        "GET /orders",
+        "GET /orders/{id}",
+        "POST /orders/{id}/cancel"
+      ]
+    },
+    {
+      "id": "B07",
+      "owner": "B",
+      "stage": 4,
+      "title": "完成订单评价与司机评价服务",
+      "dependencies": [
+        "B05"
+      ],
+      "work": "实现一次评价、评分文本与司机本人评价查询共用服务；与 C06 接通司机查看，平均评分刷新口径版本化说明。",
+      "services": "消费 D 完成订单与归属检查，给 C 提供 ReviewService。",
+      "acceptance": "未完成不可评价；同单最多一次，重复请求可恢复；不能读取其他司机评价私有字段。",
+      "requirements": [
+        "FR-11",
+        "FR-19"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "GET /orders/{id}",
+        "POST /orders/{id}/reviews",
+        "GET /drivers/me/reviews"
+      ]
+    },
+    {
+      "id": "C07",
+      "owner": "C",
+      "stage": 4,
+      "title": "投诉申诉、爽约与异常处置",
+      "dependencies": [
+        "C03",
+        "D04"
+      ],
+      "work": "实现司乘 tickets 创建/查询/证据追加，后台受理与处理，乘客实名审核复用已有审核功能。先交提交/受理/证据和处置协议；异常终止与退款执行在D08完成后共同验收，之前保留待处理状态。",
+      "services": "文件消费 A03，异常终止/改派/退款调用 D08；给 B08 提供工单页接口。",
+      "acceptance": "保留原始内容/证据；角色和归属正确；敏感决定留审计；行程开始后通过工单处理。",
+      "requirements": [
+        "FR-19",
+        "FR-21",
+        "FR-24"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "GET /files/{id}",
+        "POST /tickets",
+        "GET /tickets",
+        "POST /admin/tickets/{id}/resolve",
+        "GET /admin/tickets",
+        "GET /tickets/{id}",
+        "POST /tickets/{id}/events"
+      ]
+    },
+    {
+      "id": "C08",
+      "owner": "C",
+      "stage": 4,
+      "title": "计价、优惠与车辆完整后台",
+      "dependencies": [
+        "C02",
+        "C03"
+      ],
+      "work": "补齐版本发布、有效期/额度、车辆车型维护与启停；提供公开可用优惠目录和条件。",
+      "services": "版本供 D07，配置试算调用 FareService，避免C重复计价。",
+      "acceptance": "调价不改历史；重叠版本提示；总额度/用户限次并发条件明确；司机车辆不可绕过审核。",
+      "requirements": [
+        "FR-22",
+        "FR-25",
+        "FR-26"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "GET /admin/vehicles",
+        "POST /admin/vehicles",
+        "PATCH /admin/vehicles/{id}",
+        "GET /admin/vehicle-types",
+        "POST /admin/vehicle-types",
+        "PATCH /admin/vehicle-types/{id}",
+        "POST /admin/pricing-versions",
+        "GET /admin/pricing-versions",
+        "POST /admin/promotions",
+        "GET /admin/promotions",
+        "GET /promotions"
+      ]
+    },
+    {
+      "id": "D07",
+      "owner": "D",
+      "stage": 4,
+      "title": "优惠预留、释放和核销",
+      "dependencies": [
+        "D05",
+        "C08"
+      ],
+      "work": "在报价/建单/取消/结束/支付事务中接入优惠版本、名额预留和最终门槛复核。",
+      "services": "调用 C 的只读版本，D 锁活动/用户额度并记录 promotion_hold。",
+      "acceptance": "每单最多一项；取消/不达门槛释放；失败支付保留，成功核销一次；并发名额不超卖。",
+      "requirements": [
+        "FR-09",
+        "FR-25",
+        "FR-26"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /quotes",
+        "POST /orders",
+        "POST /orders/{id}/cancel",
+        "POST /orders/{id}/end",
+        "POST /orders/{id}/payments"
+      ]
+    },
+    {
+      "id": "D08",
+      "owner": "D",
+      "stage": 5,
+      "title": "异常终止、退款与恢复",
+      "dependencies": [
+        "D05",
+        "C07",
+        "A05"
+      ],
+      "work": "实现受控异常终止、退款服务和 admin/refunds；保留实际观测、冻结账单、独立退款/收入冲正，渠道未知继续核实。",
+      "services": "消费 C 工单决定、A退款适配器；C09承接后台交互。",
+      "acceptance": "原流水保留，重复退款不重复冲正；失败/未知不假定成功；退款后优惠是否恢复按评审结论处理。",
+      "requirements": [
+        "FR-09",
+        "FR-18",
+        "FR-24"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /admin/refunds"
+      ]
+    },
+    {
+      "id": "B08",
+      "owner": "B",
+      "stage": 5,
+      "title": "分享、导出与乘客工单",
+      "dependencies": [
+        "B07",
+        "C07"
+      ],
+      "work": "实现24小时受限分享、撤销、CSV/PDF导出和乘客投诉页；静态 export 路径优先于动态订单ID。",
+      "services": "消费 D 授权订单查询与 C TicketService，文件脱敏。",
+      "acceptance": "他人不可导出；每次≤1000，目标≤10秒；撤销/过期不可访问；CSV防公式注入；公开页不泄露材料。",
+      "requirements": [
+        "FR-10",
+        "FR-12",
+        "FR-24"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /orders/{id}/shares",
+        "DELETE /orders/{id}/shares/{share_id}",
+        "GET /shares/{token}",
+        "GET /orders/export",
+        "POST /tickets",
+        "GET /tickets"
+      ]
+    },
+    {
+      "id": "C09",
+      "owner": "C",
+      "stage": 5,
+      "title": "订单监控、报表与退款页面",
+      "dependencies": [
+        "C07",
+        "D05",
+        "D08"
+      ],
+      "work": "实现后台订单筛选与状态轨迹、报表图表、退款处理页面；收入查询口径与支付结算一致。",
+      "services": "只读订单/结算事实，取消/退款调用 D，启停调用 A/C已实现服务。",
+      "acceptance": "样本订单、成功收款、收入、退款冲正可逐项核对；时间区间和统计分母明确；敏感动作审计。",
+      "requirements": [
+        "FR-18",
+        "FR-20",
+        "FR-23",
+        "FR-24",
+        "FR-27"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "GET /admin/overview",
+        "GET /admin/accounts",
+        "GET /admin/orders",
+        "GET /admin/reports",
+        "POST /admin/refunds",
+        "GET /drivers/me/income"
+      ]
+    },
+    {
+      "id": "C10",
+      "owner": "C",
+      "stage": 2,
+      "title": "路网及仿真数据生成",
+      "dependencies": [
+        "C01",
+        "D01",
+        "D02"
+      ],
+      "work": "与D对齐数据schema后生成独立日期/批次轨迹、实际时长、载客里程和元数据；先交小样例再扩充数据。",
+      "services": "D提供路网导入与路线快照，C提供独立扰动标签；B提供显示验证。",
+      "acceptance": "种子可复现；同轨迹不跨集合；无预测标签回流；首批5000目标/需求最低量明确；脚本可从空目录复现。",
+      "requirements": [
+        "FR-17",
+        "FR-31",
+        "FR-32",
+        "FR-34"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    },
+    {
+      "id": "D09",
+      "owner": "D",
+      "stage": 5,
+      "title": "加权匈牙利智能派单",
+      "dependencies": [
+        "D02",
+        "D03",
+        "D06",
+        "C10"
+      ],
+      "work": "实现资格过滤、单源接驾路线/ETA、固定归一化权重、虚拟等待/禁配、匈牙利与提交复核。",
+      "services": "消费 C资格/位置、D Route/Eta；返回建议给OrderService提交。",
+      "acceptance": "小矩阵穷举最优；空集合/全禁配可解释；不覆盖并发接单；200×200测全轮耗时，版本可追溯。",
+      "requirements": [
+        "FR-15",
+        "FR-16",
+        "FR-30",
+        "FR-31"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    },
+    {
+      "id": "A06",
+      "owner": "A",
+      "stage": 5,
+      "title": "连接鉴权与推送传输基础",
+      "dependencies": [
+        "A04",
+        "D01",
+        "D03"
+      ],
+      "work": "实现WebSocket连接/订阅鉴权与受控internal/events入口基础，和D共定Outbox通知分发及重连协议。",
+      "services": "消费 D 订单授权查询，只通知不修改订单；B09/C06消费协议。",
+      "acceptance": "5秒内连接鉴权；按订单归属订阅；凭据不进URL；跨进程连接分发方案可用。",
+      "requirements": [
+        "FR-07",
+        "FR-28"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "WS /ws",
+        "POST /internal/events"
+      ]
+    },
+    {
+      "id": "D10",
+      "owner": "D",
+      "stage": 5,
+      "title": "Outbox业务事件与实时恢复",
+      "dependencies": [
+        "A06",
+        "D05",
+        "D06"
+      ],
+      "work": "实现提交后Outbox扫描、至少一次发布、失败重试及业务事件载荷，保留快照查询作为权威。",
+      "services": "调用 A06 传输，B09/C06使用version/event_key去重。",
+      "acceptance": "回滚事务不推送；重复投递不倒退；断线3秒轮询恢复；95%状态可见≤5秒为待验证目标。",
+      "requirements": [
+        "FR-07",
+        "FR-28",
+        "FR-29"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /internal/events"
+      ]
+    },
+    {
+      "id": "B09",
+      "owner": "B",
+      "stage": 5,
+      "title": "司乘共享跟踪组件与推送接入",
+      "dependencies": [
+        "B06",
+        "A06",
+        "D10"
+      ],
+      "work": "实现可复用订单订阅/重连组件，乘客详情接推送，和C联调司机位置显示与分段ETA。",
+      "services": "消费 A传输/D事件，交C复用，不把每个页面各写一套订阅逻辑。",
+      "acceptance": "低版本事件丢弃；位置15秒过期标旧；断线查询恢复；隐私和授权生效。",
+      "requirements": [
+        "FR-07",
+        "FR-17"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "WS /ws",
+        "GET /orders/{id}"
+      ]
+    },
+    {
+      "id": "D11",
+      "owner": "D",
+      "stage": 5,
+      "title": "随机森林训练与版本化加载",
+      "dependencies": [
+        "D02",
+        "C10"
+      ],
+      "work": "按独立批次划分数据、训练集拟合特征、验证调参、锁定测试；保存可信模型manifest并接入分段预测和回退。",
+      "services": "消费 C10 数据，给 D02报价/D09派单统一EtaService。",
+      "acceptance": "无同轨迹泄漏；特征仅预测时可得；按接驾/载客分别评估；模型缺失/非法值回退；可复现训练。",
+      "requirements": [
+        "FR-33",
+        "FR-34"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    },
+    {
+      "id": "D12",
+      "owner": "D",
+      "stage": 6,
+      "title": "算法对比与实验接口",
+      "dependencies": [
+        "D09",
+        "D11"
+      ],
+      "work": "实现 algorithm-runs 创建与查询，离线/后台运行三类场景与RF对基准评估，产出逐行预测、配置、版本和指标。",
+      "services": "给 C11提供run_id/metrics，指标定义见algorithms。",
+      "acceptance": "同数据种子策略对照；报告等待/成功/空驶，MAE/MAPE零标签失败回退；不达目标如实记录。",
+      "requirements": [
+        "FR-30",
+        "FR-31",
+        "FR-32",
+        "FR-33",
+        "FR-34"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /admin/algorithm-runs",
+        "GET /admin/algorithm-runs",
+        "GET /admin/algorithm-runs/{id}"
+      ]
+    },
+    {
+      "id": "C11",
+      "owner": "C",
+      "stage": 6,
+      "title": "实验结果页面与报表核验",
+      "dependencies": [
+        "C09",
+        "D12"
+      ],
+      "work": "完成算法实验查看/启动页面，展现配置、样本数、版本和图表，和D核对统计与性能结果。",
+      "services": "调用 D12，启动长任务只返回run_id和状态。",
+      "acceptance": "角色限制、失败状态和产物版本可见；指标能追溯原始结果，实验与运营报表口径分开。",
+      "requirements": [
+        "FR-27",
+        "FR-31",
+        "FR-34"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": [
+        "POST /admin/algorithm-runs",
+        "GET /admin/algorithm-runs",
+        "GET /admin/algorithm-runs/{id}"
+      ]
+    },
+    {
+      "id": "A90",
+      "owner": "A",
+      "stage": 7,
+      "title": "权限与环境验收",
+      "dependencies": [
+        "A04",
+        "A05",
+        "A06"
+      ],
+      "work": "认证、文件、启停回归；干净安装、发布环境配置与操作说明。",
+      "services": "四人相互复核，问题回到对应任务修复。",
+      "acceptance": "需求AC-01至AC-16逐项记录证据，关键失败项修复后重跑；完成发布PR。",
+      "requirements": [
+        "FR-01",
+        "FR-02",
+        "FR-03",
+        "FR-20"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    },
+    {
+      "id": "B90",
+      "owner": "B",
+      "stage": 7,
+      "title": "乘客全流程与浏览器验收",
+      "dependencies": [
+        "B08",
+        "B09",
+        "D07"
+      ],
+      "work": "即时、预约、取消、付款、评价、导出、分享及断线全流程。",
+      "services": "四人相互复核，问题回到对应任务修复。",
+      "acceptance": "需求AC-01至AC-16逐项记录证据，关键失败项修复后重跑；完成发布PR。",
+      "requirements": [
+        "FR-03",
+        "FR-04",
+        "FR-05",
+        "FR-06",
+        "FR-07",
+        "FR-08",
+        "FR-09",
+        "FR-10",
+        "FR-11",
+        "FR-12"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    },
+    {
+      "id": "C90",
+      "owner": "C",
+      "stage": 7,
+      "title": "司机后台和数据验收",
+      "dependencies": [
+        "C10",
+        "C11",
+        "B07"
+      ],
+      "work": "审核、出收车、履约、收入、申诉、后台监控报表及仿真数据复现。",
+      "services": "四人相互复核，问题回到对应任务修复。",
+      "acceptance": "需求AC-01至AC-16逐项记录证据，关键失败项修复后重跑；完成发布PR。",
+      "requirements": [
+        "FR-13",
+        "FR-14",
+        "FR-15",
+        "FR-16",
+        "FR-17",
+        "FR-18",
+        "FR-19",
+        "FR-20",
+        "FR-21",
+        "FR-22",
+        "FR-23",
+        "FR-24",
+        "FR-25",
+        "FR-26",
+        "FR-27"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    },
+    {
+      "id": "D90",
+      "owner": "D",
+      "stage": 7,
+      "title": "核心并发与算法验收",
+      "dependencies": [
+        "D07",
+        "D08",
+        "D10",
+        "D12"
+      ],
+      "work": "MySQL接单竞态、预约重入、支付回调、优惠名额、模型回退和性能验证。",
+      "services": "四人相互复核，问题回到对应任务修复。",
+      "acceptance": "需求AC-01至AC-16逐项记录证据，关键失败项修复后重跑；完成发布PR。",
+      "requirements": [
+        "FR-15",
+        "FR-16",
+        "FR-18",
+        "FR-28",
+        "FR-29",
+        "FR-30",
+        "FR-31",
+        "FR-32",
+        "FR-33",
+        "FR-34"
+      ],
+      "status": "planned",
+      "pr": null,
+      "uses": []
+    }
+  ]
+}

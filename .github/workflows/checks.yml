@@ -29,6 +29,10 @@ jobs:
       - run: npm install --global pnpm@11.25.0
       - run: python scripts/dev.py --setup
       - run: python scripts/dev.py --check
+      - name: Verify generated development plan
+        run: |
+          python scripts/render_team_plan.py
+          git diff --exit-code -- docs/api/catalog.md docs/development/roadmap.md
       - name: Verify API types
         run: |
           (cd backend && .venv/bin/python -m app.export_api)

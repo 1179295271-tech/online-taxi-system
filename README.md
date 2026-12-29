@@ -36,11 +36,14 @@ python scripts/dev.py
 
 目前是公共框架，未实现注册实名、正式报价、建单、接单、真实行程、支付、调度、消息推送和模型训练。路线预览只返回固定示例，生产配置不注册该路由。高德、短信和支付目录预留给后续实现。后台任务入口可在 backend 虚拟环境执行 `python -m app.workers` 检查数据库版本，尚无调度任务。
 
-- [四人分工、第一轮联调与迁移约定](docs/development/team.md)
+- **[四人开发规范与任务入口](docs/development/README.md)**
+- [技术栈与编码规则](docs/development/standards.md)、[完整接口目录](docs/api/catalog.md)
+- [逐步开发分工与验收](docs/development/roadmap.md)、[跨模块服务调用](docs/development/services.md)
+- [Git提交与合并步骤](docs/development/git-workflow.md)、[算法和训练计划](docs/development/algorithms.md)
 - [已实现接口的 OpenAPI](docs/api/openapi.json) 与 [生成的前端类型](frontend/src/types/api.d.ts)
 - 前端页面在 frontend/src/views，接口封装在 frontend/src/api，共用路由、Pinia 和 Element Plus 消息组件。
 - 后端六个模块在 backend/app/modules，共用 core、db 和 integrations。初始迁移含 35 张业务表、311 个字段，另有 Alembic 版本表。视图、存储过程、日志保护触发器留至对应业务开发。
-- 需求 V0.5、设计 V0.3 及图集在原工作区 outputs，未纳入 Git。历史文档生成脚本保留在 _work，运行应用无需这些文件。
+- 需求 V0.5、设计 V0.3 及图集在原工作区 outputs，未纳入 Git。开发必需的[业务规则和AC验收](docs/requirements/business-rules.md)已整理进仓库。历史文档生成脚本保留在 _work，运行应用无需这些文件。
 
 ## 切换到 MySQL 8.4
 
@@ -57,6 +60,6 @@ SQLite 用于快速启动，锁竞争、并发接单和支付幂等须在 MySQL 
 python scripts/dev.py --check
 ```
 
-检查包括 Ruff、pytest、Prettier、Vitest、TypeScript 和生产构建。pytest 在临时 SQLite 数据库升级、测试并回滚。可选浏览器联调使用已安装 Edge 的电脑，在应用运行时另开终端，安装 `python -m pip install playwright` 后运行 `python scripts/smoke.py`。浏览器脚本使用本机空订单演示库。
+检查包括任务依赖/接口登记、Ruff、pytest、Prettier、Vitest、TypeScript 和生产构建。pytest 在临时 SQLite 数据库升级、测试并回滚。可选浏览器联调使用已安装 Edge 的电脑，在应用运行时另开终端，安装 `python -m pip install playwright` 后运行 `python scripts/smoke.py`。浏览器脚本使用本机空订单演示库。
 
 功能分支从 dev 建立，通过 Pull Request 合回 dev。main 保留稳定演示版本。GitHub Actions 在 push 和 PR 时检查构建、类型同步和临时 MySQL 8.4 迁移。

@@ -1,0 +1,1461 @@
+{
+  "schema_version": 1,
+  "prefix": "/api/v1",
+  "source_notes": {
+    "design": "设计书已有明确操作",
+    "existing": "骨架已有扩展入口",
+    "proposed": "设计简表的路径/读取能力补全，需在对应契约任务确认"
+  },
+  "operations": [
+    {
+      "id": "API-001",
+      "method": "GET",
+      "path": "/health",
+      "title": "服务和数据库健康",
+      "backend_owner": "A",
+      "consumers": [
+        "全组"
+      ],
+      "task": "A01",
+      "auth": "公开",
+      "request": "无",
+      "response": "status/demo",
+      "errors": "数据库不可用",
+      "source": "existing",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-002",
+      "method": "POST",
+      "path": "/auth/login",
+      "title": "登录",
+      "backend_owner": "A",
+      "consumers": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "task": "A04",
+      "auth": "公开",
+      "request": "phone/password",
+      "response": "access_token/expires_at/role",
+      "errors": "凭据错误/禁用；登录限流待补",
+      "source": "design",
+      "status": "partial",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-003",
+      "method": "POST",
+      "path": "/auth/logout",
+      "title": "退出",
+      "backend_owner": "A",
+      "consumers": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "task": "A01",
+      "auth": "已登录",
+      "request": "无",
+      "response": "true",
+      "errors": "会话过期",
+      "source": "design",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-004",
+      "method": "GET",
+      "path": "/me",
+      "title": "个人资料",
+      "backend_owner": "A",
+      "consumers": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "task": "A03",
+      "auth": "已登录",
+      "request": "无",
+      "response": "脱敏Profile，id/role/display_name/phone/identity_status",
+      "errors": "会话失效",
+      "source": "design",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-005",
+      "method": "PATCH",
+      "path": "/me",
+      "title": "修改个人资料",
+      "backend_owner": "A",
+      "consumers": [
+        "A"
+      ],
+      "task": "A03",
+      "auth": "本人",
+      "request": "白名单display_name等，禁止role/status",
+      "response": "Profile",
+      "errors": "非法字段/权限",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-006",
+      "method": "POST",
+      "path": "/auth/sms",
+      "title": "发送验证码",
+      "backend_owner": "A",
+      "consumers": [
+        "A"
+      ],
+      "task": "A02",
+      "auth": "公开",
+      "request": "phone/purpose/request标识",
+      "response": "challenge_id/expires_in，测试配置可有测试提示",
+      "errors": "频率/渠道不可用",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-007",
+      "method": "POST",
+      "path": "/auth/register",
+      "title": "注册",
+      "backend_owner": "A",
+      "consumers": [
+        "A"
+      ],
+      "task": "A02",
+      "auth": "公开",
+      "request": "phone/challenge_id/code/password/role，仅PASSENGER或DRIVER",
+      "response": "account_id",
+      "errors": "挑战过期/已消费/手机号重复",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-008",
+      "method": "POST",
+      "path": "/files",
+      "title": "私有材料上传",
+      "backend_owner": "A",
+      "consumers": [
+        "A",
+        "C"
+      ],
+      "task": "A03",
+      "auth": "已登录按材料用途",
+      "request": "multipart file，JPG/PNG≤5MB",
+      "response": "file_id/mime_type/size_bytes",
+      "errors": "格式/体积/归属",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-009",
+      "method": "GET",
+      "path": "/files/{id}",
+      "title": "受控材料读取",
+      "backend_owner": "A",
+      "consumers": [
+        "A",
+        "C"
+      ],
+      "task": "A03",
+      "auth": "本人或授权审核员",
+      "request": "path id",
+      "response": "图片文件流",
+      "errors": "他人材料/不存在",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-010",
+      "method": "POST",
+      "path": "/me/identity",
+      "title": "提交乘客实名",
+      "backend_owner": "A",
+      "consumers": [
+        "A",
+        "C"
+      ],
+      "task": "A03",
+      "auth": "乘客本人",
+      "request": "file_id、必要姓名字段",
+      "response": "submission_id/status=PENDING",
+      "errors": "材料无权/版本",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-011",
+      "method": "GET",
+      "path": "/me/contacts",
+      "title": "联系人列表",
+      "backend_owner": "B",
+      "consumers": [
+        "B"
+      ],
+      "task": "B02",
+      "auth": "乘客本人",
+      "request": "无",
+      "response": "Contact[]",
+      "errors": "会话/权限",
+      "source": "design",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-012",
+      "method": "POST",
+      "path": "/me/contacts",
+      "title": "新增联系人",
+      "backend_owner": "B",
+      "consumers": [
+        "B"
+      ],
+      "task": "B02",
+      "auth": "乘客本人",
+      "request": "name/phone",
+      "response": "Contact",
+      "errors": "字段无效",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-013",
+      "method": "DELETE",
+      "path": "/me/contacts/{id}",
+      "title": "删除联系人",
+      "backend_owner": "B",
+      "consumers": [
+        "B"
+      ],
+      "task": "B02",
+      "auth": "乘客本人",
+      "request": "path id",
+      "response": "删除结果",
+      "errors": "归属/不存在",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-014",
+      "method": "GET",
+      "path": "/drivers/me",
+      "title": "司机档案",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C03",
+      "auth": "司机本人",
+      "request": "无",
+      "response": "qualification_status/online/vehicles，扩展审核摘要契约",
+      "errors": "档案缺失",
+      "source": "existing",
+      "status": "partial",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-015",
+      "method": "POST",
+      "path": "/drivers/me/materials",
+      "title": "司机提交资质车辆",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C03",
+      "auth": "司机本人",
+      "request": "file_id/type/vehicle、材料版本",
+      "response": "提交版本与状态",
+      "errors": "文件无权/车牌/材料",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-016",
+      "method": "GET",
+      "path": "/drivers/me/materials",
+      "title": "查询本人审核材料",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C03",
+      "auth": "司机本人",
+      "request": "版本/类型筛选",
+      "response": "本人提交与审核结果",
+      "errors": "归属",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-017",
+      "method": "POST",
+      "path": "/drivers/me/online",
+      "title": "出收车",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C04",
+      "auth": "司机本人",
+      "request": "online/vehicle_id",
+      "response": "出车状态",
+      "errors": "未审核/车辆停用/占用",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-018",
+      "method": "GET",
+      "path": "/drivers/me/hall",
+      "title": "接单大厅",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C04",
+      "auth": "合格出车司机",
+      "request": "服务端读取位置及车型；分页契约C01确认",
+      "response": "可接Order摘要分页",
+      "errors": "资格/位置过期",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-019",
+      "method": "POST",
+      "path": "/drivers/me/locations",
+      "title": "上传位置",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C05",
+      "auth": "司机本人且有效出车/履约",
+      "request": "longitude/latitude/coord_system/collected_at/source",
+      "response": "received_at/接收状态",
+      "errors": "旧时间/无权/坐标系/异常观测",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-020",
+      "method": "GET",
+      "path": "/drivers/me/income",
+      "title": "司机收入",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C06",
+      "auth": "司机本人",
+      "request": "from/to、分页",
+      "response": "汇总/流水/冲正",
+      "errors": "区间/权限",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-021",
+      "method": "GET",
+      "path": "/drivers/me/reviews",
+      "title": "司机本人评价",
+      "backend_owner": "B",
+      "consumers": [
+        "C"
+      ],
+      "task": "B07",
+      "auth": "司机本人",
+      "request": "分页",
+      "response": "评价分页",
+      "errors": "权限",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-022",
+      "method": "POST",
+      "path": "/quotes",
+      "title": "正式路线费用报价",
+      "backend_owner": "D",
+      "consumers": [
+        "B"
+      ],
+      "task": "D02",
+      "auth": "已登录乘客",
+      "request": "QuoteRequest",
+      "response": "QuoteDTO",
+      "errors": "无路/无法预测/优惠/车型",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-023",
+      "method": "POST",
+      "path": "/orders",
+      "title": "创建即时或预约订单",
+      "backend_owner": "D",
+      "consumers": [
+        "B"
+      ],
+      "task": "D03",
+      "auth": "实名乘客",
+      "request": "quote_id/type/appointment_at",
+      "response": "OrderDTO",
+      "errors": "报价过期变化/冲突/预约时间",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-024",
+      "method": "GET",
+      "path": "/orders",
+      "title": "本人订单列表",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D03",
+      "auth": "乘客/司机本人",
+      "request": "page/page_size/status，from/to待补",
+      "response": "分页OrderSummary；完整过滤待补",
+      "errors": "非法分页/权限",
+      "source": "design",
+      "status": "partial",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-025",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "title": "授权订单详情",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D03",
+      "auth": "本人司乘或管理员",
+      "request": "path id",
+      "response": "OrderDTO含账单/日志摘要",
+      "errors": "归属/不存在",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-026",
+      "method": "POST",
+      "path": "/orders/{id}/cancel",
+      "title": "取消",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D03",
+      "auth": "本人乘客/授权管理员",
+      "request": "reason/expected_version",
+      "response": "OrderDTO",
+      "errors": "状态冲突/归属",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": true
+    },
+    {
+      "id": "API-027",
+      "method": "POST",
+      "path": "/orders/{id}/accept",
+      "title": "抢单或接受指派",
+      "backend_owner": "D",
+      "consumers": [
+        "C"
+      ],
+      "task": "D03",
+      "auth": "合格司机",
+      "request": "offer_id可空/expected_version",
+      "response": "OrderDTO",
+      "errors": "占用/资格/版本/指派无权",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": true
+    },
+    {
+      "id": "API-028",
+      "method": "POST",
+      "path": "/offers/{id}/reject",
+      "title": "拒绝指派",
+      "backend_owner": "D",
+      "consumers": [
+        "C"
+      ],
+      "task": "D06",
+      "auth": "被指派司机",
+      "request": "reason",
+      "response": "改派状态",
+      "errors": "已过期/归属",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-029",
+      "method": "POST",
+      "path": "/orders/{id}/arrive",
+      "title": "到达上车点",
+      "backend_owner": "D",
+      "consumers": [
+        "C"
+      ],
+      "task": "D04",
+      "auth": "本人履约司机",
+      "request": "expected_version",
+      "response": "OrderDTO/冻结账单",
+      "errors": "状态/版本/观测异常",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": true
+    },
+    {
+      "id": "API-030",
+      "method": "POST",
+      "path": "/orders/{id}/start",
+      "title": "开始载客",
+      "backend_owner": "D",
+      "consumers": [
+        "C"
+      ],
+      "task": "D04",
+      "auth": "本人履约司机",
+      "request": "expected_version",
+      "response": "OrderDTO/冻结账单",
+      "errors": "状态/版本/观测异常",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": true
+    },
+    {
+      "id": "API-031",
+      "method": "POST",
+      "path": "/orders/{id}/end",
+      "title": "结束载客",
+      "backend_owner": "D",
+      "consumers": [
+        "C"
+      ],
+      "task": "D04",
+      "auth": "本人履约司机",
+      "request": "expected_version，实测观测服务端获取",
+      "response": "OrderDTO/冻结账单",
+      "errors": "状态/版本/观测异常",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": true
+    },
+    {
+      "id": "API-032",
+      "method": "POST",
+      "path": "/orders/{id}/payments",
+      "title": "发起支付",
+      "backend_owner": "D",
+      "consumers": [
+        "B"
+      ],
+      "task": "D05",
+      "auth": "本人乘客",
+      "request": "channel，金额来自服务端账单",
+      "response": "PaymentDTO/渠道参数",
+      "errors": "已有在途/金额/状态",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-033",
+      "method": "GET",
+      "path": "/payments/{id}",
+      "title": "支付查询",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D05",
+      "auth": "本人或管理员",
+      "request": "path id",
+      "response": "核实后的PaymentDTO",
+      "errors": "归属/渠道未知",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-034",
+      "method": "POST",
+      "path": "/payment-notifications/{provider}",
+      "title": "可信支付通知",
+      "backend_owner": "D",
+      "consumers": [
+        "外部服务"
+      ],
+      "task": "D05",
+      "auth": "渠道来源验证，不用乘客Bearer",
+      "request": "渠道原始通知和来源信息",
+      "response": "渠道确认回执",
+      "errors": "来源/金额/订单/交易号",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-035",
+      "method": "POST",
+      "path": "/orders/{id}/reviews",
+      "title": "提交评价",
+      "backend_owner": "B",
+      "consumers": [
+        "B"
+      ],
+      "task": "B07",
+      "auth": "本人已完成订单乘客",
+      "request": "score/content",
+      "response": "review_id",
+      "errors": "未完成/已评价/归属",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-036",
+      "method": "GET",
+      "path": "/orders/export",
+      "title": "历史导出",
+      "backend_owner": "B",
+      "consumers": [
+        "B"
+      ],
+      "task": "B08",
+      "auth": "乘客本人",
+      "request": "时间/状态/CSV或PDF，最多1000",
+      "response": "文件流/生成信息",
+      "errors": "超限/权限/区间",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-037",
+      "method": "POST",
+      "path": "/orders/{id}/shares",
+      "title": "创建受限分享",
+      "backend_owner": "B",
+      "consumers": [
+        "B"
+      ],
+      "task": "B08",
+      "auth": "本人乘客",
+      "request": "订单id",
+      "response": "链接/到期时刻",
+      "errors": "归属/状态",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-038",
+      "method": "DELETE",
+      "path": "/orders/{id}/shares/{share_id}",
+      "title": "撤销分享",
+      "backend_owner": "B",
+      "consumers": [
+        "B"
+      ],
+      "task": "B08",
+      "auth": "本人乘客",
+      "request": "订单id/share_id",
+      "response": "撤销结果",
+      "errors": "归属",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-039",
+      "method": "GET",
+      "path": "/shares/{token}",
+      "title": "访问脱敏分享",
+      "backend_owner": "B",
+      "consumers": [
+        "分享访问者"
+      ],
+      "task": "B08",
+      "auth": "有效分享令牌",
+      "request": "path token",
+      "response": "有限脱敏行程视图",
+      "errors": "撤销/过期/不存在",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-040",
+      "method": "POST",
+      "path": "/tickets",
+      "title": "提交投诉申诉",
+      "backend_owner": "C",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "C07",
+      "auth": "相关司乘",
+      "request": "order_id/type/content/受控证据file_id",
+      "response": "TicketDTO",
+      "errors": "归属/证据/类型",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-041",
+      "method": "GET",
+      "path": "/tickets",
+      "title": "查看本人工单",
+      "backend_owner": "C",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "C07",
+      "auth": "相关司乘",
+      "request": "order_id/type/分页",
+      "response": "工单分页",
+      "errors": "归属/查询范围",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-042",
+      "method": "GET",
+      "path": "/admin/overview",
+      "title": "基础运营概览",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C09",
+      "auth": "ADMIN",
+      "request": "无",
+      "response": "passengers/drivers/online/orders",
+      "errors": "权限",
+      "source": "existing",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-043",
+      "method": "GET",
+      "path": "/admin/accounts",
+      "title": "账户列表",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C03",
+      "auth": "ADMIN",
+      "request": "关键字/角色/状态/分页",
+      "response": "账户分页",
+      "errors": "非法筛选",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-044",
+      "method": "GET",
+      "path": "/admin/accounts/{id}",
+      "title": "账户详情",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C03",
+      "auth": "ADMIN",
+      "request": "id",
+      "response": "脱敏账户及审核状态",
+      "errors": "权限/不存在",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-045",
+      "method": "PATCH",
+      "path": "/admin/accounts/{id}",
+      "title": "账户启停",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C03",
+      "auth": "ADMIN",
+      "request": "status/reason",
+      "response": "账户状态/审计号",
+      "errors": "权限/并发",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-046",
+      "method": "GET",
+      "path": "/admin/qualifications",
+      "title": "待审核列表",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C03",
+      "auth": "ADMIN",
+      "request": "材料类型/状态/分页，乘客实名与司机资质区分",
+      "response": "审核记录分页",
+      "errors": "筛选/权限",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-047",
+      "method": "POST",
+      "path": "/admin/qualifications",
+      "title": "审核材料版本",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C03",
+      "auth": "ADMIN",
+      "request": "submission_id/version_no/decision/opinion",
+      "response": "审核版本与状态",
+      "errors": "旧版本/证据缺失",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-048",
+      "method": "GET",
+      "path": "/admin/vehicles",
+      "title": "车辆列表",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "ADMIN",
+      "request": "查询/分页",
+      "response": "车辆分页",
+      "errors": "筛选",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-049",
+      "method": "POST",
+      "path": "/admin/vehicles",
+      "title": "登记车辆",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "ADMIN",
+      "request": "司机/车型/车牌/材料",
+      "response": "车辆",
+      "errors": "车牌重复/无效材料",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-050",
+      "method": "PATCH",
+      "path": "/admin/vehicles/{id}",
+      "title": "更新启停车辆",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "ADMIN",
+      "request": "允许字段/状态/reason",
+      "response": "车辆/审计",
+      "errors": "占用/资格/重复车牌",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-051",
+      "method": "GET",
+      "path": "/admin/vehicle-types",
+      "title": "管理车型列表",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "ADMIN",
+      "request": "分页/状态",
+      "response": "车型列表",
+      "errors": "权限/重复/关联",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-052",
+      "method": "POST",
+      "path": "/admin/vehicle-types",
+      "title": "新增车型",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "ADMIN",
+      "request": "code/name",
+      "response": "车型",
+      "errors": "权限/重复/关联",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-053",
+      "method": "PATCH",
+      "path": "/admin/vehicle-types/{id}",
+      "title": "修改启停车型",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "ADMIN",
+      "request": "name/enabled/reason",
+      "response": "车型/审计",
+      "errors": "权限/重复/关联",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-054",
+      "method": "GET",
+      "path": "/admin/orders",
+      "title": "后台订单监控",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C09",
+      "auth": "ADMIN",
+      "request": "from/to/status/异常/分页",
+      "response": "订单和日志摘要分页",
+      "errors": "筛选/权限",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-055",
+      "method": "POST",
+      "path": "/admin/tickets/{id}/resolve",
+      "title": "工单处理",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C07",
+      "auth": "ADMIN",
+      "request": "decision/reason/expected工单版本由C01确认",
+      "response": "工单结果/审计",
+      "errors": "非法处置/并发",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-056",
+      "method": "POST",
+      "path": "/admin/pricing-versions",
+      "title": "发布计价版本",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "ADMIN",
+      "request": "车型/起步/里程/时长费/有效区间",
+      "response": "不可变规则版本",
+      "errors": "重叠/无效金额",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-057",
+      "method": "GET",
+      "path": "/admin/pricing-versions",
+      "title": "查询计价版本",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "ADMIN",
+      "request": "车型/有效期/分页",
+      "response": "版本列表",
+      "errors": "筛选",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-058",
+      "method": "POST",
+      "path": "/admin/promotions",
+      "title": "发布优惠活动与版本",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "ADMIN",
+      "request": "条件/额度/限次/有效期",
+      "response": "活动及版本",
+      "errors": "额度/区间",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-059",
+      "method": "GET",
+      "path": "/admin/promotions",
+      "title": "查询活动核销",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "ADMIN",
+      "request": "状态/分页",
+      "response": "活动/版本/额度",
+      "errors": "权限",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-060",
+      "method": "GET",
+      "path": "/admin/reports",
+      "title": "运营报表",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C09",
+      "auth": "ADMIN",
+      "request": "range/type/车型",
+      "response": "统计图表与口径",
+      "errors": "区间/口径",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-061",
+      "method": "POST",
+      "path": "/admin/refunds",
+      "title": "执行批准退款",
+      "backend_owner": "D",
+      "consumers": [
+        "C"
+      ],
+      "task": "D08",
+      "auth": "ADMIN且有效工单",
+      "request": "工单/支付/金额/原因",
+      "response": "退款记录/状态",
+      "errors": "超额/未知/未批准",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-062",
+      "method": "POST",
+      "path": "/admin/algorithm-runs",
+      "title": "创建实验",
+      "backend_owner": "D",
+      "consumers": [
+        "C"
+      ],
+      "task": "D12",
+      "auth": "ADMIN",
+      "request": "type/dataset/config",
+      "response": "run_id/status",
+      "errors": "数据模型无效",
+      "source": "design",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-063",
+      "method": "GET",
+      "path": "/admin/algorithm-runs",
+      "title": "实验列表",
+      "backend_owner": "D",
+      "consumers": [
+        "C"
+      ],
+      "task": "D12",
+      "auth": "ADMIN",
+      "request": "type/status/分页",
+      "response": "实验分页",
+      "errors": "筛选",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-064",
+      "method": "GET",
+      "path": "/admin/algorithm-runs/{id}",
+      "title": "实验详情",
+      "backend_owner": "D",
+      "consumers": [
+        "C"
+      ],
+      "task": "D12",
+      "auth": "ADMIN",
+      "request": "run_id",
+      "response": "参数/指标/版本/产物",
+      "errors": "不存在/权限",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-065",
+      "method": "GET",
+      "path": "/vehicle-types",
+      "title": "可用车型目录",
+      "backend_owner": "C",
+      "consumers": [
+        "B"
+      ],
+      "task": "C02",
+      "auth": "已登录司乘",
+      "request": "有效状态过滤",
+      "response": "车型id/code/name",
+      "errors": "服务不可用",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-066",
+      "method": "GET",
+      "path": "/promotions",
+      "title": "本人可用优惠目录",
+      "backend_owner": "C",
+      "consumers": [
+        "B"
+      ],
+      "task": "C08",
+      "auth": "乘客本人",
+      "request": "车型/预计原价/出发时刻",
+      "response": "可选优惠与条件，建单仍需D复核",
+      "errors": "条件无效",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-067",
+      "method": "GET",
+      "path": "/map/search",
+      "title": "地图地点检索代理",
+      "backend_owner": "B",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "B03",
+      "auth": "司乘",
+      "request": "keyword/region",
+      "response": "地点/坐标系/来源",
+      "errors": "高德中断/范围",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-068",
+      "method": "GET",
+      "path": "/map/reverse-geocode",
+      "title": "逆地址代理",
+      "backend_owner": "B",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "B03",
+      "auth": "司乘",
+      "request": "point/coord_system",
+      "response": "地址或可解释缺失",
+      "errors": "坐标无效/渠道",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-069",
+      "method": "GET",
+      "path": "/map/reference-driving",
+      "title": "参考驾车路线代理",
+      "backend_owner": "B",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "B03",
+      "auth": "司乘",
+      "request": "origin/destination",
+      "response": "参考路线/source=AMAP",
+      "errors": "渠道/坐标",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-070",
+      "method": "GET",
+      "path": "/demo/route",
+      "title": "开发固定路线预览",
+      "backend_owner": "D",
+      "consumers": [
+        "B"
+      ],
+      "task": "D02",
+      "auth": "乘客且非生产",
+      "request": "origin/destination预设点",
+      "response": "固定distance/duration/fare/simulated",
+      "errors": "同点/非法地点",
+      "source": "existing",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-071",
+      "method": "WS",
+      "path": "/ws",
+      "title": "订单授权订阅连接",
+      "backend_owner": "A",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "A06",
+      "auth": "5秒内鉴权+订单归属",
+      "request": "authenticate/subscribe_order",
+      "response": "事件/重同步通知",
+      "errors": "未授权/失效/越权",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-072",
+      "method": "POST",
+      "path": "/internal/events",
+      "title": "服务内部通知",
+      "backend_owner": "A",
+      "consumers": [
+        "D"
+      ],
+      "task": "A06",
+      "auth": "受控本机网络及服务凭据",
+      "request": "event_key/order_id/数据库事件号",
+      "response": "已读取Outbox的通知结果",
+      "errors": "来源无权/事件不存在",
+      "source": "design",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-073",
+      "method": "GET",
+      "path": "/admin/tickets",
+      "title": "管理工单列表",
+      "backend_owner": "C",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "C07",
+      "auth": "ADMIN",
+      "request": "类型/状态/订单/分页",
+      "response": "工单分页",
+      "errors": "归属/证据无权/状态",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-074",
+      "method": "GET",
+      "path": "/tickets/{id}",
+      "title": "工单详情",
+      "backend_owner": "C",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "C07",
+      "auth": "相关司乘或ADMIN",
+      "request": "工单id",
+      "response": "事件、受控证据和处置结果",
+      "errors": "归属/证据无权/状态",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-075",
+      "method": "POST",
+      "path": "/tickets/{id}/events",
+      "title": "补充工单证据",
+      "backend_owner": "C",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "C07",
+      "auth": "相关司乘或ADMIN",
+      "request": "content/file_id/event_type",
+      "response": "追加事件",
+      "errors": "归属/证据无权/状态",
+      "source": "proposed",
+      "status": "planned",
+      "idempotency": true,
+      "expected_version": false
+    }
+  ]
+}
