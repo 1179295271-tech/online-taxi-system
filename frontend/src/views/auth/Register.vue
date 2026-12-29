@@ -3,7 +3,7 @@ import { ref, watch, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import axios from "axios";
-import Brand from "../../components/Brand.vue";
+import PasswordField from "./PasswordField.vue";
 import { requestSms, registerAccount } from "../../api/auth";
 
 const phone = ref("");
@@ -86,84 +86,57 @@ async function submit() {
 }
 </script>
 <template>
-  <main class="entry registration">
-    <form @submit.prevent="submit">
-      <Brand />
-      <h2>注册账户</h2>
-      <label for="role">账户身份</label>
-      <select id="role" v-model="role" class="field">
-        <option value="PASSENGER">乘客</option>
-        <option value="DRIVER">司机</option>
-      </select>
-      <label for="phone">手机号码</label>
-      <div class="field">
-        <input
-          id="phone"
-          type="tel"
-          autocomplete="tel"
-          pattern="1[0-9]{10}"
-          maxlength="11"
-          required
-          v-model.trim="phone"
-        />
-        <button
-          type="button"
-          :disabled="
-            sending || submitting || seconds > 0 || !/^1[0-9]{10}$/.test(phone)
-          "
-          @click="send"
-        >
-          {{
-            seconds ? seconds + " 秒后重发" : sending ? "发送中…" : "获取验证码"
-          }}
-        </button>
-      </div>
-      <small role="status">{{ hint }}</small>
-      <label for="code">短信验证码</label>
-      <div class="field">
-        <input
-          id="code"
-          inputmode="numeric"
-          autocomplete="one-time-code"
-          pattern="[0-9]{6}"
-          maxlength="6"
-          required
-          v-model.trim="code"
-        />
-      </div>
-      <label for="password">密码</label>
-      <div class="field">
-        <input
-          id="password"
-          type="password"
-          autocomplete="new-password"
-          maxlength="128"
-          required
-          v-model="password"
-        />
-      </div>
+  <form @submit.prevent="submit">
+    <label for="role">账户身份</label>
+    <select id="role" v-model="role" class="field">
+      <option value="PASSENGER">乘客</option>
+      <option value="DRIVER">司机</option>
+    </select>
+    <label for="phone">手机号码</label>
+    <div class="field">
+      <input
+        id="phone"
+        type="tel"
+        placeholder="请输入 11 位手机号"
+        autocomplete="tel"
+        pattern="1[0-9]{10}"
+        maxlength="11"
+        required
+        v-model.trim="phone"
+      />
       <button
-        type="submit"
-        class="primary"
-        :disabled="submitting || sending || !challenge"
+        type="button"
+        :disabled="
+          sending || submitting || seconds > 0 || !/^1[0-9]{10}$/.test(phone)
+        "
+        @click="send"
       >
-        {{ submitting ? "正在注册…" : "注册" }}
+        {{
+          seconds ? seconds + " 秒后重发" : sending ? "发送中…" : "获取验证码"
+        }}
       </button>
-      <div class="quick">
-        <RouterLink to="/login">已有账户，去登录</RouterLink>
-      </div>
-    </form>
-  </main>
+    </div>
+    <small role="status">{{ hint }}</small>
+    <label for="code">短信验证码</label>
+    <div class="field">
+      <input
+        id="code"
+        inputmode="numeric"
+        placeholder="请输入 6 位验证码"
+        autocomplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxlength="6"
+        required
+        v-model.trim="code"
+      />
+    </div>
+    <PasswordField v-model="password" autocomplete="new-password" />
+    <button
+      type="submit"
+      class="primary"
+      :disabled="submitting || sending || !challenge"
+    >
+      {{ submitting ? "正在注册…" : "注册" }}
+    </button>
+  </form>
 </template>
-<style scoped>
-.registration {
-  min-height: 100dvh;
-  background: white;
-}
-.registration h2 {
-  margin-top: 1rem;
-}
-.registration select {
-  width: 100%;
-}
-</style>

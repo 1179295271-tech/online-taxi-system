@@ -16,6 +16,20 @@ with sync_playwright() as p:
     button = lambda name: page.get_by_role("button", name=name, exact=True)
     button("乘客").wait_for()
 
+    for route in ("注册", "登录"):
+        page.get_by_role("link", name=route, exact=True).click()
+        page.set_viewport_size({"width": 360, "height": 740})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.set_viewport_size({"width": 1390, "height": 880})
+        password = page.get_by_label("密码", exact=True)
+        assert password.get_attribute("type") == "password"
+        password.fill("VisibilityTest123")
+        button("显示密码").click()
+        assert password.get_attribute("type") == "text"
+        button("隐藏密码").click()
+        assert password.get_attribute("type") == "password"
+        assert password.input_value() == "VisibilityTest123"
+
     for role, title in [
         ("乘客", "路线预览"),
         ("司机", "我的车辆"),
