@@ -1,0 +1,12 @@
+{
+  "error": {
+    "code": "QUOTE_CHANGED",
+    "message": "报价已过期，请重新获取",
+    "details": {
+      "quote_id": "10001",
+      "reason": "EXPIRED",
+      "replacement_quote": null
+    },
+    "trace_id": "d01-quote-expired"
+  }
+}
