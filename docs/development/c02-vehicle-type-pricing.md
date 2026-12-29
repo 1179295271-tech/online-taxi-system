@@ -59,3 +59,5 @@ cd .. && python scripts/dev.py --check
 
 - D02/D11 消费方确认 `pricing_at` 时间段语义（effective_at 含、expires_at 不含）与时间口径。
 - B03 确认 `GET /vehicle-types` 字段（C01 `VehicleTypeDTO`：id/code/name/enabled）。
+
+评审见 [PR #9](https://github.com/1179295271-tech/online-taxi-system/pull/9)，B03/D02 确认后把 C02 状态更新为 done。
