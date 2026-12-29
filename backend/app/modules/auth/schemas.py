@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field, SecretStr
 
@@ -33,3 +34,13 @@ class IdentityInfo(BaseModel):
     account_id: str
     role: Role
     identity_status: str
+
+
+class Registration(Credentials):
+    role: Literal["PASSENGER", "DRIVER"]
+    challenge_id: str = Field(pattern=r"^[1-9][0-9]{0,17}$")
+    code: SecretStr = Field(min_length=6, max_length=6)
+
+
+class RegisteredAccount(BaseModel):
+    account_id: str

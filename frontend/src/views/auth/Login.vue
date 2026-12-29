@@ -78,6 +78,9 @@ async function submit() {
         <button class="primary" type="submit" :disabled="busy">
           {{ busy ? "正在登录…" : "登录" }}<Right />
         </button>
+        <div class="quick">
+          <RouterLink to="/register">注册新账户</RouterLink>
+        </div>
         <div v-if="auth.demo" class="quick">
           <div>填入演示账号</div>
           <div class="choices">

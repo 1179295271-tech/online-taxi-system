@@ -9,3 +9,7 @@ it("keeps role workspaces separate", () => {
   expect(redirect("PASSENGER", "/orders")).toBe(true);
   expect(redirect("PASSENGER", "/login")).toBe("/passenger");
 });
+it("allows guests to register and sends authenticated users home", () => {
+  expect(redirect(undefined, "/register")).toBe(true);
+  expect(redirect("DRIVER", "/register")).toBe("/driver");
+});

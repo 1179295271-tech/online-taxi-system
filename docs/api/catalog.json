@@ -126,7 +126,7 @@
       "response": "challenge_id/expires_in，测试配置可有测试提示",
       "errors": "频率/渠道不可用",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -145,7 +145,7 @@
       "response": "account_id",
       "errors": "挑战过期/已消费/手机号重复",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },

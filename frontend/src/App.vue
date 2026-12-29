@@ -35,5 +35,7 @@ async function exit() {
       <span class="tag" v-if="auth.demo">本地演示</span><RouterView />
     </main>
   </template>
-  <RouterView v-else-if="$route.path === '/login'" />
+  <RouterView
+    v-else-if="$route.path === '/login' || $route.path === '/register'"
+  />
 </template>

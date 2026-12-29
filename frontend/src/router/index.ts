@@ -4,6 +4,10 @@ import { redirect } from "./access";
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
+    {
+      path: "/register",
+      component: () => import("../views/auth/Register.vue"),
+    },
     { path: "/login", component: () => import("../views/auth/Login.vue") },
     {
       path: "/passenger",
