@@ -64,4 +64,4 @@ C01 的 schema 校验不代替服务层：实际业务 API 还要做角色与归
 
 ## 本次验证结果
 
-完整检查通过：后端 pytest 176 项（C01 新增 74 项），前端 prettier 格式、vitest 2 项、vue-tsc 与生产构建通过；`scripts/check_team_plan.py` 与 `scripts/test_team_plan.py` 通过。21 份样例按契约校验，`export_c01` 与 `pnpm run api:c01` 可重复生成。C01 无新增表、迁移或虚假成功路由。评审见 PR（待创建），A/B/D 确认后把 C01 状态更新为 done。
+完整检查通过：后端 pytest 194 项（C01 新增 74 项），前端 prettier 格式、vitest、vue-tsc 与生产构建通过；`scripts/check_team_plan.py` 与 `scripts/test_team_plan.py` 通过。21 份样例按契约校验，`export_c01` 与 `pnpm run api:c01` 可重复生成。C01 无新增表、迁移或虚假成功路由。评审见[PR #8](https://github.com/1179295271-tech/online-taxi-system/pull/8)，A/B/D 确认后把 C01 状态更新为 done。
