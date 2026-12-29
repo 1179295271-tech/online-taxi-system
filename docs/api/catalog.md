@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共75项操作。每项仅一名后端负责人，页面调用方单列。
+共76项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -19,8 +19,8 @@
 | API-009 | `GET /files/{id}` | A | A、C | [A03](../development/roadmap.md#a03) | 待开发 | 建议补全 |
 | API-010 | `POST /me/identity` | A | A、C | [A03](../development/roadmap.md#a03) | 待开发 | 设计已有 |
 | API-011 | `GET /me/contacts` | B | B | [B02](../development/roadmap.md#b02) | 已有能力 | 设计已有 |
-| API-012 | `POST /me/contacts` | B | B | [B02](../development/roadmap.md#b02) | 待开发 | 设计已有 |
-| API-013 | `DELETE /me/contacts/{id}` | B | B | [B02](../development/roadmap.md#b02) | 待开发 | 建议补全 |
+| API-012 | `POST /me/contacts` | B | B | [B02](../development/roadmap.md#b02) | 已有能力 | 设计已有 |
+| API-013 | `DELETE /me/contacts/{id}` | B | B | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
 | API-014 | `GET /drivers/me` | C | C | [C03](../development/roadmap.md#c03) | 部分实现 | 骨架扩展 |
 | API-015 | `POST /drivers/me/materials` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 设计已有 |
 | API-016 | `GET /drivers/me/materials` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 建议补全 |
@@ -83,6 +83,7 @@
 | API-073 | `GET /admin/tickets` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
 | API-074 | `GET /tickets/{id}` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
 | API-075 | `POST /tickets/{id}/events` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
+| API-076 | `PATCH /me/contacts/{id}` | B | B | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -200,21 +201,21 @@
 
 - 操作为`POST /me/contacts`，后端负责人B，调用方B。
 - 权限要求为乘客本人。
-- 请求要点为name/phone。
+- 请求要点为name/phone（去首尾空白；相同姓名与手机号重试返回原记录）。
 - 返回要点为Contact。
-- 主要异常为字段无效。
+- 主要异常为会话/权限/字段无效。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[B02](../development/roadmap.md#b02)，当前待开发，来源为设计已有。
+- 交付任务[B02](../development/roadmap.md#b02)，当前已有能力，来源为设计已有。
 
 ### API-013 · 删除联系人
 
 - 操作为`DELETE /me/contacts/{id}`，后端负责人B，调用方B。
 - 权限要求为乘客本人。
 - 请求要点为path id。
-- 返回要点为删除结果。
-- 主要异常为归属/不存在。
+- 返回要点为boolean。
+- 主要异常为会话/权限/不存在（包括他人资源）。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[B02](../development/roadmap.md#b02)，当前待开发，来源为建议补全。
+- 交付任务[B02](../development/roadmap.md#b02)，当前已有能力，来源为建议补全。
 
 ### API-014 · 司机档案
 
@@ -835,3 +836,13 @@
 - 主要异常为归属/证据无权/状态。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C07](../development/roadmap.md#c07)，当前待开发，来源为建议补全。
+
+### API-076 · 编辑联系人
+
+- 操作为`PATCH /me/contacts/{id}`，后端负责人B，调用方B。
+- 权限要求为乘客本人。
+- 请求要点为path id、name/phone（完整表单）。
+- 返回要点为Contact。
+- 主要异常为会话/权限/字段无效/不存在/重复联系人冲突。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B02](../development/roadmap.md#b02)，当前已有能力，来源为建议补全。

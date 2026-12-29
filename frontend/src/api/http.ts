@@ -48,3 +48,9 @@ export async function post<T>(
     })
   ).data.data;
 }
+export async function patch<T>(path: string, body: object): Promise<T> {
+  return (await http.patch<{ data: T }>(path, body)).data.data;
+}
+export async function remove<T>(path: string): Promise<T> {
+  return (await http.delete<{ data: T }>(path)).data.data;
+}

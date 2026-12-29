@@ -239,11 +239,11 @@
       ],
       "task": "B02",
       "auth": "乘客本人",
-      "request": "name/phone",
+      "request": "name/phone（去首尾空白；相同姓名与手机号重试返回原记录）",
       "response": "Contact",
-      "errors": "字段无效",
+      "errors": "会话/权限/字段无效",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -259,10 +259,10 @@
       "task": "B02",
       "auth": "乘客本人",
       "request": "path id",
-      "response": "删除结果",
-      "errors": "归属/不存在",
+      "response": "boolean",
+      "errors": "会话/权限/不存在（包括他人资源）",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -1455,6 +1455,25 @@
       "source": "proposed",
       "status": "planned",
       "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-076",
+      "method": "PATCH",
+      "path": "/me/contacts/{id}",
+      "title": "编辑联系人",
+      "backend_owner": "B",
+      "consumers": [
+        "B"
+      ],
+      "task": "B02",
+      "auth": "乘客本人",
+      "request": "path id、name/phone（完整表单）",
+      "response": "Contact",
+      "errors": "会话/权限/字段无效/不存在/重复联系人冲突",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
       "expected_version": false
     }
   ]

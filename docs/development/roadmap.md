@@ -120,12 +120,12 @@
 
 - 负责人为B，建议分支为`feature/B02-功能英文名`。
 - 前置任务为A01、B01。
-- 实现内容为补齐联系人新增/删除与表单；个人资料、实名页通过 A 的入口使用公共能力。
-- 提供或消费的接口包括`GET /me/contacts`、`POST /me/contacts`、`DELETE /me/contacts/{id}`、`GET /me`。
+- 实现内容为补齐联系人新增/编辑/删除与表单；个人资料、实名状态通过 A 的入口使用公共能力。
+- 提供或消费的接口包括`GET /me/contacts`、`POST /me/contacts`、`DELETE /me/contacts/{id}`、`PATCH /me/contacts/{id}`、`GET /me`。
 - 服务交接为消费 A 的会话与个人资料接口，不重复实现认证。
 - 验收条件为只能维护本人联系人；非法手机号、空数据、重复点击有处理；已有 GET 保持兼容。
 - 对应需求为FR-03。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为待创建。
 
 <a id="c02"></a>
 
