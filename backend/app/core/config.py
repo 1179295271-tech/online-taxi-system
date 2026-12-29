@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./ride.local.db"
     session_minutes: int = Field(default=30, ge=1, le=1440)
     private_file_root: Path = Path(__file__).resolve().parents[3] / ".private-files"
+    test_payment_db: Path = Path(__file__).resolve().parents[3] / ".private-files" / "test-payment.db"
     identity_document_key: SecretStr | None = None
     web_origin: str = "http://localhost:5173"
 
