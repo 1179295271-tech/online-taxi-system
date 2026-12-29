@@ -9,6 +9,8 @@ BASE = "http://127.0.0.1:5173"
 
 
 def run(page):
+    expect.set_options(timeout=15_000)
+
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
 

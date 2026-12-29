@@ -5,6 +5,10 @@ import { passengerRoutes } from "./passenger";
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
+    {
+      path: "/register",
+      component: () => import("../views/auth/Register.vue"),
+    },
     { path: "/login", component: () => import("../views/auth/Login.vue") },
     ...passengerRoutes,
     { path: "/driver", component: () => import("../views/driver/Home.vue") },

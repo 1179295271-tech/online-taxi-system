@@ -10,7 +10,7 @@ export function redirect(
   path: string,
   passengerOnly = false,
 ) {
-  if (!role) return path === "/login" ? true : "/login";
+  if (!role) return path === "/login" || path === "/register" ? true : "/login";
   if (passengerOnly) return role === "PASSENGER" || homes[role];
   if (
     path === homes[role] ||

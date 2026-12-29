@@ -39,5 +39,18 @@ async function exit() {
       <span class="tag" v-if="auth.demo">本地演示</span><RouterView />
     </main>
   </template>
-  <RouterView v-else-if="$route.path === '/login'" />
+  <main
+    v-else-if="$route.path === '/login' || $route.path === '/register'"
+    class="entry"
+  >
+    <section class="auth-card" aria-label="同途出行账户">
+      <Brand />
+      <h1>网约车预约管理系统</h1>
+      <nav class="auth-nav" aria-label="账户入口">
+        <RouterLink to="/login">登录</RouterLink>
+        <RouterLink to="/register">注册</RouterLink>
+      </nav>
+      <RouterView />
+    </section>
+  </main>
 </template>

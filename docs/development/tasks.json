@@ -105,7 +105,7 @@
         "FR-01",
         "FR-02"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /auth/sms",
