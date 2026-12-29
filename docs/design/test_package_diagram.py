@@ -1,4 +1,4 @@
-"""Validate the six original packages and their directed call relationships."""
+"""Validate the six packages and their directed call relationships."""
 
 import unittest
 from pathlib import Path
@@ -29,10 +29,15 @@ class DiagramTest(unittest.TestCase):
                 ("passenger", "auth"),
                 ("passenger", "order"),
                 ("driver", "order"),
+                ("driver", "auth"),
+                ("driver", "admin"),
+                ("admin", "auth"),
                 ("admin", "order"),
                 ("order", "intelligent"),
             ],
         )
+        self.assertIn("平台审核", by_id["driver-admin-label"].get("value"))
+        self.assertIn("司机登录", by_id["driver-auth-label"].get("value"))
         for edge in edges:
             self.assertIn("endArrow=classic", edge.get("style"))
             self.assertTrue(by_id[edge.get("id") + "-label"].get("value"))
