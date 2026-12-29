@@ -72,7 +72,7 @@
 | API-062 | `POST /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 设计已有 |
 | API-063 | `GET /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 设计已有 |
 | API-064 | `GET /admin/algorithm-runs/{id}` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 建议补全 |
-| API-065 | `GET /vehicle-types` | C | B | [C02](../development/roadmap.md#c02) | 待开发 | 建议补全 |
+| API-065 | `GET /vehicle-types` | C | B | [C02](../development/roadmap.md#c02) | 已有能力 | 建议补全 |
 | API-066 | `GET /promotions` | C | B | [C08](../development/roadmap.md#c08) | 待开发 | 建议补全 |
 | API-067 | `GET /map/search` | B | B、C | [B03](../development/roadmap.md#b03) | 待开发 | 建议补全 |
 | API-068 | `GET /map/reverse-geocode` | B | B、C | [B03](../development/roadmap.md#b03) | 待开发 | 建议补全 |
@@ -732,10 +732,10 @@
 - 操作为`GET /vehicle-types`，后端负责人C，调用方B。
 - 权限要求为已登录司乘。
 - 请求要点为有效状态过滤。
-- 返回要点为车型id/code/name。
+- 返回要点为车型id/code/name/enabled（C01 VehicleTypeDTO）。
 - 主要异常为服务不可用。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C02](../development/roadmap.md#c02)，当前待开发，来源为建议补全。
+- 交付任务[C02](../development/roadmap.md#c02)，当前已有能力，来源为建议补全。
 
 ### API-066 · 本人可用优惠目录
 

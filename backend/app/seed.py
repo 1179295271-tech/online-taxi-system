@@ -1,10 +1,13 @@
 """Idempotent local fixtures. Never reset existing passwords or overwrite user data."""
 
+from datetime import datetime
+from decimal import Decimal
+
 from sqlalchemy import select
 
 from app.core.config import settings
 from app.db.session import SessionLocal
-from app.modules.admin.models import VehicleType
+from app.modules.admin.models import PricingRuleVersion, VehicleType
 from app.modules.auth.models import UserAccount
 from app.modules.auth.service import hasher
 from app.modules.driver.models import DriverProfile, Vehicle
@@ -22,6 +25,20 @@ def seed():
             kind = VehicleType(code="DEMO", name="模拟快车")
             db.add(kind)
             db.flush()
+        if not db.scalar(select(PricingRuleVersion).filter_by(vehicle_type_id=kind.id, version_no=1)):
+            db.add(
+                PricingRuleVersion(
+                    vehicle_type_id=kind.id,
+                    version_no=1,
+                    base_fare=Decimal("8.00"),
+                    base_distance_km=Decimal("3.000"),
+                    base_duration_min=Decimal("10.000"),
+                    price_per_km=Decimal("1.8000"),
+                    price_per_min=Decimal("0.3000"),
+                    effective_at=datetime(2026, 1, 1),
+                    expires_at=None,
+                )
+            )
         for i, (role, name) in enumerate(
             [("PASSENGER", "乘客小林"), ("DRIVER", "司机陈师傅"), ("ADMIN", "运营小周")], 1
         ):
