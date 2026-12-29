@@ -17,7 +17,7 @@ from app.modules.auth.models import AuthSession, IdentityDocument, PrivateFile, 
 from app.modules.auth.service import IdentityService, hasher, resolve, utcnow
 from app.modules.driver.models import DriverProfile, QualificationSubmission
 from app.modules.order.models import RequestDedup
-from app.seed import DEMO_PASSWORD
+from app.seed import DEMO_PASSWORD, seed
 
 client = TestClient(app, base_url="http://testserver/api/v1/")
 
@@ -368,6 +368,44 @@ def test_phone_change_verifies_new_number_and_moves_login(fresh, role):
     finally:
         with SessionLocal.begin() as db:
             db.get(UserAccount, account_id).phone = old
+            db.execute(delete(SmsChallenge).where(SmsChallenge.phone == new))
+            db.execute(delete(RequestDedup).where(RequestDedup.account_scope == new))
+
+
+def test_reseeding_preserves_demo_login_after_phone_change():
+    # conftest creates an isolated SQLite database for this suite.
+    original = "19900000003"
+    new = "183" + str(uuid4().int)[:8]
+    admin = login(original)
+    challenge = client.post(
+        "me/phone/sms", headers=admin, json={"phone": new, "request_id": uuid4().hex}
+    ).json()["data"]
+    response = client.patch(
+        "me",
+        headers=admin,
+        json={
+            "phone_change": {
+                "phone": new,
+                "challenge_id": challenge["challenge_id"],
+                "code": challenge["test_code"],
+            }
+        },
+    )
+    assert response.status_code == 200
+    account_id = int(response.json()["data"]["id"])
+    try:
+        seed()
+        assert (
+            client.post("auth/login", json={"phone": original, "password": DEMO_PASSWORD}).status_code
+            == 401
+        )
+        assert client.get("me", headers=login(new)).json()["data"]["id"] == str(account_id)
+    finally:
+        with SessionLocal.begin() as db:
+            db.execute(
+                delete(UserAccount).where(UserAccount.phone == original, UserAccount.id != account_id)
+            )
+            db.get(UserAccount, account_id).phone = original
             db.execute(delete(SmsChallenge).where(SmsChallenge.phone == new))
             db.execute(delete(RequestDedup).where(RequestDedup.account_scope == new))
 

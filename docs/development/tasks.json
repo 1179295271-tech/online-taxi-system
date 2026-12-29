@@ -125,7 +125,7 @@
       ],
       "work": "实现文件上传/受控读取、PATCH /me、POST /me/identity，乘客自愿实名、司机强制实名和头像昵称管理；提交审核记录，不直接通过实名。",
       "services": "向 C03 提供 get_owned/open_authorized，复用 C01 审核契约。",
-      "acceptance": "只允许可解码 JPG/PNG≤5MB；他人文件不可读；提交后 PENDING；C03 审核能更新本人状态。",
+      "acceptance": "图片须为可解码的 JPG/PNG，证件另支持可读取且未加密的 PDF，每份最多 5 MiB；材料按归属或经办权限读取；提交后 PENDING；C03 审核能更新本人状态。",
       "requirements": [
         "FR-03"
       ],
@@ -136,6 +136,7 @@
         "GET /files/{id}",
         "GET /me",
         "PATCH /me",
+        "POST /me/phone/sms",
         "POST /me/identity"
       ]
     },
