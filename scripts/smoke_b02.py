@@ -85,9 +85,10 @@ def run(page):
     row.get_by_role("button", name="删除").click()
     page.get_by_role("dialog").get_by_role("button", name="删除", exact=True).click()
     expect(row).to_have_count(0)
-    link("个人资料与实名状态").click()
+    link("维护个人资料").click()
     expect(page.get_by_role("heading", name="个人资料")).to_be_visible()
-    expect(page.get_by_text("实名状态", exact=False)).to_be_visible()
+    expect(page.get_by_role("button", name="修改昵称")).to_be_visible()
+    expect(page.get_by_text("自愿认证，不影响叫车")).to_be_visible()
     button("退出登录").click()
     for role, route in [("司机", "/driver"), ("管理员", "/admin")]:
         button(role).click()

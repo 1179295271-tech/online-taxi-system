@@ -65,10 +65,15 @@ def test_identity_snapshot_and_expiry(role):
         assert identity.role == role and identity.account_id == str(account.id)
         principal.account.identity_status = "PENDING"
         db.flush()
-        with pytest.raises(BusinessError) as denied:
-            IdentityService.require_identity(db, principal)
-        assert (denied.value.status, denied.value.code) == (403, "IDENTITY_REQUIRED")
-        assert IdentityService.current_user(db, principal).identity_status == "PENDING"
+        if role == "PASSENGER":
+            assert IdentityService.require_identity(db, principal).role == role
+        else:
+            with pytest.raises(BusinessError) as denied:
+                IdentityService.require_identity(db, principal)
+            assert (denied.value.status, denied.value.code) == (403, "IDENTITY_REQUIRED")
+        assert IdentityService.current_user(db, principal).identity_status == (
+            "NOT_REQUIRED" if role == "PASSENGER" else "PENDING"
+        )
         principal.session.expires_at = utcnow() - timedelta(seconds=1)
         db.flush()
         with pytest.raises(BusinessError) as expired:

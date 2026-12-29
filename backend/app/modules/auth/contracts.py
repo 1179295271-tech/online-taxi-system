@@ -9,10 +9,17 @@ from sqlalchemy.orm import Session
 from .service import Principal
 
 
-class SmsRequest(BaseModel):
+class SmsRecipient(BaseModel):
     phone: str = Field(pattern=r"^1[0-9]{10}$")
-    purpose: Literal["REGISTER"]
     request_id: str = Field(min_length=1)
+
+
+class SmsRequest(SmsRecipient):
+    purpose: Literal["REGISTER"]
+
+
+class PhoneChangeSms(SmsRecipient):
+    purpose: Literal["CHANGE_PHONE"] = "CHANGE_PHONE"
 
 
 class SmsChallengeInfo(BaseModel):
@@ -22,7 +29,7 @@ class SmsChallengeInfo(BaseModel):
 
 
 class SmsPort(Protocol):
-    def send(self, request: SmsRequest, code: SecretStr) -> None:
+    def send(self, request: SmsRequest | PhoneChangeSms, code: SecretStr) -> None:
         """Deliver the generated code or raise PROVIDER_UNAVAILABLE."""
 
 
@@ -33,7 +40,7 @@ class VerificationService(Protocol):
 
 class PrivateFileInfo(BaseModel):
     file_id: str
-    mime_type: Literal["image/jpeg", "image/png"]
+    mime_type: Literal["image/jpeg", "image/png", "application/pdf"]
     size_bytes: int = Field(gt=0, le=5 * 1024 * 1024)
 
 

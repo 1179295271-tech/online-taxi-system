@@ -58,7 +58,11 @@ with sync_playwright() as p:
             page.get_by_text("暂无行程记录").wait_for()
         page.reload()
         page.get_by_text("个人资料", exact=True).click()
-        page.get_by_text("实名状态", exact=False).wait_for()
+        page.get_by_text("昵称", exact=True).wait_for()
+        if role in ("司机","乘客"):
+            page.get_by_text("实名认证", exact=True).wait_for()
+        else:
+            assert page.get_by_text("实名认证", exact=True).count() == 0
         assert page.evaluate(
             "document.documentElement.scrollWidth <= window.innerWidth"
         )

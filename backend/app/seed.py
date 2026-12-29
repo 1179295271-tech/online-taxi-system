@@ -21,6 +21,8 @@ def seed():
         raise RuntimeError("仅允许在开发和测试环境写入样例")
     with SessionLocal.begin() as db:
         kind = db.scalar(select(VehicleType).filter_by(code="DEMO"))
+        # A seeded account can change both its nickname and its login number.
+        existing_roles = set(db.scalars(select(UserAccount.role).distinct())) if kind else set()
         if not kind:
             kind = VehicleType(code="DEMO", name="模拟快车")
             db.add(kind)
@@ -43,7 +45,7 @@ def seed():
             [("PASSENGER", "乘客小林"), ("DRIVER", "司机陈师傅"), ("ADMIN", "运营小周")], 1
         ):
             phone = f"1990000000{i}"
-            if db.scalar(select(UserAccount).filter_by(phone=phone)):
+            if role in existing_roles or db.scalar(select(UserAccount.id).filter_by(phone=phone)):
                 continue
             account = UserAccount(
                 phone=phone,

@@ -93,7 +93,7 @@ async function remove(contact: Types["Contact"]) {
   <h1>紧急联系人</h1>
   <div class="entries">
     <RouterLink to="/passenger">返回乘客首页</RouterLink>
-    <RouterLink to="/profile">个人资料与实名状态</RouterLink>
+    <RouterLink to="/profile">维护个人资料</RouterLink>
   </div>
   <div class="columns contact-layout">
     <section class="panel">
