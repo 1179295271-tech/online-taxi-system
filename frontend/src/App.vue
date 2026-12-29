@@ -23,7 +23,11 @@ async function exit() {
           <RouterLink :to="homes[auth.user.role]"
             >{{ roleNames[auth.user.role] }}首页</RouterLink
           >
-          <RouterLink v-if="auth.user.role !== 'ADMIN'" to="/orders"
+          <RouterLink
+            v-if="auth.user.role !== 'ADMIN'"
+            :to="
+              auth.user.role === 'PASSENGER' ? '/passenger/history' : '/orders'
+            "
             >我的订单</RouterLink
           >
           <RouterLink to="/profile">个人资料</RouterLink>
