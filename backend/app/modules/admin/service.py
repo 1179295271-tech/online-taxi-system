@@ -1,12 +1,31 @@
-"""C02 RuleCatalogService: enabled vehicle types and versioned pricing snapshots."""
+"""C02/C03 admin services: rule catalog, qualification review and account administration."""
 
 from datetime import UTC, datetime
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.modules.admin.models import PricingRuleVersion, VehicleType
-from app.modules.admin.schemas import VehicleTypeDTO
+from app.core.http import BusinessError, Page
+from app.modules.admin.models import (
+    AuditEvent,
+    PricingRuleVersion,
+    VehicleType,
+)
+from app.modules.admin.schemas import (
+    AccountDetailDTO,
+    AccountDTO,
+    AccountStatusChangeRequest,
+    AccountStatusChangeResult,
+    QualificationReviewCommand,
+    QualificationReviewDTO,
+    VehicleTypeDTO,
+)
+from app.modules.auth.models import IdentityDocument, UserAccount
+from app.modules.auth.schemas import Role
+from app.modules.auth.service import identity_status, latest_identity, utcnow
+from app.modules.driver.models import DriverProfile, QualificationSubmission, Vehicle
+from app.modules.driver.schemas import MaterialType, QualificationSubmissionDTO, ReviewStatus
+from app.modules.driver.service import submission_dto
 from app.modules.order.ports import PricingSnapshot
 
 
@@ -80,3 +99,269 @@ class RuleCatalogService:
 
 
 rule_catalog = RuleCatalogService()
+
+
+# ---------------- C03 qualification review and account administration ----------------
+
+
+def _aware(moment: datetime | None) -> datetime | None:
+    if moment is None:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+def _conflict(row: QualificationSubmission, message: str = "审核状态已变化，请刷新") -> BusinessError:
+    return BusinessError(
+        409,
+        "STATE_CONFLICT",
+        message,
+        {"submission_id": str(row.id), "version_no": row.version_no, "status": row.status},
+    )
+
+
+def _claimed_submission(db: Session, submission_id: str) -> QualificationSubmission:
+    pk = _to_pk(submission_id)
+    row = db.get(QualificationSubmission, pk) if pk is not None else None
+    if row is None:
+        raise BusinessError(404, "RESOURCE_NOT_FOUND", "审核记录不存在")
+    return row
+
+
+def _is_latest(db: Session, row: QualificationSubmission) -> bool:
+    latest_id = db.scalar(
+        select(QualificationSubmission.id)
+        .filter_by(account_id=row.account_id, material_type=row.material_type)
+        .order_by(QualificationSubmission.version_no.desc(), QualificationSubmission.id.desc())
+        .limit(1)
+    )
+    return latest_id == row.id
+
+
+def _complete_identity(db: Session, row: QualificationSubmission) -> bool:
+    document = db.get(IdentityDocument, row.id)
+    return document is not None and all(
+        getattr(document, field) is not None
+        for field in ("portrait_file_id", "driving_file_id", "vehicle_file_id")
+    )
+
+
+def list_qualifications(
+    db: Session,
+    *,
+    material_type: MaterialType | None = None,
+    status: ReviewStatus | None = None,
+    role: Role | None = None,
+    page: int = 1,
+    page_size: int = 20,
+) -> Page[QualificationSubmissionDTO]:
+    stmt = select(QualificationSubmission)
+    if role is not None:
+        stmt = stmt.join(UserAccount, UserAccount.id == QualificationSubmission.account_id).where(
+            UserAccount.role == role.value
+        )
+    if material_type is not None:
+        stmt = stmt.where(QualificationSubmission.material_type == material_type.value)
+    if status is not None:
+        stmt = stmt.where(QualificationSubmission.status == status.value)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    rows = db.scalars(
+        stmt.order_by(QualificationSubmission.id.desc()).offset((page - 1) * page_size).limit(page_size)
+    ).all()
+    return Page[QualificationSubmissionDTO](
+        items=[submission_dto(row) for row in rows],
+        page=page,
+        page_size=page_size,
+        total=total,
+    )
+
+
+def claim_qualification(
+    db: Session, admin: UserAccount, submission_id: str
+) -> QualificationSubmissionDTO:
+    """受理：记录待审件的经办人 (reviewer_id)，审核员之后才能读取材料文件。"""
+    row = _claimed_submission(db, submission_id)
+    if row.status != ReviewStatus.PENDING.value or not _is_latest(db, row):
+        raise _conflict(row)
+    if row.reviewer_id is None:
+        row.reviewer_id = admin.id
+        db.commit()
+        db.refresh(row)
+    elif row.reviewer_id != admin.id:
+        raise _conflict(row, "其他审核人已受理该记录")
+    return submission_dto(row)
+
+
+def review_qualification(
+    db: Session, admin: UserAccount, command: QualificationReviewCommand, trace_id: str
+) -> QualificationReviewDTO:
+    row = _claimed_submission(db, command.submission_id)
+    if (
+        row.status != ReviewStatus.PENDING.value
+        or row.version_no != command.version_no
+        or not _is_latest(db, row)
+    ):
+        raise _conflict(row)
+    if row.reviewer_id is not None and row.reviewer_id != admin.id:
+        raise _conflict(row, "其他审核人已受理该记录")
+    account = db.get(UserAccount, row.account_id)
+    if account is None:
+        raise BusinessError(404, "RESOURCE_NOT_FOUND", "账户不存在")
+    decision = command.decision.value
+    if (
+        decision == ReviewStatus.APPROVED.value
+        and row.material_type == MaterialType.IDENTITY.value
+        and account.role == Role.DRIVER.value
+        and not _complete_identity(db, row)
+    ):
+        raise BusinessError(
+            409,
+            "STATE_CONFLICT",
+            "证据缺失，实名材料不完整",
+            {"submission_id": str(row.id), "version_no": row.version_no, "status": row.status},
+        )
+    before = {"status": row.status, "version_no": row.version_no}
+    row.status = decision
+    row.reviewer_id = admin.id
+    row.reviewed_at = utcnow()
+    row.opinion = command.opinion
+    profile = db.scalar(select(DriverProfile).filter_by(account_id=account.id))
+    identity = None
+    driver_status = None
+    vehicle_status = None
+    if row.material_type == MaterialType.IDENTITY.value:
+        account.identity_status = decision
+        identity = ReviewStatus(decision)
+        if profile is not None:
+            profile.qualification_status = decision
+            if decision != ReviewStatus.APPROVED.value:
+                profile.online = False
+    elif row.material_type == MaterialType.VEHICLE.value and row.vehicle_id is not None:
+        vehicle = db.get(Vehicle, row.vehicle_id)
+        if vehicle is not None:
+            vehicle.approval_status = decision
+            vehicle_status = ReviewStatus(vehicle.approval_status)
+    if profile is not None:
+        driver_status = ReviewStatus(profile.qualification_status)
+    db.add(
+        AuditEvent(
+            actor_id=admin.id,
+            object_type="QUALIFICATION_SUBMISSION",
+            object_id=str(row.id),
+            action="REVIEW_" + decision,
+            change_json={
+                "before": before,
+                "after": {"status": row.status, "version_no": row.version_no},
+            },
+            reason=(command.opinion or ("审核通过" if decision == "APPROVED" else "审核驳回"))[:500],
+            trace_id=trace_id,
+        )
+    )
+    db.commit()
+    db.refresh(row)
+    return QualificationReviewDTO(
+        submission=submission_dto(row),
+        identity_status=identity,
+        driver_qualification_status=driver_status,
+        vehicle_approval_status=vehicle_status,
+    )
+
+
+def _account_identity(db: Session, account: UserAccount) -> str:
+    latest = db.scalar(latest_identity(account.id)) if account.role in ("DRIVER", "PASSENGER") else None
+    return identity_status(account, latest)
+
+
+def _account_dto(db: Session, account: UserAccount) -> AccountDTO:
+    return AccountDTO(
+        id=str(account.id),
+        role=account.role,
+        display_name=account.display_name,
+        phone_masked=account.phone[:3] + "****" + account.phone[-4:],
+        status=account.status,
+        identity_status=_account_identity(db, account),
+        created_at=_aware(account.created_at),
+    )
+
+
+def list_accounts(
+    db: Session,
+    *,
+    keyword: str | None = None,
+    role: Role | None = None,
+    status: str | None = None,
+    page: int = 1,
+    page_size: int = 20,
+) -> Page[AccountDTO]:
+    stmt = select(UserAccount)
+    if keyword:
+        escaped = keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like = f"%{escaped}%"
+        stmt = stmt.where(
+            or_(
+                UserAccount.phone.like(like, escape="\\"),
+                UserAccount.display_name.like(like, escape="\\"),
+            )
+        )
+    if role is not None:
+        stmt = stmt.where(UserAccount.role == role.value)
+    if status is not None:
+        stmt = stmt.where(UserAccount.status == status)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    rows = db.scalars(
+        stmt.order_by(UserAccount.id).offset((page - 1) * page_size).limit(page_size)
+    ).all()
+    return Page[AccountDTO](
+        items=[_account_dto(db, row) for row in rows],
+        page=page,
+        page_size=page_size,
+        total=total,
+    )
+
+
+def get_account(db: Session, account_id: str) -> AccountDetailDTO:
+    pk = _to_pk(account_id)
+    account = db.get(UserAccount, pk) if pk is not None else None
+    if account is None:
+        raise BusinessError(404, "RESOURCE_NOT_FOUND", "账户不存在")
+    profile = db.scalar(select(DriverProfile).filter_by(account_id=account.id))
+    base = _account_dto(db, account)
+    return AccountDetailDTO(
+        **base.model_dump(),
+        driver_id=str(profile.id) if profile is not None else None,
+        qualification_status=(
+            ReviewStatus(profile.qualification_status) if profile is not None else None
+        ),
+        online=profile.online if profile is not None else None,
+    )
+
+
+def change_account_status(
+    db: Session,
+    admin: UserAccount,
+    account_id: str,
+    body: AccountStatusChangeRequest,
+    trace_id: str,
+) -> AccountStatusChangeResult:
+    pk = _to_pk(account_id)
+    account = db.get(UserAccount, pk) if pk is not None else None
+    if account is None:
+        raise BusinessError(404, "RESOURCE_NOT_FOUND", "账户不存在")
+    before = account.status
+    account.status = body.status.value
+    # 启停调用 A 的会话版本失效机制：会话版本 +1，已签发会话立即失效。
+    account.session_version = account.session_version + 1
+    audit = AuditEvent(
+        actor_id=admin.id,
+        object_type="USER_ACCOUNT",
+        object_id=str(account.id),
+        action="ACCOUNT_STATUS",
+        change_json={"before": {"status": before}, "after": {"status": account.status}},
+        reason=body.reason,
+        trace_id=trace_id,
+    )
+    db.add(audit)
+    db.flush()
+    db.commit()
+    return AccountStatusChangeResult(
+        account_id=str(account.id), status=body.status, audit_id=str(audit.id)
+    )

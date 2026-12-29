@@ -1,6 +1,10 @@
 """Explicit C01 schemas for consumer fixtures, separate from implemented HTTP APIs."""
 
 from app.modules.admin.schemas import (
+    AccountDetailDTO,
+    AccountDTO,
+    AccountStatusChangeRequest,
+    AccountStatusChangeResult,
     AppendTicketEventRequest,
     CreateTicketRequest,
     PromotionSnapshot,
@@ -39,6 +43,10 @@ CONTRACTS = {
         LocationAcceptedDTO,
         QualificationReviewCommand,
         QualificationReviewDTO,
+        AccountDTO,
+        AccountDetailDTO,
+        AccountStatusChangeRequest,
+        AccountStatusChangeResult,
         TicketEventDTO,
         TicketDTO,
         CreateTicketRequest,

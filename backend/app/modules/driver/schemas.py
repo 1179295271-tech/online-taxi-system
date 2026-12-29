@@ -113,8 +113,6 @@ class DriverProfileDTO(ContractModel):
             v.id != self.active_vehicle_id for v in self.vehicles
         ):
             raise ValueError("active_vehicle_id must be one of the driver's vehicles")
-        if self.qualification_status != ReviewStatus.PENDING and not self.review_summary:
-            raise ValueError("Decided qualification requires a review summary")
         materials = [s.material_type for s in self.review_summary]
         if len(materials) != len(set(materials)):
             raise ValueError("review_summary keeps one latest version per material type")

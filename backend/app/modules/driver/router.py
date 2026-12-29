@@ -1,38 +1,64 @@
-from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
-from sqlalchemy import select
+from typing import Annotated
 
-from app.core.dependencies import DB, Role, require
-from app.core.http import BusinessError, Result, error_responses, ok
+from fastapi import APIRouter, Query, Request
 
-from .models import DriverProfile, Vehicle
+from app.core.dependencies import DB, Role, User, require
+from app.core.http import Page, Result, error_responses, ok
+from app.modules.driver import service
+from app.modules.driver.schemas import (
+    DriverProfileDTO,
+    MaterialType,
+    QualificationSubmissionDTO,
+    ReviewStatus,
+    SubmitMaterialsRequest,
+)
 
-access = Depends(require(Role.DRIVER))
 router = APIRouter(tags=["司机业务"])
-
-
-class DriverInfo(BaseModel):
-    qualification_status: str
-    online: bool
-    vehicles: list[str]
+driver_role = require(Role.DRIVER)
 
 
 @router.get(
     "/drivers/me",
     responses=error_responses(404),
-    response_model=Result[DriverInfo],
-    summary="我的出车信息",
+    response_model=Result[DriverProfileDTO],
+    summary="司机档案与审核摘要",
 )
-def driver_info(request: Request, db: DB, account=access):
-    profile = db.scalar(select(DriverProfile).filter_by(account_id=account.id))
-    if not profile:
-        raise BusinessError(404, "RESOURCE_NOT_FOUND", "暂无司机档案")
-    plates = db.scalars(select(Vehicle.plate_no).filter_by(driver_id=profile.id, enabled=True))
+def driver_info(request: Request, db: DB, user: User):
+    driver_role(user)
+    return ok(request, service.build_profile(db, user))
+
+
+@router.post(
+    "/drivers/me/materials",
+    status_code=201,
+    responses=error_responses(404, 409, 422),
+    response_model=Result[QualificationSubmissionDTO],
+    summary="提交驾驶证或车辆材料",
+)
+def submit_materials(request: Request, db: DB, user: User, body: SubmitMaterialsRequest):
+    driver_role(user)
+    return ok(request, service.submit_materials(db, user, body))
+
+
+@router.get(
+    "/drivers/me/materials",
+    responses=error_responses(422),
+    response_model=Result[Page[QualificationSubmissionDTO]],
+    summary="查询本人审核材料",
+)
+def list_materials(
+    request: Request,
+    db: DB,
+    user: User,
+    material_type: MaterialType | None = None,
+    status: ReviewStatus | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    driver_role(user)
     return ok(
         request,
-        DriverInfo(
-            qualification_status=profile.qualification_status,
-            online=profile.online,
-            vehicles=list(plates),
+        service.list_materials(
+            db, user, material_type=material_type, status=status, page=page, page_size=page_size
         ),
     )
