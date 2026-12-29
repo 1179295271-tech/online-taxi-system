@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { ElMessageBox } from "element-plus";
+import "element-plus/theme-chalk/el-overlay.css";
+import "element-plus/theme-chalk/el-button.css";
+import "element-plus/theme-chalk/el-message-box.css";
 import type { Types } from "../../api/http";
 import {
   contacts,
@@ -13,6 +16,7 @@ import { useQuery } from "./useQuery";
 
 const { data: list, loading, failed, load } = useQuery(contacts);
 const { busy, run } = useContactWrite();
+const saving = ref(false);
 const form = ref<Types["ContactInput"]>({ name: "", phone: "" });
 const editing = ref<string>();
 const error = ref("");
@@ -36,6 +40,7 @@ async function save() {
   notice.value = "";
   if (error.value) return;
   await run(async () => {
+    saving.value = true;
     try {
       const body = normalizeContact(form.value);
       if (editing.value) {
@@ -49,6 +54,8 @@ async function save() {
       await load();
     } catch {
       error.value = "保存未确认，请检查提示后重试。已保留表单内容。";
+    } finally {
+      saving.value = false;
     }
   });
 }
@@ -60,6 +67,7 @@ async function remove(contact: Types["Contact"]) {
         "删除联系人",
         {
           confirmButtonText: "删除",
+          confirmButtonType: "danger",
           cancelButtonText: "取消",
           type: "warning",
         },
@@ -139,7 +147,7 @@ async function remove(contact: Types["Contact"]) {
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <p v-if="notice" class="success" role="status">{{ notice }}</p>
         <button class="primary" type="submit" :disabled="busy || loading">
-          {{ busy ? "处理中…" : "保存联系人" }}
+          {{ saving ? "处理中…" : "保存联系人" }}
         </button>
         <button
           v-if="editing"

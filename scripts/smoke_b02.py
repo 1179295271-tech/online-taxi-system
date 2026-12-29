@@ -57,7 +57,28 @@ def run(page):
     button("保存联系人").click()
     expect(row).to_contain_text("13900000002")
     row.get_by_role("button", name="删除").click()
+    dialog = page.get_by_role("dialog", name="删除联系人")
+    expect(dialog).to_be_visible()
+    # Verify the actual computed layout, not merely existence in the DOM.
+    for width in (320, 390, 1280):
+        page.set_viewport_size({"width": width, "height": 844})
+        result = dialog.evaluate("""async el => {
+          await Promise.all(el.getAnimations({subtree: true}).map(a => a.finished.catch(() => {})));
+          const box = el.querySelector('.el-message-box').getBoundingClientRect();
+          const overlay = el;
+          const button = el.querySelector('.el-button--danger');
+          return {
+            centeredX: Math.abs(box.left + box.width / 2 - innerWidth / 2) < 3,
+            centeredY: Math.abs(box.top + box.height / 2 - innerHeight / 2) < 5,
+            fits: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight,
+            fixed: overlay && getComputedStyle(overlay).position === 'fixed',
+            destructive: button && getComputedStyle(button).backgroundColor !== 'rgba(0, 0, 0, 0)'
+          };
+        }""")
+        assert all(result.values()), (width, result)
+    page.set_viewport_size({"width": 390, "height": 844})
     button("取消").click()
+    expect(dialog).to_be_hidden()
     expect(row).to_have_count(1)
     row.get_by_role("button", name="删除").click()
     page.get_by_role("dialog").get_by_role("button", name="删除", exact=True).click()
