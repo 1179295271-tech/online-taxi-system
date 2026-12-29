@@ -15,6 +15,19 @@ with sync_playwright() as p:
     page.goto("http://127.0.0.1:5173")
     button = lambda name: page.get_by_role("button", name=name, exact=True)
     button("乘客").wait_for()
+    # Login remains a centered single column across desktop and phone sizes.
+    for width, height in [(1440, 900), (1366, 768), (390, 844), (375, 667)]:
+        page.set_viewport_size({"width": width, "height": height})
+        card = page.locator(".login-card").bounding_box()
+        assert card is not None
+        assert abs(card["x"] + card["width"] / 2 - width / 2) < 2
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= innerWidth && "
+            "document.documentElement.scrollHeight <= innerHeight + 1"
+        ), f"Login overflow at {width}x{height}"
+        assert page.locator("#phone").is_visible()
+        assert page.locator("#password").is_visible()
+    page.set_viewport_size({"width": 1390, "height": 880})
 
     for role, title in [
         ("乘客", "路线预览"),
