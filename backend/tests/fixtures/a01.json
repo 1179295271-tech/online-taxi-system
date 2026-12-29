@@ -1,0 +1,8 @@
+{
+  "current_user": {"account_id": "1001", "role": "DRIVER", "identity_status": "PENDING"},
+  "sms_request": {"phone": "19900000002", "purpose": "REGISTER", "request_id": "fixture-register-01"},
+  "sms_success": {"data": {"challenge_id": "901", "expires_in": 300}, "trace_id": "fixture-sms"},
+  "sms_limited": {"error": {"code": "SMS_RATE_LIMITED", "message": "请稍后再试", "details": {"retry_after_s": 60}, "trace_id": "fixture-limit"}},
+  "file_uploaded": {"data": {"file_id": "701", "mime_type": "image/png", "size_bytes": 512}, "trace_id": "fixture-file"},
+  "file_unavailable": {"error": {"code": "RESOURCE_NOT_FOUND", "message": "资源不存在", "details": null, "trace_id": "fixture-read"}}
+}

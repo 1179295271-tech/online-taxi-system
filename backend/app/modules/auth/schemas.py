@@ -27,3 +27,9 @@ class Profile(BaseModel):
     display_name: str
     phone: str
     identity_status: str
+
+
+class IdentityInfo(BaseModel):
+    account_id: str
+    role: Role
+    identity_status: str

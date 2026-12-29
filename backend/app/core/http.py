@@ -5,7 +5,7 @@ from uuid import uuid4
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
@@ -24,11 +24,39 @@ class Page[T](BaseModel):
     total: int
 
 
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    details: JsonValue
+    trace_id: str
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
+
+
+def error_responses(*statuses: int) -> dict:
+    from http import HTTPStatus
+
+    return {
+        status: {
+            "model": ErrorResponse,
+            # Python 3.12 and 3.14 use different reason phrases for 422.
+            "description": "Unprocessable Content" if status == 422 else HTTPStatus(status).phrase,
+            "headers": {
+                "X-Trace-Id": {"schema": {"type": "string"}, "description": "与 error.trace_id 一致"}
+            },
+        }
+        for status in statuses
+    }
+
+
 class BusinessError(Exception):
-    def __init__(self, status: int, code: str, message: str):
+    def __init__(self, status: int, code: str, message: str, details: JsonValue = None):
         self.status = status
         self.code = code
         self.message = message
+        self.details = details
 
 
 def ok(request: Request, data):
@@ -38,14 +66,11 @@ def ok(request: Request, data):
 def failure(request, status, code, message, details=None):
     return JSONResponse(
         status_code=status,
-        content={
-            "error": {
-                "code": code,
-                "message": message,
-                "details": details,
-                "trace_id": request.state.trace_id,
-            }
-        },
+        content=ErrorResponse(
+            error=ErrorDetail(
+                code=code, message=message, details=details, trace_id=request.state.trace_id
+            )
+        ).model_dump(mode="json"),
         headers={"X-Trace-Id": request.state.trace_id},
     )
 
@@ -70,7 +95,7 @@ def configure_http(app: FastAPI):
 
     @app.exception_handler(BusinessError)
     async def business(request, exc):
-        return failure(request, exc.status, exc.code, exc.message)
+        return failure(request, exc.status, exc.code, exc.message, exc.details)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
