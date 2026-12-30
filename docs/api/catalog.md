@@ -36,9 +36,9 @@
 | API-026 | `POST /orders/{id}/cancel` | D | B、C | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
 | API-027 | `POST /orders/{id}/accept` | D | C | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
 | API-028 | `POST /offers/{id}/reject` | D | C | [D06](../development/roadmap.md#d06) | 待开发 | 设计已有 |
-| API-029 | `POST /orders/{id}/arrive` | D | C | [D04](../development/roadmap.md#d04) | 待开发 | 设计已有 |
-| API-030 | `POST /orders/{id}/start` | D | C | [D04](../development/roadmap.md#d04) | 待开发 | 设计已有 |
-| API-031 | `POST /orders/{id}/end` | D | C | [D04](../development/roadmap.md#d04) | 待开发 | 设计已有 |
+| API-029 | `POST /orders/{id}/arrive` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 设计已有 |
+| API-030 | `POST /orders/{id}/start` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 设计已有 |
+| API-031 | `POST /orders/{id}/end` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 设计已有 |
 | API-032 | `POST /orders/{id}/payments` | D | B | [D05](../development/roadmap.md#d05) | 待开发 | 设计已有 |
 | API-033 | `GET /payments/{id}` | D | B、C | [D05](../development/roadmap.md#d05) | 待开发 | 设计已有 |
 | API-034 | `POST /payment-notifications/{provider}` | D | 外部服务 | [D05](../development/roadmap.md#d05) | 待开发 | 设计已有 |
@@ -375,30 +375,30 @@
 - 操作为`POST /orders/{id}/arrive`，后端负责人D，调用方C。
 - 权限要求为本人履约司机。
 - 请求要点为expected_version。
-- 返回要点为OrderDTO/冻结账单。
+- 返回要点为OrderDTO，ARRIVED 与服务端 arrived_at。
 - 主要异常为状态/版本/观测异常。
 - 幂等键需要，expected_version需要。
-- 交付任务[D04](../development/roadmap.md#d04)，当前待开发，来源为设计已有。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为设计已有。
 
 ### API-030 · 开始载客
 
 - 操作为`POST /orders/{id}/start`，后端负责人D，调用方C。
 - 权限要求为本人履约司机。
 - 请求要点为expected_version。
-- 返回要点为OrderDTO/冻结账单。
+- 返回要点为OrderDTO，IN_TRIP/started_at 与更新后的 service_eta。
 - 主要异常为状态/版本/观测异常。
 - 幂等键需要，expected_version需要。
-- 交付任务[D04](../development/roadmap.md#d04)，当前待开发，来源为设计已有。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为设计已有。
 
 ### API-031 · 结束载客
 
 - 操作为`POST /orders/{id}/end`，后端负责人D，调用方C。
 - 权限要求为本人履约司机。
 - 请求要点为expected_version，实测观测服务端获取。
-- 返回要点为OrderDTO/冻结账单。
+- 返回要点为OrderDTO；FROZEN/WAIT_PAYMENT 或 REVIEW_REQUIRED/IN_TRIP（账单与释放占用均不生效）。
 - 主要异常为状态/版本/观测异常。
 - 幂等键需要，expected_version需要。
-- 交付任务[D04](../development/roadmap.md#d04)，当前待开发，来源为设计已有。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为设计已有。
 
 ### API-032 · 发起支付
 

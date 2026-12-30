@@ -2,11 +2,14 @@ import { afterEach, expect, it, vi } from "vitest";
 import { get, post, type Types } from "./http";
 import {
   acceptOrder,
+  arriveOrder,
   cancelOrder,
   createOrder,
   createQuote,
   getOrder,
   listOrders,
+  startOrder,
+  endOrder,
 } from "./order";
 
 vi.mock("./http", () => ({ get: vi.fn(), post: vi.fn() }));
@@ -34,6 +37,36 @@ it("D02 使用统一请求封装提交报价，ID 和时区保持原值", async 
   vi.mocked(post).mockResolvedValue(response);
   expect(await createQuote(body)).toBe(response);
   expect(post).toHaveBeenCalledWith("/quotes", body);
+});
+
+it("D04 行程命令使用版本和原幂等键，结束核查结果交给页面展示", async () => {
+  const body = { expected_version: 4 };
+  vi.mocked(post).mockResolvedValue({
+    status: "IN_TRIP",
+    billing_status: "REVIEW_REQUIRED",
+  });
+  await arriveOrder("9007199254740993", body, "arrive-key");
+  expect(post).toHaveBeenLastCalledWith(
+    "/orders/9007199254740993/arrive",
+    body,
+    "arrive-key",
+  );
+  await startOrder("9007199254740993", body, "start-key");
+  expect(post).toHaveBeenLastCalledWith(
+    "/orders/9007199254740993/start",
+    body,
+    "start-key",
+  );
+  const review = await endOrder("9007199254740993", body, "end-key");
+  expect(review.billing_status).toBe("REVIEW_REQUIRED");
+  expect(post).toHaveBeenLastCalledWith(
+    "/orders/9007199254740993/end",
+    body,
+    "end-key",
+  );
+  const error = { error: { code: "STATE_CONFLICT", details: { version: 5 } } };
+  vi.mocked(post).mockRejectedValue(error);
+  await expect(endOrder("1", body, "same-key")).rejects.toBe(error);
 });
 
 it("D02 报价失败交给调用页面处理，不替换为模拟成功", async () => {

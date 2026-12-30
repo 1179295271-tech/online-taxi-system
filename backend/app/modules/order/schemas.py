@@ -36,6 +36,13 @@ class OrderType(StrEnum):
     RESERVATION = "RESERVATION"
 
 
+class BillingStatus(StrEnum):
+    NOT_READY = "NOT_READY"
+    OBSERVING = "OBSERVING"
+    REVIEW_REQUIRED = "REVIEW_REQUIRED"
+    FROZEN = "FROZEN"
+
+
 class PaymentStatus(StrEnum):
     CREATED = "CREATED"
     PROCESSING = "PROCESSING"
@@ -215,6 +222,9 @@ class OrderDTO(ContractModel):
     simulated: bool = False
     historical_basis_version: str | None = None
     status_history: list[OrderStatusEntry] = Field(default_factory=list)
+    billing_status: BillingStatus = BillingStatus.NOT_READY
+    billing_review_reason: str | None = None
+    observation_source: PositionSource | None = None
 
     @model_validator(mode="after")
     def segmented_and_financial_fields(self):

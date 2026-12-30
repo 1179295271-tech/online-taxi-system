@@ -23,6 +23,11 @@ export interface components {
             account_id: string;
             role: components["schemas"]["Role"];
         };
+        /**
+         * BillingStatus
+         * @enum {string}
+         */
+        BillingStatus: "NOT_READY" | "OBSERVING" | "REVIEW_REQUIRED" | "FROZEN";
         /** CancelOrderRequest */
         CancelOrderRequest: {
             /** Expected Version */
@@ -201,6 +206,13 @@ export interface components {
             appointment_at: string | null;
             /** Arrived At */
             arrived_at: string | null;
+            /**
+             * Billing Review Reason
+             * @default null
+             */
+            billing_review_reason: string | null;
+            /** @default NOT_READY */
+            billing_status: components["schemas"]["BillingStatus"];
             /** Cancel Reason */
             cancel_reason: string | null;
             /**
@@ -237,6 +249,8 @@ export interface components {
             historical_basis_version: string | null;
             /** Id */
             id: string;
+            /** @default null */
+            observation_source: components["schemas"]["PositionSource"] | null;
             /** Order No */
             order_no: string;
             order_type: components["schemas"]["OrderType"];
