@@ -1,0 +1,41 @@
+{
+  "browser": "Chromium 158.0.8127.0",
+  "database": "SQLite demo",
+  "passed": [
+    "B03",
+    "B01",
+    "B02",
+    "B04",
+    "B06",
+    "B05+B07+B09+D09",
+    "AC-14 fixture",
+    "B08",
+    "AC-12 API"
+  ],
+  "evidence": {
+    "reservation": [
+      "SCHEDULED",
+      "CANCELLED"
+    ],
+    "ride": [
+      "DISPATCHING",
+      "OFFERED",
+      "ACCEPTED",
+      "ARRIVED",
+      "IN_TRIP",
+      "WAIT_PAYMENT",
+      "COMPLETED"
+    ],
+    "counts": {
+      "reservations": 1,
+      "successful_payments": 1,
+      "income_entries": 1,
+      "reviews": 1
+    },
+    "resolved_with_evidence": [
+      "COMPLAINT",
+      "NO_SHOW",
+      "APPEAL"
+    ]
+  }
+}

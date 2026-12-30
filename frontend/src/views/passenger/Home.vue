@@ -14,7 +14,7 @@ import CouponList from "./CouponList.vue";
 import { businessTime, reservationMessage } from "./trip";
 import { useQuery } from "./useQuery";
 import { useBooking } from "./useBooking";
-import { useQuote, quoteBody } from "./useQuote";
+import { useQuote, quoteBody, quoteChange } from "./useQuote";
 
 const props = defineProps<{ reservation?: boolean }>();
 const auth = useAuth();
@@ -147,6 +147,7 @@ async function query() {
     ? reservationMessage(departure.value)
     : "";
   if (validation.value) return;
+  const previous = offer.value;
   clearCoupons();
   const revision = generation;
   findingCoupons.value = true;
@@ -189,7 +190,11 @@ async function query() {
     if (revision === generation)
       listStatus.value = "优惠券加载失败，可重新获取报价。";
   } finally {
-    if (revision === generation) findingCoupons.value = false;
+    if (revision === generation) {
+      findingCoupons.value = false;
+      if (previous && offer.value)
+        bookingChange.value = quoteChange(previous, offer.value);
+    }
   }
 }
 function swap() {

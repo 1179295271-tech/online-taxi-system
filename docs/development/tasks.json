@@ -1012,7 +1012,7 @@
         "FR-34"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/44",
       "uses": [
         "POST /admin/algorithm-runs",
         "GET /admin/algorithm-runs",
@@ -1069,9 +1069,11 @@
         "FR-11",
         "FR-12"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
-      "uses": []
+      "uses": [],
+      "delivery": "docs/development/B90-passenger-acceptance.md",
+      "review_note": "临时演示库串接乘客浏览器、司机接口、派单和事件发布，按 AC-01 至 AC-16 留证。待提交实际 PR 链接及四人交叉复核，发布另行确认。"
     },
     {
       "id": "C90",

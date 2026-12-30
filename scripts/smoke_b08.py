@@ -28,7 +28,6 @@ def run(page, guest):
     button("乘客").click()
     button("登录").click()
     button("获取正式报价").click()
-    button("确认上下车点与报价").click()
     with page.expect_response(API + "/orders") as created:
         button("立即叫车").click()
     order = created.value.json()["data"]
@@ -52,7 +51,9 @@ def run(page, guest):
     expect(link).to_be_visible()
     assert len(keys) == 2 and keys[0] == keys[1]
     check_layout(page)
-    guest.add_init_script("sessionStorage.setItem('tongtu.session', 'unrelated-session')")
+    guest.add_init_script(
+        "sessionStorage.setItem('tongtu.session', 'unrelated-session')"
+    )
     with guest.expect_request("**/api/v1/shares/*") as read:
         guest.goto(link.input_value())
     assert "authorization" not in read.value.headers
@@ -133,4 +134,6 @@ if __name__ == "__main__":
         run(*pages)
         assert not errors, errors
         browser.close()
-        print("B08 share recovery, revocation, ticket evidence and filtered exports passed")
+        print(
+            "B08 share recovery, revocation, ticket evidence and filtered exports passed"
+        )

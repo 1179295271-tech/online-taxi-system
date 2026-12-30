@@ -66,6 +66,22 @@ function terms(q: Offer) {
   ]);
 }
 
+// 比较两次展示给乘客的最终报价，不把选券前的试算当成已展示的价格。
+export function quoteChange(
+  previous: Offer | undefined,
+  result: Offer,
+  replaced = false,
+) {
+  if (!replaced && (!previous || terms(result) === terms(previous))) return "";
+  return previous && previous.fare.total !== result.fare.total
+    ? "报价已变化，原价 ¥" +
+        previous.fare.total +
+        "，新价 ¥" +
+        result.fare.total +
+        "，请重新确认。"
+    : "报价已变化，请核对匹配地点、路线、时长与费用后重新确认。";
+}
+
 function failure(error: unknown) {
   if (!isAxiosError(error))
     return error instanceof Error ? error.message : "报价暂不可用，请重试。";
@@ -133,16 +149,7 @@ export function useQuote() {
       }
       if (current !== version) return;
       validate(result, body);
-      if (replaced || (previous && terms(result) !== terms(previous))) {
-        change.value =
-          previous && previous.fare.total !== result.fare.total
-            ? "报价已变化，原价 ¥" +
-              previous.fare.total +
-              "，新价 ¥" +
-              result.fare.total +
-              "，请重新确认。"
-            : "报价已变化，请核对匹配地点、路线、时长与费用后重新确认。";
-      }
+      change.value = quoteChange(previous, result, replaced);
       offer.value = previous = result;
       tick();
     } catch (e) {

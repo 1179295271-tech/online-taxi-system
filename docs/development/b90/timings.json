@@ -1,0 +1,64 @@
+{
+  "alongside_backend_suite": {
+    "d90_reservation_trigger_seconds": {
+      "samples": [
+        5.414553,
+        0.52283,
+        0.611848,
+        0.682651,
+        0.67343
+      ],
+      "p95": 5.414553,
+      "limit_seconds": 10,
+      "passed": true
+    },
+    "d90_status_visibility_seconds": {
+      "samples": [
+        5.18432,
+        1.987588,
+        2.104606,
+        2.017953,
+        1.076936,
+        2.029283,
+        2.093884,
+        2.006746,
+        2.055223,
+        2.02839
+      ],
+      "p95": 5.18432,
+      "limit_seconds": 5,
+      "passed": false
+    }
+  },
+  "isolated": {
+    "d90_reservation_trigger_seconds": {
+      "samples": [
+        1.610084,
+        0.584923,
+        0.58877,
+        0.767625,
+        0.649367
+      ],
+      "p95": 1.610084,
+      "limit_seconds": 10,
+      "passed": true
+    },
+    "d90_status_visibility_seconds": {
+      "samples": [
+        4.120676,
+        1.012591,
+        2.07348,
+        2.013774,
+        2.04476,
+        2.022384,
+        2.146356,
+        2.031564,
+        1.031044,
+        2.065127
+      ],
+      "p95": 4.120676,
+      "limit_seconds": 5,
+      "passed": true
+    }
+  }
+}
