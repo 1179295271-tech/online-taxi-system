@@ -17,6 +17,7 @@ export function redirect(
     path === homes[role] ||
     (role === "DRIVER" &&
       ["/driver/trip", "/driver/income", "/driver/reviews"].includes(path)) ||
+    (role === "ADMIN" && ["/admin/orders", "/admin/reports"].includes(path)) ||
     path === "/profile" ||
     (path === "/orders" && role !== "ADMIN")
   )
