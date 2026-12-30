@@ -5,7 +5,7 @@ Relationship changes abort the entire transaction; callers retry with the origin
 """
 
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -28,14 +28,14 @@ from . import promotions
 from .models import DispatchOffer, OrderStatusLog, OutboxEvent, RequestDedup, RideOrder
 from .policies import OrderEvent, StatePolicyError, payload_digest, transition
 from .ports import EligibilityRequest
-from .read import aware, order_dto, owned, pk
+from .read import aware, naive, order_dto, owned, pk
+from .schedule_rules import conflicting
 from .schemas import (
     AcceptOrderRequest,
     CancelOrderRequest,
     CreateOrderRequest,
     OrderDTO,
     OrderStatus,
-    OrderType,
 )
 
 
@@ -63,10 +63,17 @@ def active(db: Session, principal: Principal, account_ids: list[int]) -> None:
 
 
 def emit(
-    db: Session, order: RideOrder, actor_id: int, event: str, before: str | None, reason: str
+    db: Session,
+    order: RideOrder,
+    actor_id: int | None,
+    event: str,
+    before: str | None,
+    reason: str,
+    *,
+    occurred_at: datetime | None = None,
 ) -> None:
     key = f"order:{order.id}:{order.version}:{event}"
-    moment = utcnow()
+    moment = occurred_at or utcnow()
     db.add(
         OrderStatusLog(
             order_id=order.id,
@@ -167,8 +174,6 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
 
     def operation():
         active(db, principal, [])
-        if command.type != OrderType.IMMEDIATE:
-            raise BusinessError(409, "RESERVATION_UNAVAILABLE", "预约建单将在 D06 接通")
         quote = db.get(RouteQuote, pk(db, command.quote_id), populate_existing=True)
         if quote is None or quote.account_id != principal.account.id:
             raise BusinessError(404, "RESOURCE_NOT_FOUND", "报价不存在")
@@ -188,7 +193,27 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
 
         if quote.expires_at <= now:
             raise changed("EXPIRED")
-        if abs((quote.departure_at - now).total_seconds()) > 120:
+        appointment = naive(command.appointment_at) if command.appointment_at else None
+        departure = appointment or now
+        if appointment is not None:
+            if not now + timedelta(minutes=30) <= appointment <= now + timedelta(days=7):
+                raise BusinessError(422, "INVALID_APPOINTMENT_TIME", "预约须在当前30分钟后至7天内")
+            # MySQL DATETIME(3) rounds to milliseconds; compare that same precision.
+            quoted_appointment = appointment
+            if db.get_bind().dialect.name == "mysql":
+                quoted_appointment = (appointment + timedelta(microseconds=500)).replace(
+                    microsecond=((appointment.microsecond + 500) % 1000000 // 1000) * 1000
+                )
+            if quoted_appointment != quote.departure_at:
+                raise BusinessError(
+                    409,
+                    "QUOTE_CHANGED",
+                    "预约时刻与报价不一致，请重新报价",
+                    {"quote_id": str(quote.id), "reason": "RULE_CHANGED", "replacement_quote": None},
+                )
+            appointment = quote.departure_at
+            departure = appointment
+        elif abs((quote.departure_at - now).total_seconds()) > 120:
             raise BusinessError(422, "INVALID_ARGUMENT", "即时单须使用当前时刻附近的报价")
         snapshot = quote.locations_json
         if snapshot.get("synthetic") and settings.app_env == "production":
@@ -197,7 +222,7 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
         if kind is None or not kind.enabled:
             raise changed("RULE_CHANGED")
         try:
-            pricing = rule_catalog.pricing_at(db, str(kind.id), aware(now))
+            pricing = rule_catalog.pricing_at(db, str(kind.id), aware(departure))
         except PricingRuleUnavailable:
             raise changed("RULE_CHANGED") from None
         if (
@@ -210,8 +235,11 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
             .where(RideOrder.active_passenger_id == principal.account.id)
             .with_for_update()
         )
-        if occupied is not None:
+        if appointment is None and occupied is not None:
             raise BusinessError(409, "ACTIVE_ORDER_EXISTS", "请先处理未结束或待支付的即时订单")
+        estimated_end = departure + timedelta(seconds=float(quote.duration_s))
+        if conflicting(db, departure, estimated_end, passenger_id=principal.account.id):
+            raise BusinessError(409, "RESERVATION_CONFLICT", "与本人未结束订单及前后10分钟缓冲区间冲突")
         order = RideOrder(
             order_no="R" + uuid4().hex[:30],
             passenger_id=principal.account.id,
@@ -219,11 +247,14 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
             quote_id=quote.id,
             pricing_rule_id=quote.pricing_rule_id,
             promotion_version_id=quote.promotion_version_id,
-            order_type=OrderType.IMMEDIATE,
-            status=OrderStatus.DISPATCHING,
-            dispatch_at=now,
-            accept_deadline=now + timedelta(minutes=5),
-            estimated_end_at=now + timedelta(seconds=float(quote.duration_s)),
+            order_type=command.type,
+            status=OrderStatus.SCHEDULED if appointment else OrderStatus.DISPATCHING,
+            appointment_at=appointment,
+            dispatch_at=appointment - timedelta(minutes=15) if appointment else now,
+            accept_deadline=appointment + timedelta(minutes=10)
+            if appointment
+            else now + timedelta(minutes=5),
+            estimated_end_at=estimated_end,
             version=1,
             created_at=now,
         )
@@ -231,7 +262,14 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
         db.flush()
         if order.promotion_version_id is not None:
             promotions.reserve(db, order, quote, now)
-        emit(db, order, principal.account.id, "CREATE", None, "乘客创建即时订单")
+        emit(
+            db,
+            order,
+            principal.account.id,
+            "CREATE",
+            None,
+            "乘客创建预约订单" if appointment else "乘客创建即时订单",
+        )
         return order
 
     return execute(db, principal, "order.create", command, key, None, operation)
@@ -315,6 +353,18 @@ def mutate(
             raise conflict(order) from None
         now = utcnow()
         if accepting:
+            excluded = db.scalar(
+                select(DispatchOffer.id)
+                .where(
+                    DispatchOffer.order_id == order.id,
+                    DispatchOffer.driver_id == driver.id,
+                    DispatchOffer.status.in_(("REJECTED", "TIMEOUT")),
+                )
+                .limit(1)
+                .with_for_update()
+            )
+            if excluded is not None:
+                raise conflict(order, "本轮已拒单或应答超时，不能再次接取")
             passenger = db.get(UserAccount, passenger_id)
             if passenger.status != "ACTIVE":
                 raise conflict(order, "乘客账户已停用")
@@ -368,7 +418,7 @@ def mutate(
                 EligibilityRequest(
                     driver_id=str(driver.id),
                     vehicle_type_id=str(order.vehicle_type_id),
-                    interval_start=aware(now),
+                    interval_start=aware(order.appointment_at or now),
                     interval_end=aware(max(now, order.estimated_end_at)),
                 ),
             )
@@ -391,23 +441,19 @@ def mutate(
             if occupied is not None:
                 raise BusinessError(409, "DRIVER_BUSY", "司机已有未结束行程")
             # Existing reservation commitments include a ten minute buffer on both ends.
-            reserved = db.scalar(
-                select(RideOrder.id)
-                .where(
-                    RideOrder.driver_id == driver.id,
-                    RideOrder.order_type == OrderType.RESERVATION,
-                    RideOrder.status.not_in((OrderStatus.COMPLETED, OrderStatus.CANCELLED)),
-                    RideOrder.appointment_at < order.estimated_end_at + timedelta(minutes=10),
-                    RideOrder.estimated_end_at > now - timedelta(minutes=10),
-                )
-                .with_for_update()
-            )
-            if reserved is not None:
+            if conflicting(
+                db,
+                order.appointment_at or now,
+                max(now, order.estimated_end_at),
+                driver_id=driver.id,
+                exclude=order.id,
+            ):
                 raise BusinessError(409, "RESERVATION_CONFLICT", "与司机预约占用区间冲突")
             order.driver_id, order.vehicle_id, order.accepted_at = driver.id, vehicle.id, now
             driver.busy_order_id = order.id
             if offer is not None:
                 offer.status, offer.responded_at = "ACCEPTED", now
+                offer.response_reason = "司机接受指派"
                 driver.pending_offer_id = None
             driver.version += 1
             reason = "司机抢单"
@@ -423,6 +469,7 @@ def mutate(
                 offer = next((item for item in offers if item.id == driver.pending_offer_id), None)
                 if offer and offer.order_id == order.id and offer.status == "PENDING":
                     offer.status, offer.responded_at = "CANCELLED", now
+                    offer.response_reason = command.reason
                     driver.pending_offer_id = None
                     driver.version += 1
         # Explicit compare-and-swap supplements row locks and generated unique indexes.

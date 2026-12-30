@@ -186,6 +186,8 @@ class DispatchOffer(Base):
     __table_args__ = (
         sa.Index("idx_offer_order", *["order_id", "round_no"], unique=False),
         sa.Index("idx_offer_expire", *["status", "deadline"], unique=False),
+        sa.Index("uq_offer_pending_order", "pending_order_id", unique=True),
+        sa.Index("uq_offer_pending_driver", "pending_driver_id", unique=True),
         {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "comment": "指派记录表"},
     )
     id = sa.Column(
@@ -233,6 +235,15 @@ class DispatchOffer(Base):
         sa.DateTime().with_variant(mysql.DATETIME(fsp=3), "mysql"),
         nullable=True,
         comment="应答时间",
+    )
+    response_reason = sa.Column(sa.VARCHAR(200), nullable=True)
+    pending_order_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.Computed("CASE WHEN status = 'PENDING' THEN order_id ELSE NULL END", persisted=False),
+    )
+    pending_driver_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.Computed("CASE WHEN status = 'PENDING' THEN driver_id ELSE NULL END", persisted=False),
     )
     created_at = sa.Column(
         "created_at",

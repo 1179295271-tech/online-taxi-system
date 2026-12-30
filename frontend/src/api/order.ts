@@ -40,6 +40,17 @@ export const acceptOrder = (
     key,
   );
 
+export const rejectOffer = (
+  id: string,
+  body: Types["RejectOfferRequest"],
+  key: string,
+) =>
+  post<Types["OrderDTO"]>(
+    `/offers/${encodeURIComponent(id)}/reject`,
+    body,
+    key,
+  );
+
 export const arriveOrder = (
   id: string,
   body: Types["OrderCommand"],

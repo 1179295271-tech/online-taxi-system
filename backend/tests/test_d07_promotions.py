@@ -16,7 +16,7 @@ from app.integrations.payment.adapter import Scenario
 from app.main import app
 from app.modules.admin.models import PricingRuleVersion, Promotion, PromotionVersion, VehicleType
 from app.modules.intelligent.models import RouteQuote
-from app.modules.order import service
+from app.modules.order import schedule, service
 from app.modules.order.models import PromotionHold, PromotionQuota, RideOrder
 
 actors = d03.actors
@@ -93,6 +93,47 @@ def test_booking_replay_and_cancel_release(actors, campaign):
         hold = db.scalars(select(PromotionHold).filter_by(order_id=int(order["id"]))).one()
         assert (hold.status, hold.released_reason) == ("RELEASED", "ORDER_CANCELLED")
     assert offer(actors, campaign).status_code == 201
+
+
+def test_scheduled_quota_released_on_final_deadline_and_reused(actors, campaign):
+    now = datetime.now(UTC).replace(microsecond=0)
+    with SessionLocal.begin() as db:
+        db.get(PromotionVersion, campaign[1]).valid_from = (now + timedelta(hours=1)).replace(
+            tzinfo=None
+        )
+
+    def reservation(hours):
+        when = now + timedelta(hours=hours)
+        q = offer(actors, campaign, departure_at=when.isoformat()).json()["data"]
+        return {"type": "RESERVATION", "appointment_at": when.isoformat(), "quote_id": q["quote_id"]}
+
+    first, second = reservation(2), reservation(3)
+
+    def book(body):
+        return d03.client.post(
+            d03.API + "/orders",
+            headers=actors["PASSENGER"] | {"Idempotency-Key": body["quote_id"]},
+            json=body,
+        )
+
+    order = book(first).json()["data"]
+    assert order["status"] == "SCHEDULED" and order["estimated_fare"] == "3.00"
+    assert book(second).json()["error"]["code"] == "PROMOTION_UNAVAILABLE"
+    with SessionLocal() as db:
+        ident = int(order["id"])
+        departure = (now + timedelta(hours=2)).replace(tzinfo=None)
+        assert schedule.timed_transition(db, ident, departure - timedelta(minutes=15)) == "TRIGGER"
+        assert counters(campaign, actors) == (1, 0, 1, 0)
+        deadline = departure + timedelta(minutes=10)
+        assert schedule.timed_transition(db, ident, deadline) == "ACCEPT_DEADLINE"
+        assert schedule.timed_transition(db, ident, deadline) is None
+        assert (
+            db.scalar(select(PromotionHold).filter_by(order_id=ident)).released_reason
+            == "ACCEPT_DEADLINE"
+        )
+    assert counters(campaign, actors) == (0, 0, 0, 0)
+    assert book(second).status_code == 201
+    assert counters(campaign, actors) == (1, 0, 1, 0)
 
 
 def test_failed_create_and_cancel_rollback_with_original_key(actors, campaign, monkeypatch):

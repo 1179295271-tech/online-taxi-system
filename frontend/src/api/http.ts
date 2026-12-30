@@ -30,11 +30,12 @@ http.interceptors.response.use(
       credential.clear();
       window.dispatchEvent(new Event("session-expired"));
     }
-    // 地图、报价和乘客订单操作有页内错误提示，避免轮询时反复弹窗。
+    // 地图、报价、乘客订单与司机收入有页内错误提示，避免轮询时反复弹窗。
     const url = err.config?.url ?? "";
     if (
       !url.startsWith("/map/") &&
       url !== "/quotes" &&
+      url !== "/drivers/me/income" &&
       !/^\/orders\/\d+(\/cancel)?$/.test(url) &&
       !(url === "/orders" && err.config?.method === "post")
     )

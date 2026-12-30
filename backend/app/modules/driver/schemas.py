@@ -5,7 +5,8 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
-from app.common.contracts import ContractModel, Identifier, Money, Version
+from app.common.contracts import ContractModel, Identifier, Money, SignedMoney, Version
+from app.core.http import Page
 from app.modules.intelligent.schemas import PlaceDTO, PointDTO
 from app.modules.order.schemas import OrderStatus, PositionSource
 
@@ -97,6 +98,17 @@ class MaterialReviewSummary(ContractModel):
         return self
 
 
+class PendingOfferDTO(ContractModel):
+    id: Identifier
+    order_id: Identifier
+    expected_version: Version
+    deadline: AwareDatetime
+    appointment_at: AwareDatetime | None
+    origin: PlaceDTO
+    destination: PlaceDTO
+    estimated_fare: Money
+
+
 class DriverProfileDTO(ContractModel):
     driver_id: Identifier
     qualification_status: ReviewStatus
@@ -104,6 +116,7 @@ class DriverProfileDTO(ContractModel):
     active_vehicle_id: Identifier | None
     vehicles: list[VehicleSummaryDTO]
     review_summary: list[MaterialReviewSummary]
+    pending_offer: PendingOfferDTO | None = None
 
     @model_validator(mode="after")
     def profile_consistency(self):
@@ -179,3 +192,33 @@ class HallOrderSummary(ContractModel):
     accept_deadline: AwareDatetime
     created_at: AwareDatetime
     estimated_fare: Money | None = None
+
+
+class IncomeEntryType(StrEnum):
+    INCOME = "INCOME"
+    REFUND = "REFUND"
+
+
+class IncomeEntryDTO(ContractModel):
+    """一笔结算流水：INCOME 入账为正，REFUND 退款冲正为负（有符号金额）。"""
+
+    id: Identifier
+    order_id: Identifier
+    order_no: str = Field(min_length=1, max_length=32)
+    entry_type: IncomeEntryType
+    amount: SignedMoney
+    occurred_at: AwareDatetime
+
+
+class IncomeSummaryDTO(ContractModel):
+    total_income: Money
+    total_refund: Money
+    net_income: SignedMoney
+    entry_count: Annotated[int, Field(ge=0, strict=True)]
+
+
+class DriverIncomeDTO(ContractModel):
+    from_at: AwareDatetime | None
+    to_at: AwareDatetime | None
+    summary: IncomeSummaryDTO
+    entries: Page[IncomeEntryDTO]

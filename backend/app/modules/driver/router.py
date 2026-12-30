@@ -1,11 +1,14 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
+from pydantic import AwareDatetime
 
 from app.core.dependencies import DB, Role, User, require
 from app.core.http import Page, Result, error_responses, ok
+from app.modules.driver import income as income_service
 from app.modules.driver import service
 from app.modules.driver.schemas import (
+    DriverIncomeDTO,
     DriverProfileDTO,
     HallOrderSummary,
     LocationAcceptedDTO,
@@ -106,3 +109,27 @@ def hall(
 def upload_location(request: Request, db: DB, user: User, body: LocationUploadRequest):
     driver_role(user)
     return ok(request, service.record_location(db, user, body))
+
+
+@router.get(
+    "/drivers/me/income",
+    responses=error_responses(404, 422),
+    response_model=Result[DriverIncomeDTO],
+    summary="司机收入汇总与结算流水",
+)
+def driver_income(
+    request: Request,
+    db: DB,
+    user: User,
+    from_at: Annotated[AwareDatetime | None, Query(alias="from")] = None,
+    to_at: Annotated[AwareDatetime | None, Query(alias="to")] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    account = driver_role(user)
+    return ok(
+        request,
+        income_service.driver_income(
+            db, account, from_at=from_at, to_at=to_at, page=page, page_size=page_size
+        ),
+    )

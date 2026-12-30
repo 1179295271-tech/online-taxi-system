@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import pytest
 import test_d03_concurrency as d03
 from sqlalchemy import func, select
 
@@ -12,11 +13,14 @@ from app.modules.order import service
 from app.modules.order.models import PromotionHold, PromotionQuota
 
 
-def test_last_slot_has_one_winner_and_can_be_rebooked_after_cancel(environment):
+@pytest.mark.parametrize("limit", ["activity", "passenger"])
+def test_last_slot_has_one_winner_and_can_be_rebooked_after_cancel(environment, limit):
     factory, accounts = environment
     now = datetime.now(UTC).replace(tzinfo=None)
     with factory.begin() as db:
-        activity = Promotion(code=uuid4().hex, name="D07 quota", total_quota=1)
+        activity = Promotion(
+            code=uuid4().hex, name="D07 quota", total_quota=1 if limit == "activity" else 8
+        )
         db.add(activity)
         db.flush()
         version = PromotionVersion(
@@ -31,8 +35,15 @@ def test_last_slot_has_one_winner_and_can_be_rebooked_after_cancel(environment):
         db.flush()
         activity_id, version_id = activity.id, version.id
 
-    def booking(index):
-        body = d03.quoted(environment, index, promotion_version_id=str(version_id))
+    def booking(index, slot):
+        appointment = (
+            now.replace(tzinfo=UTC, microsecond=0) + timedelta(hours=slot + 1)
+            if limit == "passenger"
+            else None
+        )
+        body = d03.quoted(
+            environment, index, promotion_version_id=str(version_id), appointment=appointment
+        )
         key = uuid4().hex
 
         def invoke():
@@ -47,8 +58,8 @@ def test_last_slot_has_one_winner_and_can_be_rebooked_after_cancel(environment):
 
         return invoke
 
-    contenders = list(range(15, 23))
-    commands = [booking(i) for i in contenders]
+    contenders = list(range(24, 32)) if limit == "activity" else [24] * 8
+    commands = [booking(index, slot) for slot, index in enumerate(contenders)]
     results = d03.run_race(commands)
     winners = [
         (i, result)

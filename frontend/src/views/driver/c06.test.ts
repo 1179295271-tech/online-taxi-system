@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { effectScope } from "vue";
+import type { Types } from "../../api/http";
+import { driverIncome } from "../../api/driver";
 import {
   arriveOrder,
   endOrder,
@@ -8,6 +10,7 @@ import {
   startOrder,
 } from "../../api/order";
 import { sampleOrder } from "../passenger/fixtures";
+import { incomeFilters, useIncome } from "./useIncome";
 import { useTrip } from "./useTrip";
 
 vi.mock("../../api/order", () => ({
@@ -17,6 +20,7 @@ vi.mock("../../api/order", () => ({
   startOrder: vi.fn(),
   endOrder: vi.fn(),
 }));
+vi.mock("../../api/driver", () => ({ driverIncome: vi.fn() }));
 vi.mock("../../api/http", () => ({}));
 
 const summary = (status: typeof sampleOrder.status) => ({
@@ -227,4 +231,56 @@ it("页面隐藏时暂停轮询，恢复可见后继续", async () => {
   await vi.advanceTimersByTimeAsync(0);
   expect(getOrder).toHaveBeenCalledTimes(2);
   expect(trip.order.value).toEqual(accepted);
+});
+
+const incomePage: Types["DriverIncomeDTO"] = {
+  from_at: null,
+  to_at: null,
+  summary: {
+    total_income: "8.00",
+    total_refund: "3.00",
+    net_income: "5.00",
+    entry_count: 2,
+  },
+  entries: { items: [], page: 1, page_size: 20, total: 2 },
+};
+
+it("收入日期筛选按北京时间整日转为左闭右开区间", () => {
+  expect(incomeFilters("2027-01-02", "2027-01-03")).toEqual({
+    from: "2027-01-01T16:00:00.000Z",
+    to: "2027-01-03T16:00:00.000Z",
+  });
+  expect(incomeFilters("", "")).toEqual({ from: undefined, to: undefined });
+  expect(incomeFilters("2027-01-02", "")).toEqual({
+    from: "2027-01-01T16:00:00.000Z",
+    to: undefined,
+  });
+});
+
+it("收入加载只采用最新响应，失败保留上次快照", async () => {
+  const income = scope.run(() => useIncome())!;
+  vi.mocked(driverIncome).mockResolvedValueOnce(incomePage);
+  await income.load({ page: 1 });
+  expect(driverIncome).toHaveBeenCalledWith({ page: 1 });
+  expect(income.data.value).toEqual(incomePage);
+  vi.mocked(driverIncome).mockRejectedValueOnce(new Error("offline"));
+  await income.load({ page: 2 });
+  expect(income.error.value).toContain("上次");
+  expect(income.data.value).toEqual(incomePage);
+  let finish!: (value: Types["DriverIncomeDTO"]) => void;
+  vi.mocked(driverIncome).mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const slow = income.load({ page: 1 });
+  const latest = {
+    ...incomePage,
+    entries: { ...incomePage.entries, page: 2 },
+  };
+  vi.mocked(driverIncome).mockResolvedValueOnce(latest);
+  await income.load({ page: 2 });
+  finish(incomePage);
+  await slow;
+  expect(income.data.value).toEqual(latest);
 });
