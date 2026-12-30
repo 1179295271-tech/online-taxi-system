@@ -387,11 +387,11 @@
 - 负责人为C，建议分支为`feature/C08-功能英文名`。
 - 前置任务为C02、C03。
 - 实现内容为补齐版本发布、有效期/额度、车辆车型维护与启停；提供公开可用优惠目录和条件。
-- 提供或消费的接口包括`GET /admin/vehicles`、`POST /admin/vehicles`、`PATCH /admin/vehicles/{id}`、`GET /admin/vehicle-types`、`POST /admin/vehicle-types`、`PATCH /admin/vehicle-types/{id}`、`POST /admin/pricing-versions`、`GET /admin/pricing-versions`、`POST /admin/promotions`、`GET /admin/promotions`、`GET /promotions`。
+- 提供或消费的接口包括`GET /admin/vehicles`、`POST /admin/vehicles`、`PATCH /admin/vehicles/{id}`、`GET /admin/vehicle-types`、`POST /admin/vehicle-types`、`PATCH /admin/vehicle-types/{id}`、`POST /admin/pricing-versions`、`GET /admin/pricing-versions`、`POST /admin/promotions`、`GET /admin/promotions`、`GET /promotions`、`POST /admin/pricing-versions/trial`。
 - 服务交接为版本供 D07，配置试算调用 FareService，避免C重复计价。
 - 验收条件为调价不改历史；重叠版本提示；总额度/用户限次并发条件明确；司机车辆不可绕过审核。
 - 对应需求为FR-22、FR-25、FR-26。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为待创建。
 
 <a id="d07"></a>
 
