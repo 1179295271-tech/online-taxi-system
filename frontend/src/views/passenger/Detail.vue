@@ -66,6 +66,10 @@ const time = (value: string) => businessTime.format(new Date(value));
       <small v-if="polling">等待期间每 3 秒自动刷新</small>
       <p v-if="sample">固定示例，以下均为模拟数据，不会生成真实行程。</p>
       <p v-else-if="data.simulated" class="simulation">含教学模拟数据</p>
+      <small v-if="data.status === 'SCHEDULED'">
+        将于 {{ time(data.dispatch_at) }} 自动开始派单（预约出发前 15
+        分钟），开始前可随时取消。
+      </small>
       <div class="route">
         <div><span>起</span>{{ data.origin.name }}</div>
         <div><span>终</span>{{ data.destination.name }}</div>
@@ -79,6 +83,10 @@ const time = (value: string) => businessTime.format(new Date(value));
         <template v-if="data.appointment_at">
           <dt>预约出发</dt>
           <dd>{{ time(data.appointment_at) }}</dd>
+          <dt>开始派单</dt>
+          <dd>{{ time(data.dispatch_at) }}</dd>
+          <dt>最晚接单</dt>
+          <dd>{{ time(data.accept_deadline) }}</dd>
         </template>
         <dt>司机与车辆</dt>
         <dd v-if="data.driver && data.vehicle">

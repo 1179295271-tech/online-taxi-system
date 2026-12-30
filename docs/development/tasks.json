@@ -589,15 +589,17 @@
         "FR-08",
         "FR-12"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/31",
       "uses": [
         "POST /quotes",
         "POST /orders",
         "GET /orders",
         "GET /orders/{id}",
         "POST /orders/{id}/cancel"
-      ]
+      ],
+      "delivery": "docs/development/b06-passenger-reservation.md",
+      "review_note": "B06按组长安排由C代做：预约报价确认后提交RESERVATION建单（appointment_at一致）、未决请求记录含类型与预约时刻并同键重试（断线重查不重复下单）、QUOTE_CHANGED按原预约时刻重询、详情展示预约出发/开始派单/最晚接单并对待触发SCHEDULED轮询与取消、历史支持预约类型筛选；消费D06（PR #29）。"
     },
     {
       "id": "B07",
