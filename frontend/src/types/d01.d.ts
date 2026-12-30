@@ -522,6 +522,40 @@ export interface components {
             /** Trace Id */
             trace_id: string;
         };
+        /** RefundDTO */
+        RefundDTO: {
+            /** Amount */
+            amount: string;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Last Error */
+            last_error: string | null;
+            /** Order Id */
+            order_id: string;
+            /** Payment Id */
+            payment_id: string;
+            /** Provider Ref */
+            provider_ref: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "PENDING" | "CONFIRMED" | "FAILED" | "UNKNOWN";
+            /** Ticket Id */
+            ticket_id: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** RefundRequest */
         RefundRequest: {
             /** Amount */

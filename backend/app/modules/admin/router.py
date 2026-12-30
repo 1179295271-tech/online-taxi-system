@@ -1,10 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from pydantic import AwareDatetime, BaseModel
 from sqlalchemy import func, select
 
-from app.common.contracts import Identifier, Money
+from app.common.contracts import IdempotencyKey, Identifier, Money
 from app.core.dependencies import DB, Role, require
 from app.core.http import Page, Result, error_responses, ok
 from app.modules.admin import configuration, monitoring, tickets
@@ -431,10 +431,17 @@ def list_admin_tickets(
     response_model=Result[TicketDTO],
     summary="工单处理",
 )
-def resolve_ticket(request: Request, db: DB, id: str, body: ResolveTicketRequest, admin=admin_access):
+def resolve_ticket(
+    request: Request,
+    db: DB,
+    id: str,
+    body: ResolveTicketRequest,
+    key: Annotated[IdempotencyKey | None, Header(alias="Idempotency-Key")] = None,
+    admin=admin_access,
+):
     return ok(
         request,
-        tickets.resolve(db, _actor(admin), id, body, "", trace_id=request.state.trace_id),
+        tickets.resolve(db, _actor(admin), id, body, key or "", trace_id=request.state.trace_id),
     )
 
 

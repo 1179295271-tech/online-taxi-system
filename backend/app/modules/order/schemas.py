@@ -145,6 +145,28 @@ class RefundRequest(ContractModel):
     reason: str = Field(min_length=1, max_length=200)
 
 
+class RefundDTO(ContractModel):
+    id: Identifier
+    payment_id: Identifier
+    order_id: Identifier
+    ticket_id: Identifier | None
+    amount: Money
+    status: Literal["PENDING", "CONFIRMED", "FAILED", "UNKNOWN"]
+    provider_ref: str | None
+    confirmed_at: AwareDatetime | None
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+    last_error: str | None
+
+    @model_validator(mode="after")
+    def confirmed_refund(self):
+        if (self.status == "CONFIRMED") != (self.confirmed_at is not None):
+            raise ValueError("Only confirmed refunds carry confirmed_at")
+        if self.status == "CONFIRMED" and not self.provider_ref:
+            raise ValueError("Confirmed refunds require provider_ref")
+        return self
+
+
 class DriverDTO(ContractModel):
     id: Identifier
     display_name: str
