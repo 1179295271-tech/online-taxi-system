@@ -525,7 +525,7 @@
 - 服务交接为给 C11提供run_id/metrics，指标定义见algorithms。
 - 验收条件为同数据种子策略对照；报告等待/成功/空驶，MAE/MAPE零标签失败回退；不达目标如实记录。
 - 对应需求为FR-30、FR-31、FR-32、FR-33、FR-34。
-- 当前进行中，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/43。
 
 <a id="c11"></a>
 
