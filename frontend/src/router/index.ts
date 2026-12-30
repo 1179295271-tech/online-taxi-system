@@ -12,6 +12,10 @@ export const router = createRouter({
     { path: "/login", component: () => import("../views/auth/Login.vue") },
     ...passengerRoutes,
     { path: "/driver", component: () => import("../views/driver/Home.vue") },
+    {
+      path: "/driver/trip",
+      component: () => import("../views/driver/Trip.vue"),
+    },
     { path: "/admin", component: () => import("../views/admin/Home.vue") },
     { path: "/profile", component: () => import("../views/auth/Profile.vue") },
     { path: "/orders", component: () => import("../views/order/Orders.vue") },
