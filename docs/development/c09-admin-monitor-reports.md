@@ -61,4 +61,4 @@ cd .. && python scripts/dev.py --check && python scripts/check_team_plan.py
 - D08：退款执行接口与退款页面待其合入后补；报表是否需要增加退款记录维度待 D08 字段确定。
 - `GET /drivers/me/income` 与本报表 `settlements` 共用同一 `settlement_entry` 事实与口径。
 
-评审见 PR 链接（创建后补），D05/D08 确认后把 C09 状态更新为 done。
+评审见 [PR #38](https://github.com/1179295271-tech/online-taxi-system/pull/38)，D05/D08 确认后把 C09 状态更新为 done。
