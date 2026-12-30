@@ -43,4 +43,4 @@ cd .. && python scripts/dev.py --check
 - `access.test.ts`：`/driver/trip` 仅 DRIVER。
 - 后端无改动、无迁移。
 
-评审见 PR 链接（创建后补），D04/B05 确认后把 C06 状态更新为 done（收入/评价部分待 D05/B07）。
+评审见 [PR #27](https://github.com/1179295271-tech/online-taxi-system/pull/27)，D04/B05 确认后把 C06 状态更新为 done（收入/评价部分待 D05/B07）。
