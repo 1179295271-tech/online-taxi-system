@@ -36,7 +36,7 @@ def digest(token: str):
 
 
 def login(db: Session, credentials: Credentials, peer: str = "unknown") -> SessionInfo:
-    reservation = login_limit.reserve(db, credentials.phone, peer)
+    login_limit.check_source(db, peer, credentials.phone)
     account = db.scalar(select(UserAccount).filter_by(phone=credentials.phone))
     try:
         password_valid = hasher.verify(
@@ -44,6 +44,9 @@ def login(db: Session, credentials: Credentials, peer: str = "unknown") -> Sessi
         )
     except VerificationError:
         password_valid = False
+    login_limit.record_outcome(
+        db, credentials.phone, bool(account and password_valid and account.status == "ACTIVE")
+    )
     if account is None:
         raise BusinessError(401, "INVALID_CREDENTIALS", "该手机号未注册")
     if not password_valid or account.status != "ACTIVE":
@@ -51,7 +54,6 @@ def login(db: Session, credentials: Credentials, peer: str = "unknown") -> Sessi
     token = secrets.token_urlsafe(32)
     expires = utcnow() + timedelta(minutes=settings.session_minutes)
     # Atomic issuance also checks for a concurrent disable, phone or credential change.
-    login_limit.release_success(db, reservation)
     issued = db.execute(
         insert(AuthSession.__table__).from_select(
             ["account_id", "session_version", "token_digest", "expires_at"],

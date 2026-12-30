@@ -60,13 +60,13 @@ def test_phone_quota_is_shared_between_requests_and_expires(monkeypatch):
                 1
                 <= int(r.headers["Retry-After"])
                 == err["details"]["retry_after_s"]
-                <= settings.login_window_seconds
+                <= settings.login_cooldown_seconds
             )
     with SessionLocal.begin() as db:
         db.execute(
             update(LoginWindow)
             .filter_by(scope=login_limit.scope("phone", phone))
-            .values(expires_at=service.utcnow())
+            .values(blocked_until=service.utcnow())
         )
     assert attempt(7).status_code == 401
 
@@ -108,11 +108,34 @@ def account(monkeypatch, tmp_path):
         db.execute(delete(UserAccount).filter_by(id=pk))
 
 
-def test_phone_limit_preserves_prior_failures_and_blocks_valid_password(account, monkeypatch):
+def test_success_resets_streak(account, monkeypatch):
     phone, _ = account
     monkeypatch.setattr(settings, "login_phone_limit", 2)
-    for password, status in [("bad", 401), ("private-pass", 200), ("bad", 401), ("private-pass", 429)]:
+    for password, status in [("bad", 401), ("private-pass", 200), ("bad", 401), ("private-pass", 200)]:
         assert client.post("auth/login", json=credentials(phone, password)).status_code == status
+
+
+def test_rolling_two_minutes_sixth_starts_one_minute_cooldown(account, monkeypatch):
+    phone, _ = account
+    started = service.utcnow()
+
+    def attempt(seconds, expected, *, valid=False, wait=None):
+        monkeypatch.setattr(login_limit, "now_utc", lambda: started + timedelta(seconds=seconds))
+        password = "private-pass" if valid else "bad"
+        r = client.post("auth/login", json=credentials(phone, password))
+        assert r.status_code == expected
+        if wait is not None:
+            assert r.json()["error"]["details"] == {"scope": "phone", "retry_after_s": wait}
+            assert int(r.headers["Retry-After"]) == wait
+
+    # At t=120 the first error falls outside the rolling window; later failures still count.
+    for t in [0, 35, 50, 70, 90, 120]:
+        attempt(t, 401)
+    attempt(130, 429, valid=True, wait=60)
+    attempt(150, 429, wait=40)
+    attempt(189.5, 429, valid=True, wait=1)
+    attempt(190, 200, valid=True)
+    attempt(191, 401)
 
 
 def test_disable_reenable_file_permissions_and_audit(account, caplog):

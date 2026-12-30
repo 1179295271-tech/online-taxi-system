@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onUnmounted, ref, watch } from "vue";
+import axios from "axios";
 import { useRouter } from "vue-router";
 import { User, Right } from "@element-plus/icons-vue";
 import { useAuth } from "../../stores/auth";
@@ -7,7 +8,38 @@ import { homes } from "../../router/access";
 import PasswordField from "./PasswordField.vue";
 const router = useRouter();
 const auth = useAuth();
-const phone = ref("");
+const keyPrefix = "tongtu.loginWait.";
+const lastPhoneKey = keyPrefix + "lastPhone";
+const lastPhone = sessionStorage.getItem(lastPhoneKey) || "";
+function deadline(key: string) {
+  const until = Number(sessionStorage.getItem(keyPrefix + key)) || 0;
+  if (until && until <= Date.now()) sessionStorage.removeItem(keyPrefix + key);
+  return until;
+}
+const phone = ref(
+  Math.max(deadline(lastPhone), deadline("source")) > Date.now()
+    ? lastPhone
+    : "",
+);
+if (!phone.value) sessionStorage.removeItem(lastPhoneKey);
+const seconds = ref(0);
+let timer: number | undefined;
+function syncCountdown() {
+  window.clearInterval(timer);
+  const until = Math.max(deadline(phone.value), deadline("source"));
+  function tick() {
+    seconds.value = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+    if (!seconds.value) {
+      window.clearInterval(timer);
+      if (sessionStorage.getItem(lastPhoneKey) === phone.value)
+        sessionStorage.removeItem(lastPhoneKey);
+    }
+  }
+  tick();
+  if (seconds.value) timer = window.setInterval(tick, 250);
+}
+watch(phone, syncCountdown, { immediate: true });
+onUnmounted(() => window.clearInterval(timer));
 const password = ref("");
 const busy = ref(false);
 const roles = ["乘客", "司机", "管理员"];
@@ -16,13 +48,29 @@ function fill(i: number) {
   password.value = "RideDemo!26";
 }
 async function submit() {
-  if (busy.value) return;
+  if (busy.value || seconds.value) return;
+  const submittedPhone = phone.value;
   busy.value = true;
   try {
     await auth.signIn({ phone: phone.value, password: password.value });
     if (auth.user) await router.replace(homes[auth.user.role]);
-  } catch {
-    /* The shared interceptor displays request errors. */
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 429) {
+      const detail = err.response.data?.error;
+      const wait = Number(detail?.details?.retry_after_s);
+      if (
+        detail?.code === "LOGIN_RATE_LIMITED" &&
+        Number.isFinite(wait) &&
+        wait > 0
+      ) {
+        const key =
+          detail.details.scope === "source" ? "source" : submittedPhone;
+        const started = Date.now();
+        sessionStorage.setItem(keyPrefix + key, String(started + wait * 1000));
+        sessionStorage.setItem(lastPhoneKey, submittedPhone);
+        syncCountdown();
+      }
+    }
   } finally {
     busy.value = false;
   }
@@ -44,8 +92,10 @@ async function submit() {
       />
     </div>
     <PasswordField v-model="password" autocomplete="current-password" />
-    <button class="primary" type="submit" :disabled="busy">
-      {{ busy ? "正在登录…" : "登录" }}<Right />
+    <button class="primary" type="submit" :disabled="busy || seconds > 0">
+      {{
+        seconds ? `操作频繁，${seconds} 秒后重试` : busy ? "正在登录…" : "登录"
+      }}<Right v-if="!seconds" />
     </button>
     <div v-if="auth.demo" class="quick">
       <div>填入演示账号</div>
