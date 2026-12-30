@@ -618,6 +618,9 @@ class OutboxEvent(Base):
     )
     event_type = sa.Column("event_type", sa.VARCHAR(32), nullable=False, comment="事件类型")
     payload_json = sa.Column("payload_json", sa.JSON, nullable=False, comment="必要载荷")
+    next_attempt_at = sa.Column(
+        sa.DateTime().with_variant(mysql.DATETIME(fsp=3), "mysql"), nullable=True
+    )
     published_at = sa.Column(
         "published_at",
         sa.DateTime().with_variant(mysql.DATETIME(fsp=3), "mysql"),

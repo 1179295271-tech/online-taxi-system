@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     amap_web_service_key: SecretStr | None = None
     web_origin: str = "http://localhost:5173"
     internal_events_token: SecretStr | None = None
+    internal_events_port: int = Field(default=8000, ge=1, le=65535)
     login_window_seconds: int = Field(default=60, ge=1, le=3600)
     login_failure_window_seconds: int = Field(default=120, ge=1, le=3600)
     login_cooldown_seconds: int = Field(default=60, ge=1, le=3600)

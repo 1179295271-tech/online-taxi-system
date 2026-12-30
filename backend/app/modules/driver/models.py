@@ -208,6 +208,11 @@ class DriverLocation(Base):
         comment="司机主键",
     )
     longitude = sa.Column("longitude", sa.DECIMAL(11, 7), nullable=False, comment="经度")
+    order_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("ride_order.id", name="fk_location_order", ondelete="SET NULL"),
+        nullable=True,
+    )
     latitude = sa.Column("latitude", sa.DECIMAL(10, 7), nullable=False, comment="纬度")
     coord_system = sa.Column(
         "coord_system", sa.VARCHAR(16), nullable=False, server_default="GCJ02", comment="坐标系"

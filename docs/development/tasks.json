@@ -896,7 +896,7 @@
         "FR-28",
         "FR-29"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /internal/events"
