@@ -200,6 +200,21 @@ class PrivateFile(Base):
 _file_key = mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite")
 
 
+class EventDelivery(Base):
+    """Shared transport receipts; the Outbox publisher owns business events and retry state."""
+
+    __tablename__ = "event_delivery"
+    __table_args__ = (
+        sa.Index("idx_delivery_order_cursor", "order_id", "id"),
+        {"sqlite_autoincrement": True},
+    )
+    id = sa.Column(_file_key, primary_key=True, autoincrement=True)
+    order_id = sa.Column(_file_key, sa.ForeignKey("ride_order.id"), nullable=False)
+    event_id = sa.Column(
+        _file_key, sa.ForeignKey("outbox_event.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+
+
 class ProfileAvatar(Base):
     __tablename__ = "profile_avatar"
     account_id = sa.Column(
