@@ -64,4 +64,4 @@ python scripts/check_team_plan.py
 - `c06.test.ts` 现有 10 项（履约 8 + 收入 2）：收入日期筛选整日换算、收入加载最新响应覆盖与失败保留快照；`access.test.ts` `/driver/trip` 与 `/driver/income` 仅 DRIVER。
 - 无迁移（settlement_entry 为既有表）。
 
-评审见 PR 链接（创建后补）；D04/B05 确认后把 C06 状态更新为 done（评价部分待 B07）。
+评审见履约页 [PR #27](https://github.com/1179295271-tech/online-taxi-system/pull/27) 与司机收入 [PR #28](https://github.com/1179295271-tech/online-taxi-system/pull/28)；D04/B05 确认后把 C06 状态更新为 done（评价部分待 B07）。
