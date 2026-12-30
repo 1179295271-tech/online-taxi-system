@@ -410,13 +410,14 @@
         "FR-28",
         "FR-33"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/17",
       "uses": [
         "POST /orders/{id}/arrive",
         "POST /orders/{id}/start",
         "POST /orders/{id}/end"
-      ]
+      ],
+      "review_note": "D04 三命令、实际观测、冻结账单和 MySQL 并发验证已交付；已同步最新 C05/B04/C10，通过 C05 位置上传 HTTP 调用真实 D04 服务的联调，待 C06/B05 页面及消费方评审。见 docs/development/d04-trip-billing.md。"
     },
     {
       "id": "C06",

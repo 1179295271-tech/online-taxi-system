@@ -7,13 +7,14 @@ from app.common.contracts import IdempotencyKey, Identifier
 from app.core.dependencies import DB, Role, User, require
 from app.core.http import Page, Result, error_responses, ok
 
-from . import service
+from . import service, trip
 from .quote import create_quote
 from .read import get_order, list_orders
 from .schemas import (
     AcceptOrderRequest,
     CancelOrderRequest,
     CreateOrderRequest,
+    OrderCommand,
     OrderDTO,
     OrderStatus,
     OrderSummary,
@@ -116,3 +117,33 @@ def accept_order(
     request: Request, db: DB, user: User, id: Identifier, body: AcceptOrderRequest, key: Key
 ):
     return ok(request, service.accept(db, user, id, body, key))
+
+
+@router.post(
+    "/orders/{id}/arrive",
+    response_model=Result[OrderDTO],
+    responses=error_responses(403, 404, 409, 422, 503),
+    summary="履约司机到达上车点",
+)
+def arrive_order(request: Request, db: DB, user: User, id: Identifier, body: OrderCommand, key: Key):
+    return ok(request, trip.arrive(db, user, id, body, key))
+
+
+@router.post(
+    "/orders/{id}/start",
+    response_model=Result[OrderDTO],
+    responses=error_responses(403, 404, 409, 422, 503),
+    summary="履约司机开始载客",
+)
+def start_order(request: Request, db: DB, user: User, id: Identifier, body: OrderCommand, key: Key):
+    return ok(request, trip.start(db, user, id, body, key))
+
+
+@router.post(
+    "/orders/{id}/end",
+    response_model=Result[OrderDTO],
+    responses=error_responses(403, 404, 409, 422, 503),
+    summary="冻结实际账单或返回待核查结果",
+)
+def end_order(request: Request, db: DB, user: User, id: Identifier, body: OrderCommand, key: Key):
+    return ok(request, trip.end(db, user, id, body, key))

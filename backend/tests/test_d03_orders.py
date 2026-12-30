@@ -15,7 +15,14 @@ from app.modules.auth.service import digest
 from app.modules.driver.models import DriverProfile, Vehicle
 from app.modules.intelligent.models import RouteQuote
 from app.modules.order import service
-from app.modules.order.models import DispatchOffer, OrderStatusLog, OutboxEvent, RequestDedup, RideOrder
+from app.modules.order.models import (
+    DispatchOffer,
+    OrderStatusLog,
+    OutboxEvent,
+    RequestDedup,
+    RideOrder,
+    TripSample,
+)
 from app.modules.order.schemas import OrderDTO
 
 API = "/api/v1"
@@ -90,6 +97,7 @@ def actors():
         db.execute(delete(OutboxEvent))
         db.execute(delete(OrderStatusLog))
         db.execute(delete(DispatchOffer))
+        db.execute(delete(TripSample))
         db.execute(delete(RideOrder))
         db.execute(delete(RouteQuote))
         db.execute(delete(RequestDedup).where(RequestDedup.action.like("order.%")))

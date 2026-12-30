@@ -39,3 +39,27 @@ export const acceptOrder = (
     body,
     key,
   );
+
+export const arriveOrder = (
+  id: string,
+  body: Types["OrderCommand"],
+  key: string,
+) =>
+  post<Types["OrderDTO"]>(
+    `/orders/${encodeURIComponent(id)}/arrive`,
+    body,
+    key,
+  );
+export const startOrder = (
+  id: string,
+  body: Types["OrderCommand"],
+  key: string,
+) =>
+  post<Types["OrderDTO"]>(`/orders/${encodeURIComponent(id)}/start`, body, key);
+// A 200 response may still be IN_TRIP/REVIEW_REQUIRED. Show the returned bill status.
+export const endOrder = (
+  id: string,
+  body: Types["OrderCommand"],
+  key: string,
+) =>
+  post<Types["OrderDTO"]>(`/orders/${encodeURIComponent(id)}/end`, body, key);

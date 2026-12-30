@@ -135,6 +135,9 @@ class RideOrder(Base):
         "actual_duration_s", sa.DECIMAL(12, 3), nullable=True, comment="实际载客秒数"
     )
     fare_detail_json = sa.Column("fare_detail_json", sa.JSON, nullable=True, comment="结算明细")
+    billing_status = sa.Column(sa.VARCHAR(24), nullable=False, server_default="NOT_READY")
+    billing_review_reason = sa.Column(sa.VARCHAR(500), nullable=True)
+    service_eta_json = sa.Column(sa.JSON, nullable=True)
     actual_fare = sa.Column("actual_fare", sa.DECIMAL(10, 2), nullable=True, comment="最终应付")
     paid_at = sa.Column(
         "paid_at",
@@ -332,6 +335,9 @@ class TripSample(Base):
     quality = sa.Column(
         "quality", sa.VARCHAR(16), nullable=False, server_default="VALID", comment="质量"
     )
+    coord_system = sa.Column(sa.VARCHAR(16), nullable=False, server_default="GCJ02")
+    received_at = sa.Column(sa.DateTime().with_variant(mysql.DATETIME(fsp=3), "mysql"), nullable=True)
+    input_digest = sa.Column(sa.CHAR(64), nullable=True)
 
 
 class PaymentRecord(Base):
