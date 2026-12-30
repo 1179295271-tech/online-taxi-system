@@ -136,7 +136,7 @@ def get_account(request: Request, db: DB, id: str):
 @router.patch(
     "/admin/accounts/{id}",
     response_model=Result[AccountStatusChangeResult],
-    responses=error_responses(404, 422),
+    responses=error_responses(404, 409, 422),
     summary="账户启停",
 )
 def change_account_status(

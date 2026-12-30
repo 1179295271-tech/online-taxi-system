@@ -29,3 +29,12 @@ A01 对应 FR-01 至 FR-03。已接通的登录、退出、当前账户与健康
 - 每个审核版本通过 identity_document 关联正反面、姓名、证件类型、加密号码及本人照。完整号码不进入资料响应。生产配置 IDENTITY_DOCUMENT_KEY（Fernet 密钥），开发环境自动在 PRIVATE_FILE_ROOT 保存 .identity.key，备份时应保留对应密钥。审核服务可在完成授权后解密比对。旧单图申请或缺少驾驶证、行驶证的旧司机申请可通过资料页补充为新版本，原记录仍保留。
 - C03 在审核事务中按账户、最新 IDENTITY 版本复核待审状态，写入 qualification_submission 的 status、reviewer_id、reviewed_at、opinion，同步 user_account.identity_status。资料页及身份服务优先读取最新版本。实名审核通过后出车仍需校验驾驶证及车辆。
 - C03/C07 可复用 app.modules.auth.files 的 get_owned 和 open_authorized；本人、材料记录关联的审核管理员或证据所属工单的处理管理员可读取相应文件。未关联事项的管理员不能任意调阅。C03 受理待审件时可用 reviewer_id 记录具体经办人，待审对外 DTO 仍按 C01 隐去审核结论字段，完成审核后再返回审核人和时间。管理端受理与审核操作由 C03/C07 实现。
+
+## A04 登录限流、会话与真实短信验收
+
+- 默认以 60 秒为一个计数窗口，同一手机号允许 5 次失败或尚在验证的尝试，同一来源允许 120 次登录请求。成功只释放本次手机号名额。未注册、密码错误与禁用账户均计数。所有 API 进程共享数据库计数，窗口到期后恢复。返回 429 `LOGIN_RATE_LIMITED`、整数 `error.details.retry_after_s` 和同值的 `Retry-After`。限制可在后端环境配置中调整。来源取自 ASGI 连接地址，代理部署应只信任实际反向代理转发的客户端地址。
+- A03、C03 的路由保持原路径。退出仅撤销当前会话。管理员启停账户时，C03 调用 `IdentityService.change_account_status`，在审计事务中更新会话版本；并发版本变化返回 409。停用后所有设备的旧令牌失效，恢复启用后须重新登录。过期、退出返回 401 `SESSION_EXPIRED`，账户停用或版本变更返回 401 `SESSION_REVOKED`。
+- 私有材料读取和关联入口重新检查会话、文件用途或授权经办关系。他人文件与不存在的文件统一返回 404。业务日志按路由模板记录状态及追踪号。短信请求、云片回复正文、验证码、口令、令牌和证件内容不写入业务日志。
+- 安装新版本先在 backend 虚拟环境运行 `python -m alembic upgrade head`。新增 `login_window` 保存限流范围摘要、次数及截止时间，新迁移父版本为 `b4d1f932ec07`。
+- 开发与测试默认使用 `SMS_PROVIDER=test`。生产配置为 `SMS_PROVIDER=yunpian`，在后端私有环境中提供 `YUNPIAN_API_KEY`，并分别填写 `SMS_REGISTER_TEMPLATE`、`SMS_CHANGE_PHONE_TEMPLATE`。模板应匹配该账户签名和已审核的正文，在验证码位置填写一个 `{code}`。连接超时可通过 `SMS_TIMEOUT_SECONDS` 配置，默认 5 秒。渠道受理后服务端才允许校验该挑战，真实渠道响应不含测试码。网络超时或受理失败保留原发送间隔，待确认挑战不可消费；不自动重发。协议依据见[云片国内单条发送接口](https://www.yunpian.com/official/document/sms/zh_cn/domestic_single_send)。
+- 本地验收使用测试模式和模拟 HTTPS 传输，覆盖注册、换号、有效受理、超时、错误响应及生产环境隔离。复验命令为 `python -m pytest -q tests/test_a04_auth.py tests/test_a02_registration.py tests/test_a03_profile.py tests/test_c03_qualification.py`。真实短信到机尚未验证，是否以测试模式完成课程验收待教师确认。

@@ -46,7 +46,12 @@ def error_responses(*statuses: int) -> dict:
                 status, HTTPStatus(status).phrase
             ),
             "headers": {
-                "X-Trace-Id": {"schema": {"type": "string"}, "description": "与 error.trace_id 一致"}
+                "X-Trace-Id": {"schema": {"type": "string"}, "description": "与 error.trace_id 一致"},
+                **(
+                    {"Retry-After": {"schema": {"type": "integer"}, "description": "等待秒数"}}
+                    if status == 429
+                    else {}
+                ),
             },
         }
         for status in statuses
@@ -97,7 +102,10 @@ def configure_http(app: FastAPI):
 
     @app.exception_handler(BusinessError)
     async def business(request, exc):
-        return failure(request, exc.status, exc.code, exc.message, exc.details)
+        response = failure(request, exc.status, exc.code, exc.message, exc.details)
+        if exc.status == 429 and isinstance(exc.details, dict) and "retry_after_s" in exc.details:
+            response.headers["Retry-After"] = str(exc.details["retry_after_s"])
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):

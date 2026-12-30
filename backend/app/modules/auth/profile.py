@@ -9,7 +9,7 @@ from . import files, registration
 from .document_key import document_cipher
 from .models import AdminStaff, IdentityDocument, ProfileAvatar, UserAccount
 from .schemas import IdentityReview, IdentitySubmission, Profile, ProfileUpdate
-from .service import Principal, identity_status, latest_identity
+from .service import IdentityService, Principal, identity_status, latest_identity
 
 
 def review(row: QualificationSubmission) -> IdentityReview:
@@ -64,6 +64,7 @@ def edit(db: Session, principal: Principal, body: ProfileUpdate) -> Profile:
     if principal.account.role == "DRIVER" and (body.display_name or body.avatar_file_id):
         raise BusinessError(403, "FORBIDDEN", "司机昵称与头像随实名资料更新")
     account = lock_account(db, principal.account.id)
+    IdentityService.require_active(db, principal)
     if change := body.phone_change:
         registration.require_available_phone(db, change.phone, changing=True)
         registration.consume(

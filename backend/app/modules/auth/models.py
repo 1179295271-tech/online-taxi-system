@@ -5,6 +5,15 @@ from app.db.base import Base
 from app.db.timestamp import CreatedAt
 
 
+class LoginWindow(Base):
+    __tablename__ = "login_window"
+    scope = sa.Column(sa.String(64), primary_key=True)
+    attempts = sa.Column(sa.Integer, nullable=False)
+    expires_at = sa.Column(
+        sa.DateTime().with_variant(mysql.DATETIME(fsp=6), "mysql"), nullable=False, index=True
+    )
+
+
 class UserAccount(Base):
     """统一保存账户、角色和启停状态。"""
 

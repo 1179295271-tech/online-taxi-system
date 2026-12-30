@@ -456,7 +456,7 @@
         "FR-03",
         "FR-20"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /auth/login",
