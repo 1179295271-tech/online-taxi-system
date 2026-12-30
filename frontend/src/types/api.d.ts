@@ -39,6 +39,23 @@ export interface paths {
         patch: operations["change_account_status_api_v1_admin_accounts__id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 后台订单监控 */
+        get: operations["admin_orders_api_v1_admin_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/overview": {
         parameters: {
             query?: never;
@@ -170,6 +187,23 @@ export interface paths {
         };
         /** 管理员查询并核实原退款结果 */
         get: operations["get_refund_api_v1_admin_refunds__id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 运营统计报表 */
+        get: operations["admin_reports_api_v1_admin_reports_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1159,6 +1193,101 @@ export interface components {
             audit_id: string;
             status: components["schemas"]["AccountStatus"];
         };
+        /**
+         * AdminOrderDTO
+         * @description 后台订单监控条目：订单摘要、异常标记与全流程状态轨迹。
+         */
+        AdminOrderDTO: {
+            /** Accepted At */
+            accepted_at: string | null;
+            /** Actual Fare */
+            actual_fare: string | null;
+            /** Appointment At */
+            appointment_at: string | null;
+            /** Billing Review Reason */
+            billing_review_reason: string | null;
+            billing_status: components["schemas"]["BillingStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Display Status */
+            display_status: string;
+            /** Driver Id */
+            driver_id: string | null;
+            /** Driver Name */
+            driver_name: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Estimated Fare */
+            estimated_fare: string;
+            /** Id */
+            id: string;
+            /** Open Tickets */
+            open_tickets: number;
+            /** Order No */
+            order_no: string;
+            order_type: components["schemas"]["OrderType"];
+            /** Paid At */
+            paid_at: string | null;
+            /** Passenger Id */
+            passenger_id: string;
+            /** Passenger Name */
+            passenger_name: string;
+            payment_status: components["schemas"]["PaymentStatus"] | null;
+            status: components["schemas"]["OrderStatus"];
+            /** Status History */
+            status_history: components["schemas"]["AdminOrderLogDTO"][];
+            /** Vehicle Plate */
+            vehicle_plate: string | null;
+            /** Vehicle Type Id */
+            vehicle_type_id: string;
+            /** Version */
+            version: number;
+        };
+        /** AdminOrderLogDTO */
+        AdminOrderLogDTO: {
+            /** Actor Id */
+            actor_id: string | null;
+            /** Event */
+            event: string;
+            from_status: components["schemas"]["OrderStatus"] | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Reason */
+            reason: string;
+            to_status: components["schemas"]["OrderStatus"];
+        };
+        /** AdminReportDTO */
+        AdminReportDTO: {
+            /** Daily */
+            daily: components["schemas"]["ReportDailyPoint"][];
+            /** Definitions */
+            definitions: {
+                [key: string]: string;
+            };
+            /**
+             * From At
+             * Format: date-time
+             */
+            from_at: string;
+            orders: components["schemas"]["ReportOrderSummary"];
+            payments: components["schemas"]["ReportPaymentSummary"];
+            settlements: components["schemas"]["ReportSettlementSummary"];
+            /** Timezone */
+            timezone: string;
+            /**
+             * To At
+             * Format: date-time
+             */
+            to_at: string;
+            /** Vehicle Type Id */
+            vehicle_type_id: string | null;
+        };
         /** AdminVehicleDTO */
         AdminVehicleDTO: {
             approval_status: components["schemas"]["ReviewStatus"];
@@ -1827,6 +1956,17 @@ export interface components {
         Page_AccountDTO_: {
             /** Items */
             items: components["schemas"]["AccountDTO"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[AdminOrderDTO] */
+        Page_AdminOrderDTO_: {
+            /** Items */
+            items: components["schemas"]["AdminOrderDTO"][];
             /** Page */
             page: number;
             /** Page Size */
@@ -2522,6 +2662,60 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** ReportDailyPoint */
+        ReportDailyPoint: {
+            /** Collected Total */
+            collected_total: string;
+            /** Date */
+            date: string;
+            /** Orders Created */
+            orders_created: number;
+            /** Payments Succeeded */
+            payments_succeeded: number;
+        };
+        /** ReportOrderSummary */
+        ReportOrderSummary: {
+            /** Abnormal Observation */
+            abnormal_observation: number;
+            /** By Status */
+            by_status: components["schemas"]["ReportStatusCount"][];
+            /** Cancelled */
+            cancelled: number;
+            /** Completed */
+            completed: number;
+            /** Immediate */
+            immediate: number;
+            /** Reservation */
+            reservation: number;
+            /** Total */
+            total: number;
+        };
+        /** ReportPaymentSummary */
+        ReportPaymentSummary: {
+            /** Succeeded Count */
+            succeeded_count: number;
+            /** Succeeded Total */
+            succeeded_total: string;
+        };
+        /** ReportSettlementSummary */
+        ReportSettlementSummary: {
+            /** Income Count */
+            income_count: number;
+            /** Income Total */
+            income_total: string;
+            /** Net Income */
+            net_income: string;
+            /** Refund Count */
+            refund_count: number;
+            /** Refund Total */
+            refund_total: string;
+        };
+        /** ReportStatusCount */
+        ReportStatusCount: {
+            /** Count */
+            count: number;
+            status: components["schemas"]["OrderStatus"];
+        };
         /**
          * ResolveTicketRequest
          * @description POST /admin/tickets/{id}/resolve. Tickets have no version column, so concurrency uses
@@ -2542,6 +2736,12 @@ export interface components {
         /** Result[AccountStatusChangeResult] */
         Result_AccountStatusChangeResult_: {
             data: components["schemas"]["AccountStatusChangeResult"];
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** Result[AdminReportDTO] */
+        Result_AdminReportDTO_: {
+            data: components["schemas"]["AdminReportDTO"];
             /** Trace Id */
             trace_id: string;
         };
@@ -2626,6 +2826,12 @@ export interface components {
         /** Result[Page[AccountDTO]] */
         Result_Page_AccountDTO__: {
             data: components["schemas"]["Page_AccountDTO_"];
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** Result[Page[AdminOrderDTO]] */
+        Result_Page_AdminOrderDTO__: {
+            data: components["schemas"]["Page_AdminOrderDTO_"];
             /** Trace Id */
             trace_id: string;
         };
@@ -3380,6 +3586,90 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_orders_api_v1_admin_orders_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                status?: components["schemas"]["OrderStatus"] | null;
+                order_type?: components["schemas"]["OrderType"] | null;
+                order_no?: string | null;
+                abnormal?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_Page_AdminOrderDTO__"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;
@@ -4356,6 +4646,85 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_reports_api_v1_admin_reports_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                vehicle_type_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_AdminReportDTO_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;

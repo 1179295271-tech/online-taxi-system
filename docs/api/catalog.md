@@ -61,13 +61,13 @@
 | API-051 | `GET /admin/vehicle-types` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-052 | `POST /admin/vehicle-types` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-053 | `PATCH /admin/vehicle-types/{id}` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
-| API-054 | `GET /admin/orders` | C | C | [C09](../development/roadmap.md#c09) | 待开发 | 设计已有 |
+| API-054 | `GET /admin/orders` | C | C | [C09](../development/roadmap.md#c09) | 已有能力 | 设计已有 |
 | API-055 | `POST /admin/tickets/{id}/resolve` | C | C | [C07](../development/roadmap.md#c07) | 已有能力 | 设计已有 |
 | API-056 | `POST /admin/pricing-versions` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 设计已有 |
 | API-057 | `GET /admin/pricing-versions` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-058 | `POST /admin/promotions` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 设计已有 |
 | API-059 | `GET /admin/promotions` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
-| API-060 | `GET /admin/reports` | C | C | [C09](../development/roadmap.md#c09) | 待开发 | 设计已有 |
+| API-060 | `GET /admin/reports` | C | C | [C09](../development/roadmap.md#c09) | 已有能力 | 设计已有 |
 | API-061 | `POST /admin/refunds` | D | C | [D08](../development/roadmap.md#d08) | 已有能力 | 设计已有 |
 | API-062 | `POST /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 设计已有 |
 | API-063 | `GET /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 设计已有 |
@@ -627,11 +627,11 @@
 
 - 操作为`GET /admin/orders`，后端负责人C，调用方C。
 - 权限要求为ADMIN。
-- 请求要点为from/to/status/异常/分页。
-- 返回要点为订单和日志摘要分页。
-- 主要异常为筛选/权限。
+- 请求要点为from/to（created_at 左闭右开）、status、order_type、order_no、abnormal、分页。
+- 返回要点为订单监控分页（AdminOrderDTO：订单摘要、异常标记 open_tickets/billing_status、全流程 status_history）。
+- 主要异常为区间非法/筛选值非法/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C09](../development/roadmap.md#c09)，当前待开发，来源为设计已有。
+- 交付任务[C09](../development/roadmap.md#c09)，当前已有能力，来源为设计已有。
 
 ### API-055 · 工单处理
 
@@ -687,11 +687,11 @@
 
 - 操作为`GET /admin/reports`，后端负责人C，调用方C。
 - 权限要求为ADMIN。
-- 请求要点为range/type/车型。
-- 返回要点为统计图表与口径。
-- 主要异常为区间/口径。
+- 请求要点为from/to（必填，左闭右开，≤366 天）、vehicle_type_id。
+- 返回要点为AdminReportDTO：订单/成功收款/司机结算汇总、按状态分布、按北京时间日序列、口径 definitions。
+- 主要异常为区间无效/车型不存在/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C09](../development/roadmap.md#c09)，当前待开发，来源为设计已有。
+- 交付任务[C09](../development/roadmap.md#c09)，当前已有能力，来源为设计已有。
 
 ### API-061 · 执行批准退款
 
