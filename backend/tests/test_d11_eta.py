@@ -323,3 +323,77 @@ def test_start_refreshes_rf_service_eta(actors, clock, trained, enabled):
     assert datetime.fromisoformat(result["estimated_end_at"]) == datetime.fromisoformat(
         result["service_eta"]["estimated_arrival_at"]
     )
+
+
+def test_dispatch_persists_rf_pickup_and_discards_changed_model(actors, trained, enabled, monkeypatch):
+    from app.modules.driver.models import DriverLocation
+    from app.modules.order.dispatch import DispatchService
+    from app.modules.order.models import DispatchOffer, RideOrder
+
+    order = d03.create(actors).json()["data"]
+    with SessionLocal.begin() as db:
+        row = db.get(RideOrder, int(order["id"]))
+        row.accept_deadline = NOW.replace(tzinfo=None) + timedelta(minutes=5)
+        row.estimated_end_at = NOW.replace(tzinfo=None) + timedelta(minutes=10)
+        location = db.get(DriverLocation, actors["ids"][2])
+        previous = (
+            None
+            if location is None
+            else {
+                key: getattr(location, key)
+                for key in (
+                    "driver_id",
+                    "longitude",
+                    "latitude",
+                    "coord_system",
+                    "collected_at",
+                    "received_at",
+                    "source",
+                )
+            }
+        )
+        if location:
+            db.delete(location)
+            db.flush()
+        db.add(
+            DriverLocation(
+                driver_id=actors["ids"][2],
+                longitude="117.104",
+                latitude="39.1",
+                coord_system="GCJ02",
+                source="SIMULATED",
+                collected_at=NOW.replace(tzinfo=None),
+                received_at=NOW.replace(tzinfo=None),
+            )
+        )
+    try:
+        with SessionLocal() as db:
+            plan = DispatchService.propose(db, NOW)
+        assert len(plan.suggestions) == 1
+        pair = plan.suggestions[0].pair
+        assert pair.pickup_eta.method == "RF" and pair.pickup_eta.segment_type == "PICKUP"
+        assert pair.pickup_eta.model_version == trained["manifest"]["model_version"]
+        pin = settings.eta_model_sha256
+        monkeypatch.setattr(settings, "eta_model_sha256", "0" * 64)
+        with SessionLocal() as db:
+            assert DispatchService.commit(db, plan, lambda: NOW) == []
+        monkeypatch.setattr(settings, "eta_model_sha256", pin)
+        with SessionLocal() as db:
+            assert DispatchService.commit(db, plan, lambda: NOW) == [
+                {"order_id": order["id"], "event": "OFFER"}
+            ]
+        with SessionLocal() as db:
+            offer = db.scalar(select(DispatchOffer).filter_by(order_id=int(order["id"])))
+            assert offer.cost_json["eta_method"] == "RF"
+            assert offer.cost_json["model_version"] == pair.pickup_eta.model_version
+            assert offer.cost_json["model_valid_until"] == trained["manifest"]["valid_until"]
+            assert offer.cost_json["historical_basis_version"] is None
+    finally:
+        with SessionLocal.begin() as db:
+            db.execute(
+                __import__("sqlalchemy")
+                .delete(DriverLocation)
+                .where(DriverLocation.driver_id == actors["ids"][2])
+            )
+            if previous:
+                db.add(DriverLocation(**previous))

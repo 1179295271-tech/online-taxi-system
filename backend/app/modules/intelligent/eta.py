@@ -5,7 +5,7 @@ import math
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from pydantic import AwareDatetime, Field, model_validator
+from pydantic import AwareDatetime, Field, ValidationError, model_validator
 
 from app.common.contracts import ContractModel
 from app.core.config import settings
@@ -43,6 +43,8 @@ class EtaService:
 
     @classmethod
     def from_db(cls, db, network_version: str, basis: HistoricalBasis | None):
+        if settings.app_env == "production" and basis and basis.synthetic:
+            basis = None
         fingerprint = None
         if settings.eta_model_manifest and settings.eta_model_sha256:
             try:
@@ -53,10 +55,21 @@ class EtaService:
                 )
         return cls(network_version, basis, network_sha256=fingerprint)
 
+    @classmethod
+    def from_history(cls, version: str, raw: dict | None, *, production: bool, db=None) -> "EtaService":
+        try:
+            basis = HistoricalBasis.model_validate(raw) if raw else None
+        except ValidationError:
+            basis = None
+        if production and basis and basis.synthetic:
+            basis = None
+        return cls.from_db(db, version, basis) if db is not None else cls(version, basis)
+
     def predict(self, route: RouteDTO, departure_at: datetime, segment: SegmentType) -> EtaDTO:
         if departure_at.tzinfo is None:
             raise ValueError("Departure must have a timezone")
         now = datetime.now(UTC)
+        self.model_synthetic = False
         duration = None
         method, model_version = EtaMethod.HISTORICAL, None
         if route.network_version == self.network_version:

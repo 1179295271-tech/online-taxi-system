@@ -1,4 +1,4 @@
-"""D06 deterministic dispatch and repeatable timed transitions.
+"""D06 timed transitions with D09 batch dispatch.
 
 Snapshot references first, then sorted accounts -> driver -> vehicle -> order -> offers.
 No process-local mutex: SQL locks, state/version CAS and unique pending slots arbitrate.
@@ -21,6 +21,7 @@ from app.modules.driver.models import DriverLocation, DriverProfile, Qualificati
 from app.modules.driver.service import driver_eligibility
 
 from . import promotions
+from .dispatch import DispatchService, Proposal
 from .models import DispatchOffer, RideOrder
 from .policies import OrderEvent, transition
 from .ports import EligibilityRequest
@@ -303,7 +304,12 @@ def propose(
 
 
 def scan(
-    db: Session, *, clock: Callable[[], datetime] = utcnow, limit: int = 100, dispatch: bool = True
+    db: Session,
+    *,
+    clock: Callable[[], datetime] = utcnow,
+    limit: int = 100,
+    dispatch: bool = True,
+    report: Callable[[Proposal], None] | None = None,
 ) -> list[dict]:
     """Each phase rechecks authority. Multiple workers/repeated scans are safe."""
     if not 1 <= limit <= 1000:
@@ -354,37 +360,9 @@ def scan(
                 db.rollback()
                 outcomes.append({"order_id": str(identity), "event": "RETRY"})
     if dispatch:
-        orders = list(
-            db.scalars(
-                select(RideOrder.id)
-                .where(RideOrder.status == "DISPATCHING", RideOrder.accept_deadline > now)
-                .order_by(RideOrder.accept_deadline, RideOrder.id)
-                .limit(limit)
-            )
-        )
-        drivers = list(
-            db.scalars(
-                select(DriverProfile.id)
-                .where(
-                    DriverProfile.online.is_(True),
-                    DriverProfile.busy_order_id.is_(None),
-                    DriverProfile.pending_offer_id.is_(None),
-                )
-                .order_by(DriverProfile.id)
-                .limit(1000)
-            )
-        )
-        db.commit()
-        for order_id in orders:
-            for driver_id in drivers:
-                try:
-                    if propose(db, order_id, driver_id, now, clock=current_time):
-                        outcomes.append({"order_id": str(order_id), "event": "OFFER"})
-                        break
-                except OperationalError as exc:
-                    db.rollback()
-                    if not exc.orig.args or exc.orig.args[0] not in (1205, 1213):
-                        raise
-                except (BusinessError, IntegrityError):
-                    db.rollback()
+        plan = DispatchService.propose(db, now, limit)
+        db.commit()  # Release the snapshot before re-reading under the D03 locks.
+        outcomes.extend(DispatchService.commit(db, plan, current_time))
+        if report:
+            report(plan)
     return outcomes

@@ -2,15 +2,35 @@
 
 import argparse
 import time
+from collections import Counter
 
 from sqlalchemy import text
 
 from app.core.http import BusinessError
 from app.db.session import SessionLocal
 from app.integrations.payment.adapter import get_payment_port
+from app.modules.order.dispatch import Proposal
 from app.modules.order.payment import reconcile_pending
 from app.modules.order.refund import reconcile_pending as reconcile_refunds
 from app.modules.order.schedule import scan
+
+
+def report_dispatch(plan: Proposal) -> None:
+    if not plan.suggestions and not plan.result.unmatched:
+        return
+    waiting = Counter(item.reason for item in plan.result.unmatched)
+    if plan.retry_reason:
+        waiting[plan.retry_reason] += len(plan.suggestions) - plan.committed
+    print(
+        "派单",
+        plan.result.algorithm_version,
+        "已提交",
+        plan.committed,
+        "等待",
+        dict(waiting),
+        flush=True,
+    )
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="业务后台任务（单次扫描）")
@@ -29,7 +49,7 @@ if __name__ == "__main__":
             while True:
                 started = time.monotonic()
                 with SessionLocal() as db:
-                    for outcome in scan(db, limit=args.limit):
+                    for outcome in scan(db, limit=args.limit, report=report_dispatch):
                         print("订单", outcome["order_id"], outcome["event"], flush=True)
                 if not args.watch:
                     break

@@ -3,13 +3,12 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.http import BusinessError
 from app.modules.admin.service import PricingRuleUnavailable, rule_catalog
-from app.modules.intelligent.eta import EtaService, HistoricalBasis
+from app.modules.intelligent.eta import EtaService
 from app.modules.intelligent.models import RouteQuote
 from app.modules.intelligent.routing import RouteService
 from app.modules.intelligent.schemas import EtaMethod, SegmentType
@@ -33,13 +32,10 @@ def create_quote(db: Session, account_id: int, command: QuoteRequest) -> QuoteDT
     destination = routing.match_node(network.version_tag, command.destination)
     route = routing.shortest_path(network.version_tag, origin.node_id, destination.node_id)
     raw_basis = network.region_json.get("historical")
-    try:
-        basis = HistoricalBasis.model_validate(raw_basis) if raw_basis else None
-    except ValidationError:
-        basis = None
-    if basis and basis.synthetic and settings.app_env == "production":
-        basis = None
-    eta_service = EtaService.from_db(db, network.version_tag, basis)
+    eta_service = EtaService.from_history(
+        network.version_tag, raw_basis, production=settings.app_env == "production", db=db
+    )
+    basis = eta_service.basis
     eta = eta_service.predict(route, command.departure_at, SegmentType.SERVICE)
     if eta.method == EtaMethod.UNAVAILABLE:
         raise BusinessError(503, "ETA_UNAVAILABLE", "缺少有效历史速度，暂不能生成费用报价")

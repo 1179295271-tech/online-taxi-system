@@ -1,0 +1,90 @@
+{
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "sqlite": "3.55.0",
+  "algorithm": "D09_HUNGARIAN_V1",
+  "weights": "pickup-30-40-rating-15-load-15-v1",
+  "simulator": "sim-c10-v1",
+  "seed": 42,
+  "size": 200,
+  "offers_per_round": 199,
+  "waiting_per_round": 1,
+  "wait_reasons": {
+    "WAIT_CAPACITY": 1
+  },
+  "repeats": 30,
+  "network": "campus-demo-v1",
+  "nodes": 11,
+  "edges": 18,
+  "historical": "synthetic-observations-v1",
+  "milliseconds": {
+    "snapshot": {
+      "avg": 70.157,
+      "p95": 182.171,
+      "max": 247.036
+    },
+    "routing": {
+      "avg": 10.575,
+      "p95": 21.127,
+      "max": 27.315
+    },
+    "prediction": {
+      "avg": 0.947,
+      "p95": 2.901,
+      "max": 5.649
+    },
+    "matrix": {
+      "avg": 37.82,
+      "p95": 56.363,
+      "max": 62.013
+    },
+    "solve": {
+      "avg": 341.824,
+      "p95": 531.939,
+      "max": 602.651
+    },
+    "commit": {
+      "avg": 118.142,
+      "p95": 258.723,
+      "max": 285.658
+    },
+    "total": {
+      "avg": 589.042,
+      "p95": 836.782,
+      "max": 885.116
+    }
+  },
+  "totals_ms": [
+    623.79,
+    651.791,
+    452.592,
+    548.884,
+    433.444,
+    566.264,
+    438.48,
+    548.587,
+    438.396,
+    529.747,
+    530.333,
+    634.856,
+    493.127,
+    677.479,
+    568.012,
+    720.804,
+    836.782,
+    417.407,
+    406.601,
+    397.661,
+    885.116,
+    623.569,
+    533.001,
+    696.666,
+    638.166,
+    494.68,
+    546.418,
+    830.393,
+    752.463,
+    755.762
+  ],
+  "scope": "C10 synthetic inputs; SQLite file, scan through transaction commits; excludes setup and restore"
+}

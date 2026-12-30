@@ -768,7 +768,7 @@
         "FR-24"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/36",
       "uses": [
         "POST /orders/{id}/shares",
         "DELETE /orders/{id}/shares/{share_id}",
@@ -861,9 +861,11 @@
         "FR-30",
         "FR-31"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
-      "uses": []
+      "uses": [],
+      "delivery": "docs/development/d09-weighted-dispatch.md",
+      "review_note": "已接入 D06 扫描、D02 接驾路线与 ETA、D03 提交复核，附 C10 固定种子 200×200 全轮测量和 MySQL 并发测试。待团队评审。"
     },
     {
       "id": "A06",
