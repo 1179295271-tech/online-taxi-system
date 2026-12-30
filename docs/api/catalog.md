@@ -78,8 +78,8 @@
 | API-068 | `GET /map/reverse-geocode` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
 | API-069 | `GET /map/reference-driving` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
 | API-070 | `GET /demo/route` | D | B | [D02](../development/roadmap.md#d02) | 已有能力 | 骨架扩展 |
-| API-071 | `WS /ws` | A | B、C | [A06](../development/roadmap.md#a06) | 待开发 | 建议补全 |
-| API-072 | `POST /internal/events` | A | D | [A06](../development/roadmap.md#a06) | 待开发 | 设计已有 |
+| API-071 | `WS /ws` | A | B、C | [A06](../development/roadmap.md#a06) | 已有能力 | 建议补全 |
+| API-072 | `POST /internal/events` | A | D | [A06](../development/roadmap.md#a06) | 已有能力 | 设计已有 |
 | API-073 | `GET /admin/tickets` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
 | API-074 | `GET /tickets/{id}` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
 | API-075 | `POST /tickets/{id}/events` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
@@ -799,7 +799,7 @@
 - 返回要点为事件/重同步通知。
 - 主要异常为未授权/失效/越权。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[A06](../development/roadmap.md#a06)，当前待开发，来源为建议补全。
+- 交付任务[A06](../development/roadmap.md#a06)，当前已有能力，来源为建议补全。
 
 ### API-072 · 服务内部通知
 
@@ -809,7 +809,7 @@
 - 返回要点为已读取Outbox的通知结果。
 - 主要异常为来源无权/事件不存在。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[A06](../development/roadmap.md#a06)，当前待开发，来源为设计已有。
+- 交付任务[A06](../development/roadmap.md#a06)，当前已有能力，来源为设计已有。
 
 ### API-073 · 管理工单列表
 
