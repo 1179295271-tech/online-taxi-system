@@ -2,6 +2,8 @@
 
 分支 `feature/D05-payment-settlement` 从 `origin/dev af3eabd`（已合入 D04）开始，提交前合入 `a905742`，包含 A06、C08 和 C05 真实观测更新。对应 FR-09/18/28、BR-07/09/10/12/14，AC-06/08/16。后端实现和本地验证已完成，B05/C06 页面及消费方评审待完成，任务保留 `in_progress`。
 
+评审入口：[PR #26](https://github.com/1179295271-tech/online-taxi-system/pull/26)，目标分支 `dev`。
+
 ## 可调用接口
 
 | 接口（前缀 `/api/v1`） | 权限、输入与结果 |
