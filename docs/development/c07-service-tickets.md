@@ -49,4 +49,4 @@ cd .. && python scripts/dev.py --check && python scripts/check_team_plan.py
 - B08：乘客/司机工单页面消费 `POST /tickets`、`GET /tickets`、`GET /tickets/{id}`、`POST /tickets/{id}/events`；`GET /files/{id}` 读取本人证据文件。
 - Idempotency-Key 统一接入（C03 遗留）。
 
-评审见 PR 链接（创建后补），B08/D08 确认后把 C07 状态更新为 done。
+评审见 [PR #33](https://github.com/1179295271-tech/online-taxi-system/pull/33)，B08/D08 确认后把 C07 状态更新为 done。
