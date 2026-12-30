@@ -1103,9 +1103,11 @@
         "FR-26",
         "FR-27"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
-      "uses": []
+      "uses": [],
+      "delivery": "docs/development/c90-acceptance.md",
+      "review_note": "C90验收记录已交付（基线 dev@bf81a2a）：全量 600 后端/163 前端测试通过；C 流程（审核/出收车/履约/收入/申诉/监控报表/仿真复现）与 AC-01~AC-16 逐项证据见文档；补 c06 收入其他司机隔离测试（AC-07）；仿真 60 条与仓库 blob 一致、5000 条两次生成 sha 相同。待 A90 更新基线、B90、D90 汇总后发发布 PR（远端尚无 main）。"
     },
     {
       "id": "D90",
