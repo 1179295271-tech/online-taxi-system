@@ -381,11 +381,13 @@
         "FR-17",
         "FR-33"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /drivers/me/locations"
-      ]
+      ],
+      "delivery": "docs/development/c05-location-observation.md",
+      "review_note": "C05位置接收与模拟器已交付，D04的TripObservationService按接口测试替身验证；待D04合入后切真实服务并联合调测。"
     },
     {
       "id": "D04",
