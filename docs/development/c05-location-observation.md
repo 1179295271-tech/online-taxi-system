@@ -45,4 +45,4 @@ cd .. && python scripts/dev.py --check
 
 - `trusted_cumulative_m` 仅供 D04 的进程内可信模拟器使用；C05 HTTP 接口不暴露该字段（契约 strict 已保证）。
 
-评审见 [PR #19](https://github.com/1179295271-tech/online-taxi-system/pull/19)；真实观测联调见后续小 PR（D04 合入后），D04 确认后把 C05 状态更新为 done。
+评审见 [PR #19](https://github.com/1179295271-tech/online-taxi-system/pull/19)；真实观测联调补丁见 [PR #24](https://github.com/1179295271-tech/online-taxi-system/pull/24)，D04 确认后把 C05 状态更新为 done。
