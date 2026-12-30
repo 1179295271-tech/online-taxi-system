@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from app.common.contracts import Identifier, Money
 from app.core.dependencies import DB, Role, require
 from app.core.http import Page, Result, error_responses, ok
-from app.modules.admin import configuration
+from app.modules.admin import configuration, tickets
 from app.modules.admin import service as admin_service
 from app.modules.admin.schemas import (
     AccountDetailDTO,
@@ -16,7 +16,9 @@ from app.modules.admin.schemas import (
     AccountStatusChangeRequest,
     AccountStatusChangeResult,
     AdminVehicleDTO,
+    AppendTicketEventRequest,
     AvailablePromotionDTO,
+    CreateTicketRequest,
     PricingTrialRequest,
     PricingVersionCreateRequest,
     PricingVersionDTO,
@@ -24,6 +26,11 @@ from app.modules.admin.schemas import (
     PromotionPublishRequest,
     QualificationReviewCommand,
     QualificationReviewDTO,
+    ResolveTicketRequest,
+    TicketDTO,
+    TicketEventDTO,
+    TicketStatus,
+    TicketType,
     VehicleChangeResult,
     VehicleRegisterRequest,
     VehicleRegisterResult,
@@ -38,10 +45,15 @@ from app.modules.auth.models import UserAccount
 from app.modules.driver.models import DriverProfile
 from app.modules.driver.schemas import MaterialType, QualificationSubmissionDTO, ReviewStatus
 from app.modules.order.models import RideOrder
+from app.modules.order.ports import Actor
 from app.modules.order.schemas import FareDTO
 
 router = APIRouter(tags=["平台管理"], dependencies=[Depends(require(Role.ADMIN))])
 admin_access = Depends(require(Role.ADMIN))
+
+
+def _actor(account: UserAccount) -> Actor:
+    return Actor(account_id=str(account.id), role=account.role)
 
 
 class Overview(BaseModel):
@@ -376,3 +388,123 @@ def available_promotions(
             db, account, vehicle_type_id=vehicle_type_id, fare=fare, departure_at=departure_at
         ),
     )
+
+
+# ---------------- C07 service tickets: passengers/drivers and admin handling ----------------
+
+
+@router.get(
+    "/admin/tickets",
+    responses=error_responses(422),
+    response_model=Result[Page[TicketDTO]],
+    summary="管理工单列表",
+)
+def list_admin_tickets(
+    request: Request,
+    db: DB,
+    order_id: str | None = None,
+    ticket_type: TicketType | None = None,
+    status: TicketStatus | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    admin=admin_access,
+):
+    return ok(
+        request,
+        tickets.list_tickets(
+            db,
+            _actor(admin),
+            order_id=order_id,
+            ticket_type=ticket_type,
+            status=status,
+            page=page,
+            page_size=page_size,
+        ),
+    )
+
+
+@router.post(
+    "/admin/tickets/{id}/resolve",
+    responses=error_responses(404, 409, 422),
+    response_model=Result[TicketDTO],
+    summary="工单处理",
+)
+def resolve_ticket(request: Request, db: DB, id: str, body: ResolveTicketRequest, admin=admin_access):
+    return ok(
+        request,
+        tickets.resolve(db, _actor(admin), id, body, "", trace_id=request.state.trace_id),
+    )
+
+
+ticket_router = APIRouter(tags=["服务工单"])
+ticket_access = Depends(require(Role.PASSENGER, Role.DRIVER))
+ticket_any = Depends(require(Role.PASSENGER, Role.DRIVER, Role.ADMIN))
+
+
+@ticket_router.post(
+    "/tickets",
+    status_code=201,
+    responses=error_responses(404, 422),
+    response_model=Result[TicketDTO],
+    summary="提交投诉申诉工单",
+)
+def create_ticket(request: Request, db: DB, body: CreateTicketRequest, account=ticket_access):
+    return ok(request, tickets.create(db, _actor(account), body))
+
+
+@ticket_router.get(
+    "/tickets",
+    responses=error_responses(422),
+    response_model=Result[Page[TicketDTO]],
+    summary="查看本人工单",
+)
+def list_own_tickets(
+    request: Request,
+    db: DB,
+    order_id: str | None = None,
+    ticket_type: TicketType | None = None,
+    status: TicketStatus | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    account=ticket_access,
+):
+    return ok(
+        request,
+        tickets.list_tickets(
+            db,
+            _actor(account),
+            order_id=order_id,
+            ticket_type=ticket_type,
+            status=status,
+            own_only=True,
+            page=page,
+            page_size=page_size,
+        ),
+    )
+
+
+@ticket_router.get(
+    "/tickets/{id}",
+    responses=error_responses(404, 422),
+    response_model=Result[TicketDTO],
+    summary="工单详情",
+)
+def get_ticket(request: Request, db: DB, id: str, account=ticket_any):
+    return ok(request, tickets.get_ticket(db, _actor(account), id))
+
+
+@ticket_router.post(
+    "/tickets/{id}/events",
+    status_code=201,
+    responses=error_responses(404, 409, 422),
+    response_model=Result[TicketEventDTO],
+    summary="补充工单证据",
+)
+def append_ticket_event(
+    request: Request,
+    db: DB,
+    id: str,
+    body: AppendTicketEventRequest,
+    account=ticket_any,
+):
+    return ok(request, tickets.append(db, _actor(account), id, body))
