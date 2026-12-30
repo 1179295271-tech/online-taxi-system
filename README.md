@@ -78,3 +78,5 @@ python scripts/dev.py --check
 检查包括任务依赖/接口登记、Ruff、pytest、Prettier、Vitest、TypeScript 和生产构建。pytest 在临时 SQLite 数据库升级、测试并回滚。可选浏览器联调使用已安装 Edge 的电脑，在应用运行时另开终端，安装 `python -m pip install playwright` 后运行 `python scripts/smoke.py`。浏览器脚本使用本机空订单演示库。
 
 功能分支从 dev 建立，通过 Pull Request 合回 dev。main 保留稳定演示版本。GitHub Actions 在 push 和 PR 时检查构建、类型同步和临时 MySQL 8.4 迁移。
+
+D11 已接通随机森林训练、可信 JSON 模型和分段 ETA 回退，默认不启用模型。复现与真实评估见 [D11 随机森林 ETA](docs/development/d11-random-forest-eta.md)；合成测试达阈值但 RF MAE 略高于历史基准，真实道路效果待验证。

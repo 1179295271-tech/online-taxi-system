@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import test_d03_orders as d03
 import test_d04_trip as d04
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.core.config import settings
 from app.db.session import SessionLocal
@@ -390,10 +390,6 @@ def test_dispatch_persists_rf_pickup_and_discards_changed_model(actors, trained,
             assert offer.cost_json["historical_basis_version"] is None
     finally:
         with SessionLocal.begin() as db:
-            db.execute(
-                __import__("sqlalchemy")
-                .delete(DriverLocation)
-                .where(DriverLocation.driver_id == actors["ids"][2])
-            )
+            db.execute(delete(DriverLocation).where(DriverLocation.driver_id == actors["ids"][2]))
             if previous:
                 db.add(DriverLocation(**previous))
