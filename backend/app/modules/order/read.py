@@ -9,12 +9,14 @@ from sqlalchemy.orm import Session
 from app.core.http import BusinessError, Page
 from app.modules.auth.models import UserAccount
 from app.modules.auth.schemas import Role
-from app.modules.driver.models import DriverProfile, Vehicle
+from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
 from app.modules.intelligent.models import RouteQuote
 from app.modules.passenger.models import Review
 
 from .models import OrderStatusLog, PaymentRecord, RideOrder, TripSample
-from .schemas import DriverDTO, OrderDTO, OrderStatus, OrderSummary, OrderType, VehicleDTO
+from .schemas import DriverDTO, OrderDTO, OrderStatus, OrderSummary, OrderType, PositionDTO, VehicleDTO
+
+TRACKED_STATUSES = (OrderStatus.ACCEPTED, OrderStatus.ARRIVED, OrderStatus.IN_TRIP)
 
 DISPLAY = dict(
     zip(
@@ -88,6 +90,18 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
     last_sample = db.scalar(
         select(TripSample).filter_by(order_id=order.id).order_by(TripSample.seq_no.desc()).limit(1)
     )
+    position = None
+    if driver and order.status in TRACKED_STATUSES:
+        location = db.scalar(select(DriverLocation).filter_by(driver_id=driver.id, order_id=order.id))
+        if location:
+            position = PositionDTO(
+                longitude=float(location.longitude),
+                latitude=float(location.latitude),
+                coord_system=location.coord_system,
+                source=location.source,
+                collected_at=aware(location.collected_at),
+                received_at=aware(location.received_at),
+            )
     return OrderDTO(
         id=str(order.id),
         order_no=order.order_no,
@@ -134,9 +148,9 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
         service_route=snapshot["route"],
         pickup_eta=None,
         service_eta=order.service_eta_json or snapshot["eta"],
-        position=None,
-        position_source=None,
-        position_updated_at=None,
+        position=position,
+        position_source=position.source if position else None,
+        position_updated_at=position.collected_at if position else None,
         estimated_fare=estimate,
         estimated_fare_detail=quote.fare_json,
         actual_fare=actual,

@@ -102,7 +102,7 @@ it("非法片段不向后端发请求，切换链接丢弃旧结果", async () =
 });
 
 it("到期立即清空，停止轮询", async () => {
-  vi.mocked(get).mockResolvedValueOnce(trip(3000));
+  vi.mocked(get).mockImplementationOnce(async () => trip(3000));
   const { view } = visitor();
   await vi.advanceTimersByTimeAsync(2999);
   expect(view.data.value).toBeDefined();
