@@ -103,6 +103,9 @@ onMounted(load);
       <p>
         <RouterLink class="link" to="/driver/trip">进行中的行程</RouterLink>
       </p>
+      <p>
+        <RouterLink class="link" to="/driver/income">我的收入</RouterLink>
+      </p>
     </section>
     <section class="panel">
       <h2>我的车辆</h2>

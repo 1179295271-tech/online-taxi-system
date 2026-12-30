@@ -392,10 +392,10 @@
       "task": "C06",
       "auth": "司机本人",
       "request": "from/to、分页",
-      "response": "汇总/流水/冲正",
+      "response": "汇总（收入/冲正/净额/条数）与流水分页（DriverIncomeDTO）",
       "errors": "区间/权限",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },

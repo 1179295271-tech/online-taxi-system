@@ -333,6 +333,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/drivers/me/income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 司机收入汇总与结算流水 */
+        get: operations["driver_income_api_v1_drivers_me_income_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/drivers/me/locations": {
         parameters: {
             query?: never;
@@ -1046,6 +1063,15 @@ export interface components {
             /** Phone Masked */
             phone_masked: string;
         };
+        /** DriverIncomeDTO */
+        DriverIncomeDTO: {
+            entries: components["schemas"]["Page_IncomeEntryDTO_"];
+            /** From At */
+            from_at: string | null;
+            summary: components["schemas"]["IncomeSummaryDTO"];
+            /** To At */
+            to_at: string | null;
+        };
         /** DriverProfileDTO */
         DriverProfileDTO: {
             /** Active Vehicle Id */
@@ -1181,6 +1207,42 @@ export interface components {
             real_name: string;
             /** Vehicle File Id */
             vehicle_file_id?: string | null;
+        };
+        /**
+         * IncomeEntryDTO
+         * @description 一笔结算流水：INCOME 入账为正，REFUND 退款冲正为负（有符号金额）。
+         */
+        IncomeEntryDTO: {
+            /** Amount */
+            amount: string;
+            entry_type: components["schemas"]["IncomeEntryType"];
+            /** Id */
+            id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Order Id */
+            order_id: string;
+            /** Order No */
+            order_no: string;
+        };
+        /**
+         * IncomeEntryType
+         * @enum {string}
+         */
+        IncomeEntryType: "INCOME" | "REFUND";
+        /** IncomeSummaryDTO */
+        IncomeSummaryDTO: {
+            /** Entry Count */
+            entry_count: number;
+            /** Net Income */
+            net_income: string;
+            /** Total Income */
+            total_income: string;
+            /** Total Refund */
+            total_refund: string;
         };
         JsonValue: unknown;
         /** LocationAcceptedDTO */
@@ -1487,6 +1549,17 @@ export interface components {
         Page_HallOrderSummary_: {
             /** Items */
             items: components["schemas"]["HallOrderSummary"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[IncomeEntryDTO] */
+        Page_IncomeEntryDTO_: {
+            /** Items */
+            items: components["schemas"]["IncomeEntryDTO"][];
             /** Page */
             page: number;
             /** Page Size */
@@ -2055,6 +2128,12 @@ export interface components {
         /** Result[DeliveryReceipt] */
         Result_DeliveryReceipt_: {
             data: components["schemas"]["DeliveryReceipt"];
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** Result[DriverIncomeDTO] */
+        Result_DriverIncomeDTO_: {
+            data: components["schemas"]["DriverIncomeDTO"];
             /** Trace Id */
             trace_id: string;
         };
@@ -4594,6 +4673,97 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    driver_income_api_v1_drivers_me_income_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_DriverIncomeDTO_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;
