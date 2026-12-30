@@ -30,6 +30,8 @@ app.add_middleware(
 configure_http(app)
 app.include_router(event_routes.router)
 app.include_router(auth.router, prefix="/api/v1", responses=error_responses(401))
+app.include_router(passenger.public_router, prefix="/api/v1")
+# Register the static passenger /orders/export route before D03 /orders/{id}.
 for module in (passenger, driver, admin, order):
     app.include_router(module.router, prefix="/api/v1", responses=error_responses(401, 403))
 app.include_router(admin.catalog_router, prefix="/api/v1", responses=error_responses(401, 403))

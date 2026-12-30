@@ -4,6 +4,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 
 from app.common.contracts import ContractModel, Identifier
 from app.core.http import Page
+from app.modules.order.schemas import OrderStatus, OrderType
 
 
 class Contact(BaseModel):
@@ -53,3 +54,32 @@ class DriverReviews(Page[DriverReview]):
     average_score: str | None
     rating_updated_at: AwareDatetime | None
     rating_version: Literal["mean-v1"] = "mean-v1"
+
+
+class ShareInfo(ContractModel):
+    share_id: Identifier
+    created_at: AwareDatetime
+    expires_at: AwareDatetime
+
+
+class ShareLink(ShareInfo):
+    url: str = Field(pattern=r"^/share#[A-Za-z0-9_-]{43}$")
+
+
+class PublicTrip(ContractModel):
+    status: OrderStatus
+    order_type: OrderType
+    created_at: AwareDatetime
+    appointment_at: AwareDatetime | None
+    started_at: AwareDatetime | None
+    ended_at: AwareDatetime | None
+    expires_at: AwareDatetime
+    simulated: bool
+
+
+class ExportQuery(ContractModel):
+    format: Literal["csv", "pdf"]
+    status: OrderStatus | None = None
+    order_type: OrderType | None = None
+    from_at: AwareDatetime | None = Field(None, alias="from")
+    to_at: AwareDatetime | None = Field(None, alias="to")

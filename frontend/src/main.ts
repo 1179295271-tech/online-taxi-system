@@ -17,14 +17,15 @@ async function boot() {
     session.clear();
     void router.replace("/login");
   });
-  await Promise.all([
-    session.restore(),
-    health()
-      .then((h) => {
-        session.demo = h.demo;
-      })
-      .catch(() => {}),
-  ]);
+  if (location.pathname !== "/share")
+    await Promise.all([
+      session.restore(),
+      health()
+        .then((h) => {
+          session.demo = h.demo;
+        })
+        .catch(() => {}),
+    ]);
   app.use(router);
   await router.isReady();
   app.mount("#app");

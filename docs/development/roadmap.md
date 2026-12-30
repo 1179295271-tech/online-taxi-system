@@ -365,7 +365,7 @@
 - 服务交接为消费 D 完成订单与归属检查，给 C 提供 ReviewService。
 - 验收条件为未完成不可评价；同单最多一次，重复请求可恢复；不能读取其他司机评价私有字段。
 - 对应需求为FR-11、FR-19。
-- 当前进行中，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/34。
 
 <a id="c07"></a>
 
@@ -428,11 +428,11 @@
 - 负责人为B，建议分支为`feature/B08-功能英文名`。
 - 前置任务为B07、C07。
 - 实现内容为实现24小时受限分享、撤销、CSV/PDF导出和乘客投诉页；静态 export 路径优先于动态订单ID。
-- 提供或消费的接口包括`GET /orders/export`、`POST /orders/{id}/shares`、`DELETE /orders/{id}/shares/{share_id}`、`GET /shares/{token}`、`POST /tickets`、`GET /tickets`。
+- 提供或消费的接口包括`GET /orders/export`、`POST /orders/{id}/shares`、`DELETE /orders/{id}/shares/{share_id}`、`GET /shares/{token}`、`GET /orders/{id}/shares`、`POST /tickets`、`GET /tickets`、`POST /files`、`GET /files/{id}`、`GET /tickets/{id}`、`POST /tickets/{id}/events`。
 - 服务交接为消费 D 授权订单查询与 C TicketService，文件脱敏。
 - 验收条件为他人不可导出；每次≤1000，目标≤10秒；撤销/过期不可访问；CSV防公式注入；公开页不泄露材料。
 - 对应需求为FR-10、FR-12、FR-24。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为待创建。
 
 <a id="c09"></a>
 
