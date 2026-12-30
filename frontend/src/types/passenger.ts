@@ -1,3 +1,4 @@
+import type { Types } from "../api/http";
 import type { components } from "./d01";
 
 // D01 发布的契约独立于已上线的 api.d.ts，不代表对应 HTTP 接口已开放。
@@ -16,26 +17,26 @@ export type CreateOrderRequest = D01["CreateOrderRequest"] &
     | { type: "RESERVATION"; appointment_at: string }
   );
 
+export type MapStop = PlaceDTO & {
+  coord_system: "GCJ02";
+  source: "AMAP" | "PRESET" | "MANUAL";
+  address?: string | null;
+  collected_at?: string;
+};
+
 export interface MapPort {
   locate(): Promise<Point & { accuracy_m: number; collected_at: string }>;
-  search(
-    keyword: string,
-    region: string,
-  ): Promise<(PlaceDTO & { source: "AMAP" | "PRESET" })[]>;
-  reverse_geocode(point: Point): Promise<string | null>;
+  search(keyword: string, region: string): Promise<MapStop[]>;
+  reverse_geocode(point: Point): Promise<Types["MapAddress"]>;
   reference_driving(
-    origin: PlaceDTO,
-    destination: PlaceDTO,
-  ): Promise<{
-    source: "AMAP";
-    polyline: Point[];
-    distance_m: number;
-    duration_s: number;
-  }>;
+    origin: Point,
+    destination: Point,
+  ): Promise<Types["ReferenceDriving"]>;
+  static_map(center: Point, zoom: number): Promise<Blob>;
   to_display_coordinates(points: Point[]): Point[];
 }
 
-// API-065/066 暂按目录准备消费端样例，待 C 发布正式类型。
+// B01 固定样例使用精简字段。实时车型直接消费 C02 VehicleTypeDTO。
 export interface VehicleType {
   id: string;
   code: string;

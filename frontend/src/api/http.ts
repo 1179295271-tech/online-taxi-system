@@ -30,7 +30,9 @@ http.interceptors.response.use(
       credential.clear();
       window.dispatchEvent(new Event("session-expired"));
     }
-    ElMessage.error(detail?.message || "无法连接服务，请检查后端是否启动");
+    // 地图与报价在对应区域提示失败和重试，底图失败返回的也是 Blob。
+    if (!err.config?.url?.startsWith("/map/") && err.config?.url !== "/quotes")
+      ElMessage.error(detail?.message || "无法连接服务，请检查后端是否启动");
     return Promise.reject(err);
   },
 );
@@ -60,5 +62,11 @@ export async function privateImage(fileId: string): Promise<Blob> {
     await http.get<Blob>("/files/" + encodeURIComponent(fileId), {
       responseType: "blob",
     })
+  ).data;
+}
+
+export async function mapImage(params: object): Promise<Blob> {
+  return (
+    await http.get<Blob>("/map/static-map", { params, responseType: "blob" })
   ).data;
 }
