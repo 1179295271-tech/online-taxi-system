@@ -592,6 +592,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/offers/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 本人拒绝有效指派并重新派单 */
+        post: operations["reject_offer_api_v1_offers__id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders": {
         parameters: {
             query?: never;
@@ -602,7 +619,7 @@ export interface paths {
         /** 本人的订单列表，按创建时间范围筛选 */
         get: operations["orders_api_v1_orders_get"];
         put?: never;
-        /** 使用有效报价创建即时订单 */
+        /** 使用有效报价创建即时或预约订单 */
         post: operations["create_order_api_v1_orders_post"];
         delete?: never;
         options?: never;
@@ -1054,6 +1071,7 @@ export interface components {
             driver_id: string;
             /** Online */
             online: boolean;
+            pending_offer?: components["schemas"]["PendingOfferDTO"] | null;
             qualification_status: components["schemas"]["ReviewStatus"];
             /** Review Summary */
             review_summary: components["schemas"]["MaterialReviewSummary"][];
@@ -1579,6 +1597,26 @@ export interface components {
          * @enum {string}
          */
         PaymentStatus: "CREATED" | "PROCESSING" | "UNKNOWN" | "FAILED" | "SUCCEEDED";
+        /** PendingOfferDTO */
+        PendingOfferDTO: {
+            /** Appointment At */
+            appointment_at: string | null;
+            /**
+             * Deadline
+             * Format: date-time
+             */
+            deadline: string;
+            destination: components["schemas"]["PlaceDTO"];
+            /** Estimated Fare */
+            estimated_fare: string;
+            /** Expected Version */
+            expected_version: number;
+            /** Id */
+            id: string;
+            /** Order Id */
+            order_id: string;
+            origin: components["schemas"]["PlaceDTO"];
+        };
         /** PhoneChange */
         PhoneChange: {
             /** Challenge Id */
@@ -2033,6 +2071,11 @@ export interface components {
              * @enum {string}
              */
             role: "PASSENGER" | "DRIVER";
+        };
+        /** RejectOfferRequest */
+        RejectOfferRequest: {
+            /** Reason */
+            reason: string;
         };
         /** Result[AccountDetailDTO] */
         Result_AccountDetailDTO_: {
@@ -6200,6 +6243,111 @@ export interface operations {
                 headers: {
                     /** @description 等待秒数 */
                     "Retry-After"?: number;
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_offer_api_v1_offers__id__reject_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectOfferRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_OrderDTO_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;
                     [name: string]: unknown;

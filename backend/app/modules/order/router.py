@@ -9,7 +9,7 @@ from app.core.dependencies import DB, Role, User, require
 from app.core.http import BusinessError, Page, Result, error_responses, ok
 from app.integrations.payment.adapter import get_payment_port
 
-from . import payment, service, trip
+from . import payment, schedule, service, trip
 from .ports import PaymentPort
 from .quote import create_quote
 from .read import get_order, list_orders
@@ -26,6 +26,7 @@ from .schemas import (
     PaymentDTO,
     QuoteDTO,
     QuoteRequest,
+    RejectOfferRequest,
 )
 
 access = Depends(require(Role.DRIVER, Role.PASSENGER))
@@ -84,7 +85,7 @@ def orders(
     status_code=201,
     response_model=Result[OrderDTO],
     responses=error_responses(403, 404, 409, 422, 503),
-    summary="使用有效报价创建即时订单",
+    summary="使用有效报价创建即时或预约订单",
 )
 def create_order(request: Request, db: DB, user: User, body: CreateOrderRequest, key: Key):
     return ok(request, service.create(db, user, body, key))
@@ -122,6 +123,18 @@ def accept_order(
     request: Request, db: DB, user: User, id: Identifier, body: AcceptOrderRequest, key: Key
 ):
     return ok(request, service.accept(db, user, id, body, key))
+
+
+@router.post(
+    "/offers/{id}/reject",
+    response_model=Result[OrderDTO],
+    responses=error_responses(403, 404, 409, 422, 503),
+    summary="本人拒绝有效指派并重新派单",
+)
+def reject_offer(
+    request: Request, db: DB, user: User, id: Identifier, body: RejectOfferRequest, key: Key
+):
+    return ok(request, schedule.reject(db, user, id, body, key))
 
 
 @router.post(

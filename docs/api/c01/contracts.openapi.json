@@ -277,6 +277,17 @@
             "title": "Online",
             "type": "boolean"
           },
+          "pending_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingOfferDTO"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "qualification_status": {
             "$ref": "#/components/schemas/ReviewStatus"
           },
@@ -511,6 +522,113 @@
           "eligible_until"
         ],
         "title": "OnlineStatusDTO",
+        "type": "object"
+      },
+      "PendingOfferDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "appointment_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment At"
+          },
+          "deadline": {
+            "format": "date-time",
+            "title": "Deadline",
+            "type": "string"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/PlaceDTO"
+          },
+          "estimated_fare": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Estimated Fare",
+            "type": "string"
+          },
+          "expected_version": {
+            "minimum": 0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "order_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/PlaceDTO"
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "expected_version",
+          "deadline",
+          "appointment_at",
+          "origin",
+          "destination",
+          "estimated_fare"
+        ],
+        "title": "PendingOfferDTO",
+        "type": "object"
+      },
+      "PlaceDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "coord_system": {
+            "$ref": "#/components/schemas/CoordinateSystem"
+          },
+          "latitude": {
+            "maximum": 90,
+            "minimum": -90,
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Longitude",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Node Id"
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude",
+          "coord_system",
+          "name"
+        ],
+        "title": "PlaceDTO",
         "type": "object"
       },
       "PositionSource": {

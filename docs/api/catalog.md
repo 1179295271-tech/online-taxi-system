@@ -35,7 +35,7 @@
 | API-025 | `GET /orders/{id}` | D | B、C | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
 | API-026 | `POST /orders/{id}/cancel` | D | B、C | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
 | API-027 | `POST /orders/{id}/accept` | D | C | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
-| API-028 | `POST /offers/{id}/reject` | D | C | [D06](../development/roadmap.md#d06) | 待开发 | 设计已有 |
+| API-028 | `POST /offers/{id}/reject` | D | C | [D06](../development/roadmap.md#d06) | 已有能力 | 设计已有 |
 | API-029 | `POST /orders/{id}/arrive` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 设计已有 |
 | API-030 | `POST /orders/{id}/start` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 设计已有 |
 | API-031 | `POST /orders/{id}/end` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 设计已有 |
@@ -226,7 +226,7 @@
 - 操作为`GET /drivers/me`，后端负责人C，调用方C。
 - 权限要求为司机本人。
 - 请求要点为无。
-- 返回要点为qualification_status/online/vehicles，扩展审核摘要契约。
+- 返回要点为DriverProfileDTO；含本人有效pending_offer摘要、应答期限与订单版本。
 - 主要异常为档案缺失。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为骨架扩展。
@@ -315,7 +315,7 @@
 
 - 操作为`POST /orders`，后端负责人D，调用方B。
 - 权限要求为已登录乘客。
-- 请求要点为quote_id/type=IMMEDIATE；RESERVATION 在 D06 接通。
+- 请求要点为quote_id/type=IMMEDIATE或RESERVATION；预约需appointment_at与报价时刻一致，30分钟后至7天内。
 - 返回要点为OrderDTO。
 - 主要异常为报价过期变化/冲突/预约时间。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -366,10 +366,10 @@
 - 操作为`POST /offers/{id}/reject`，后端负责人D，调用方C。
 - 权限要求为被指派司机。
 - 请求要点为reason。
-- 返回要点为改派状态。
+- 返回要点为OrderDTO；拒单/应答超时回待派，最终期限到则取消。
 - 主要异常为已过期/归属。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D06](../development/roadmap.md#d06)，当前待开发，来源为设计已有。
+- 交付任务[D06](../development/roadmap.md#d06)，当前已有能力，来源为设计已有。
 
 ### API-029 · 到达上车点
 

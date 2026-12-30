@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import type { Types } from "../../api/http";
 import { driverInfo, hall, setOnline } from "../../api/driver";
-import { acceptOrder } from "../../api/order";
+import { acceptOrder, rejectOffer } from "../../api/order";
 
 const router = useRouter();
 const info = ref<Types["DriverProfileDTO"]>();
@@ -11,6 +11,38 @@ const board = ref<Types["Page_HallOrderSummary_"]>();
 const vehicle = ref("");
 const message = ref("");
 const busy = ref(false);
+let timer: ReturnType<typeof setInterval> | undefined;
+const offerKeys = new Map<string, string>();
+
+async function respond(accept: boolean) {
+  const offer = info.value?.pending_offer;
+  if (!offer || busy.value) return;
+  busy.value = true;
+  const action = `${offer.id}:${accept}`;
+  const key = offerKeys.get(action) ?? crypto.randomUUID();
+  offerKeys.set(action, key);
+  try {
+    if (accept) {
+      await acceptOrder(
+        offer.order_id,
+        {
+          expected_version: offer.expected_version,
+          offer_id: offer.id,
+        },
+        key,
+      );
+      await router.push("/driver/trip");
+    } else {
+      await rejectOffer(offer.id, { reason: "司机暂不便接取" }, key);
+      await load();
+    }
+  } catch {
+    message.value = "应答未确认，请刷新后重试";
+    await load();
+  } finally {
+    busy.value = false;
+  }
+}
 
 async function loadHall() {
   try {
@@ -28,7 +60,7 @@ async function load() {
     );
     if (!usable.some((v) => v.id === vehicle.value))
       vehicle.value = info.value.active_vehicle_id ?? usable[0]?.id ?? "";
-    if (info.value.online) await loadHall();
+    if (info.value.online && !info.value.pending_offer) await loadHall();
     else board.value = undefined;
   } catch {
     /* shown by interceptor */
@@ -72,7 +104,13 @@ async function grab(order: Types["HallOrderSummary"]) {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  void load();
+  timer = setInterval(() => {
+    if (!busy.value) void load();
+  }, 2000);
+});
+onUnmounted(() => clearInterval(timer));
 </script>
 <template>
   <h1>司机工作台</h1>
@@ -95,7 +133,10 @@ onMounted(load);
         >
       </p>
       <p>
-        <button :disabled="busy || (!info.online && !vehicle)" @click="toggle">
+        <button
+          :disabled="busy || !!info.pending_offer || (!info.online && !vehicle)"
+          @click="toggle"
+        >
           {{ info.online ? "收车" : "出车" }}
         </button>
       </p>
@@ -110,7 +151,33 @@ onMounted(load);
       <p v-if="!info.vehicles.length">暂无启用车辆</p>
     </section>
   </div>
-  <section class="panel" v-if="info && info.online">
+  <section class="panel" v-if="info?.pending_offer">
+    <h2>等待应答的指派</h2>
+    <p>
+      {{ info.pending_offer.origin.name }} →
+      {{ info.pending_offer.destination.name }}
+    </p>
+    <p>预估 {{ info.pending_offer.estimated_fare }} 元</p>
+    <p v-if="info.pending_offer.appointment_at">
+      预约出发
+      {{
+        new Date(info.pending_offer.appointment_at).toLocaleString("zh-CN", {
+          timeZone: "Asia/Shanghai",
+        })
+      }}
+    </p>
+    <p>
+      应答截止
+      {{
+        new Date(info.pending_offer.deadline).toLocaleTimeString("zh-CN", {
+          timeZone: "Asia/Shanghai",
+        })
+      }}
+    </p>
+    <button :disabled="busy" @click="respond(true)">接受指派</button>
+    <button :disabled="busy" @click="respond(false)">拒绝指派</button>
+  </section>
+  <section class="panel" v-if="info && info.online && !info.pending_offer">
     <h2>听单大厅</h2>
     <p v-if="!board">位置未更新或资格不足时无法查看可抢订单</p>
     <template v-else>
