@@ -457,7 +457,7 @@
         "FR-20"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/14",
       "uses": [
         "POST /auth/login",
         "PATCH /admin/accounts/{id}"
