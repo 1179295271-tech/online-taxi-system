@@ -984,13 +984,15 @@
         "FR-33",
         "FR-34"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /admin/algorithm-runs",
         "GET /admin/algorithm-runs",
         "GET /admin/algorithm-runs/{id}"
-      ]
+      ],
+      "review_note": "已交付管理员实验接口、持久化后台任务、三场景同种子派单对照、独立测试ETA、路径校验和30轮派单性能；均衡等待改善与真实道路泛化尚未达到或验收，C11页面待接入。",
+      "delivery": "docs/development/d12-algorithm-experiments.md"
     },
     {
       "id": "C11",

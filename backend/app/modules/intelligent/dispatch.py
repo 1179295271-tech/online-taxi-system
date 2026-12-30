@@ -1,6 +1,7 @@
 """D09 matching over a single snapshot. No database writes or external map calls."""
 
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -56,6 +57,9 @@ def match(
     excluded: dict[tuple[int, int], str],
     now: datetime,
     timings: dict[str, float],
+    *,
+    selector: Callable = assign,
+    algorithm_version: str = ALGORITHM,
 ) -> DispatchResult:
     """Rows are ordered by deadline/id, drivers by id. Timings are seconds per stage."""
     started = perf_counter()
@@ -139,7 +143,7 @@ def match(
     timings["matrix"] = timings.get("matrix", 0) + perf_counter() - started
 
     started = perf_counter()
-    selection = assign(matrix)
+    selection = selector(matrix)
     matches, unmatched = [], []
     for i, j in enumerate(selection):
         order = demands[i]
@@ -158,7 +162,7 @@ def match(
             )
         )
     result = DispatchResult(
-        algorithm_version=ALGORITHM, calculated_at=now, matches=matches, unmatched=unmatched
+        algorithm_version=algorithm_version, calculated_at=now, matches=matches, unmatched=unmatched
     )
     timings["solve"] = perf_counter() - started
     return result

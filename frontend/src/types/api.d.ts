@@ -39,6 +39,41 @@ export interface paths {
         patch: operations["change_account_status_api_v1_admin_accounts__id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/algorithm-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 分页查询实验任务 */
+        get: operations["listing_api_v1_admin_algorithm_runs_get"];
+        put?: never;
+        /** 登记离线实验，返回任务编号 */
+        post: operations["create_api_v1_admin_algorithm_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/algorithm-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询实验配置、指标与分页逐行产物 */
+        get: operations["detail_api_v1_admin_algorithm_runs__id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders": {
         parameters: {
             query?: never;
@@ -1403,6 +1438,14 @@ export interface components {
          * @enum {string}
          */
         CoordinateSystem: "GCJ02" | "WGS84";
+        /** CreateExperiment */
+        CreateExperiment: {
+            config?: components["schemas"]["ExperimentConfig"];
+            /** Dataset Version */
+            dataset_version: string;
+            /** @default FULL */
+            type: components["schemas"]["ExperimentType"];
+        };
         /** CreateOrderRequest */
         CreateOrderRequest: {
             /** Appointment At */
@@ -1552,6 +1595,124 @@ export interface components {
          * @enum {string}
          */
         EtaMethod: "RF" | "HISTORICAL" | "UNAVAILABLE";
+        /** ExperimentArtifact */
+        ExperimentArtifact: {
+            /** Bytes */
+            bytes: number;
+            /** Name */
+            name: string;
+            /** Rows */
+            rows?: number | null;
+            /** Sha256 */
+            sha256: string;
+        };
+        /** ExperimentConfig */
+        ExperimentConfig: {
+            /**
+             * Performance Repeats
+             * @default 30
+             * @constant
+             */
+            performance_repeats: 30;
+            /**
+             * Performance Size
+             * @default 200
+             */
+            performance_size: number;
+            /**
+             * Route Samples
+             * @default 100
+             */
+            route_samples: number;
+            /** Seeds */
+            seeds?: number[];
+            /**
+             * Size
+             * @default 40
+             */
+            size: number;
+        };
+        /** ExperimentDetail */
+        ExperimentDetail: {
+            /** Artifact */
+            artifact?: string | null;
+            /** Artifacts */
+            artifacts: components["schemas"]["ExperimentArtifact"][];
+            config: components["schemas"]["ExperimentConfig"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Dataset Version */
+            dataset_version: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Failure Code */
+            failure_code: string | null;
+            /** Metrics */
+            metrics: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /** Rows */
+            rows?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["ExperimentStatus"];
+            /**
+             * Total Rows
+             * @default 0
+             */
+            total_rows: number;
+            type: components["schemas"]["ExperimentType"];
+            /** Versions */
+            versions: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /** ExperimentReceipt */
+        ExperimentReceipt: {
+            /** Run Id */
+            run_id: string;
+            status: components["schemas"]["ExperimentStatus"];
+        };
+        /**
+         * ExperimentStatus
+         * @enum {string}
+         */
+        ExperimentStatus: "CREATED" | "RUNNING" | "SUCCEEDED" | "FAILED";
+        /** ExperimentSummary */
+        ExperimentSummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Dataset Version */
+            dataset_version: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["ExperimentStatus"];
+            type: components["schemas"]["ExperimentType"];
+        };
+        /**
+         * ExperimentType
+         * @enum {string}
+         */
+        ExperimentType: "DISPATCH" | "ETA" | "ROUTING" | "PERFORMANCE" | "FULL";
         /** FareDTO */
         FareDTO: {
             /** Base */
@@ -1980,6 +2141,17 @@ export interface components {
         Page_AdminVehicleDTO_: {
             /** Items */
             items: components["schemas"]["AdminVehicleDTO"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[ExperimentSummary] */
+        Page_ExperimentSummary_: {
+            /** Items */
+            items: components["schemas"]["ExperimentSummary"][];
             /** Page */
             page: number;
             /** Page Size */
@@ -2777,6 +2949,18 @@ export interface components {
             /** Trace Id */
             trace_id: string;
         };
+        /** Result[ExperimentDetail] */
+        Result_ExperimentDetail_: {
+            data: components["schemas"]["ExperimentDetail"];
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** Result[ExperimentReceipt] */
+        Result_ExperimentReceipt_: {
+            data: components["schemas"]["ExperimentReceipt"];
+            /** Trace Id */
+            trace_id: string;
+        };
         /** Result[FareDTO] */
         Result_FareDTO_: {
             data: components["schemas"]["FareDTO"];
@@ -2840,6 +3024,12 @@ export interface components {
         /** Result[Page[AdminVehicleDTO]] */
         Result_Page_AdminVehicleDTO__: {
             data: components["schemas"]["Page_AdminVehicleDTO_"];
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** Result[Page[ExperimentSummary]] */
+        Result_Page_ExperimentSummary__: {
+            data: components["schemas"]["Page_ExperimentSummary_"];
             /** Trace Id */
             trace_id: string;
         };
@@ -3588,6 +3778,270 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listing_api_v1_admin_algorithm_runs_get: {
+        parameters: {
+            query?: {
+                type?: components["schemas"]["ExperimentType"] | null;
+                status?: components["schemas"]["ExperimentStatus"] | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_Page_ExperimentSummary__"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_api_v1_admin_algorithm_runs_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExperiment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_ExperimentReceipt_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    detail_api_v1_admin_algorithm_runs__id__get: {
+        parameters: {
+            query?: {
+                artifact?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_ExperimentDetail_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;

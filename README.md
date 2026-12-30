@@ -80,3 +80,5 @@ python scripts/dev.py --check
 功能分支从 dev 建立，通过 Pull Request 合回 dev。main 保留稳定演示版本。GitHub Actions 在 push 和 PR 时检查构建、类型同步和临时 MySQL 8.4 迁移。
 
 D11 已接通随机森林训练、可信 JSON 模型和分段 ETA 回退，默认不启用模型。复现与真实评估见 [D11 随机森林 ETA](docs/development/d11-random-forest-eta.md)；合成测试达阈值但 RF MAE 略高于历史基准，真实道路效果待验证。
+
+D12 已接通管理员算法实验创建/列表/详情、独立后台任务、三场景同种子派单对照、锁定独立测试的 RF/历史均速对比、路径正确性与完整轮性能测量。配置可信数据注册表并启动实验 worker 后执行；接口、逐行结果和 C11 交接见 [D12 算法实验](docs/development/d12-algorithm-experiments.md)。实验执行成功不代表全部指标达标，当前均衡等待改善目标和真实道路泛化仍未验收；实验前端页面属于 C11。

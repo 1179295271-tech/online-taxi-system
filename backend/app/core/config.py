@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     app_env: Literal["development", "test", "production"] = "development"
     eta_model_manifest: Path | None = None
     eta_model_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    experiment_registry: Path | None = None
     database_url: str = "sqlite:///./ride.local.db"
     session_minutes: int = Field(default=30, ge=1, le=1440)
     private_file_root: Path = Path(__file__).resolve().parents[3] / ".private-files"
