@@ -1,0 +1,154 @@
+"""B03 在真实鉴权与接口层测试，仅替换对高德的外部网络请求。"""
+
+import json
+from unittest.mock import MagicMock
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+from app.core.config import settings
+from app.integrations.amap import service
+from app.main import app
+from app.seed import DEMO_PASSWORD
+
+client = TestClient(app)
+base = "/api/v1/map/"
+point = {"longitude": 117.1, "latitude": 39.1, "coord_system": "GCJ02"}
+trip = {
+    "origin_lng": 117.1,
+    "origin_lat": 39.1,
+    "destination_lng": 117.108,
+    "destination_lat": 39.1,
+    "coord_system": "GCJ02",
+}
+
+
+@pytest.fixture(scope="module")
+def roles():
+    def login(n):
+        response = client.post(
+            "/api/v1/auth/login", json={"phone": f"1990000000{n}", "password": DEMO_PASSWORD}
+        )
+        return {"Authorization": "Bearer " + response.json()["data"]["access_token"]}
+
+    return [login(n) for n in (1, 2, 3)]
+
+
+@pytest.fixture
+def provider(monkeypatch):
+    monkeypatch.setattr(settings, "amap_web_service_key", SecretStr("only-in-server"))
+    stub = MagicMock()
+    monkeypatch.setattr(service, "HTTPSConnection", stub)
+    connection = stub.return_value
+    response = connection.getresponse.return_value.__enter__.return_value
+    response.status = 200
+    return connection, response
+
+
+@pytest.mark.parametrize(
+    ("path", "params"),
+    [
+        ("search", {"keyword": "图书馆"}),
+        ("reverse-geocode", point),
+        ("reference-driving", trip),
+        ("static-map", dict(point, zoom=15)),
+    ],
+)
+def test_roles_missing_key_and_server_only(roles, provider, monkeypatch, path, params):
+    def send(headers):
+        return client.get(base + path, params=params, headers=headers)
+
+    assert send({}).status_code == 401
+    assert send(roles[2]).status_code == 403
+    monkeypatch.setattr(settings, "amap_web_service_key", None)
+    for headers in roles[:2]:
+        result = send(headers)
+        assert result.status_code == 503
+        assert result.json()["error"]["code"] == "MAP_UNAVAILABLE"
+    provider[0].request.assert_not_called()
+
+
+def test_search(roles, provider):
+    connection, response = provider
+    response.read.return_value = b'{"status":"1","pois":[{"name":"A","location":"117.1,39.1","address":[]},{"name":"bad","location":"nan,1"}]}'
+    result = client.get(
+        base + "search", params={"keyword": "北门", "region": "天津市"}, headers=roles[1]
+    )
+    assert result.json()["data"] == [dict(point, name="A", address=None, source="AMAP")]
+    url = urlsplit(connection.request.call_args.args[1])
+    assert url.path == "/v5/place/text"
+    assert parse_qs(url.query)["key"] == ["only-in-server"]
+    assert parse_qs(url.query)["keywords"] == ["北门"]
+    assert "only-in-server" not in result.text
+    assert result.headers["cache-control"] == "no-store"
+    response.read.return_value = b'{"status":"1","pois":[]}'
+    assert client.get(base + "search?keyword=unknown", headers=roles[0]).json()["data"] == []
+
+
+@pytest.mark.parametrize("system", ["WGS84", "GCJ02"])
+def test_reverse_converts_only_gps(roles, provider, system):
+    connection, response = provider
+    replies = [b'{"status":"1","regeocode":{"formatted_address":[]}}']
+    if system == "WGS84":
+        replies.insert(0, b'{"status":"1","locations":"117.108,39.1"}')
+    response.read.side_effect = replies
+    result = client.get(
+        base + "reverse-geocode", params=dict(point, coord_system=system), headers=roles[0]
+    )
+    converted = 117.108 if system == "WGS84" else 117.1
+    assert result.json()["data"] == dict(point, longitude=converted, address=None, source="AMAP")
+    assert connection.request.call_count == len(replies)
+    url = urlsplit(connection.request.call_args.args[1])
+    assert parse_qs(url.query)["location"] == [f"{converted:.6f},39.100000"]
+
+
+def test_route_is_reference_only(roles, provider):
+    path = {
+        "steps": [{"polyline": "117.1,39.1;117.104,39.1"}, {"polyline": "117.104,39.1;117.108,39.1"}],
+        "cost": {"duration": "250"},
+        "distance": "1350",
+    }
+    response = provider[1]
+    response.read.return_value = json.dumps({"status": "1", "route": {"paths": [path]}}).encode()
+    result = client.get(base + "reference-driving", params=trip, headers=roles[1]).json()["data"]
+    assert result["duration_s"] == 250 and result["distance_m"] == 1350
+    assert len(result["polyline"]) == 3 and result["source"] == "AMAP"
+    assert "quote_id" not in result and "fare" not in result
+    response.read.return_value = b'{"status":"1","route":{"paths":[]}}'
+    missing = client.get(base + "reference-driving", params=trip, headers=roles[0])
+    assert missing.status_code == 422 and missing.json()["error"]["code"] == "ROUTE_UNREACHABLE"
+
+
+@pytest.mark.parametrize(
+    ("path", "params"),
+    [
+        ("search", {"keyword": " "}),
+        ("reverse-geocode", dict(point, latitude=91)),
+        ("reference-driving", dict(trip, coord_system="WGS84")),
+        ("static-map", dict(point, zoom=19)),
+    ],
+)
+def test_invalid_query(roles, provider, path, params):
+    assert client.get(base + path, params=params, headers=roles[0]).status_code == 422
+    provider[0].request.assert_not_called()
+
+
+def test_timeout_redirect_malformed_response_and_recovery(roles, provider):
+    connection, response = provider
+
+    def send():
+        return client.get(base + "static-map", params=dict(point, zoom=15), headers=roles[0])
+
+    connection.request.side_effect = TimeoutError("only-in-server")
+    assert send().status_code == 503
+    connection.request.side_effect = None
+    response.status = 302
+    assert send().status_code == 503
+    response.status = 200
+    response.read.return_value = b'{"status":"0","info":"only-in-server"}'
+    for r in (send(), client.get(base + "search?keyword=x", headers=roles[0])):
+        assert r.status_code == 503 and "only-in-server" not in r.text
+    response.read.return_value = b"\x89PNG\r\n\x1a\n..."
+    assert send().headers["content-type"] == "image/png"

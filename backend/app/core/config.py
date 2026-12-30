@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     private_file_root: Path = Path(__file__).resolve().parents[3] / ".private-files"
     test_payment_db: Path = Path(__file__).resolve().parents[3] / ".private-files" / "test-payment.db"
     identity_document_key: SecretStr | None = None
+    amap_web_service_key: SecretStr | None = None
     web_origin: str = "http://localhost:5173"
     login_window_seconds: int = Field(default=60, ge=1, le=3600)
     login_failure_window_seconds: int = Field(default=120, ge=1, le=3600)

@@ -1,33 +1,33 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { ArrowRight, Switch } from "@element-plus/icons-vue";
-import type { Types } from "../../api/http";
-import { preview } from "../../api/intelligent";
-import { contacts } from "../../api/passenger";
-import TripMap from "../../components/TripMap.vue";
+import { contacts, vehicleTypes } from "../../api/passenger";
+import { presets, samePoint } from "../../components/mapGeometry";
 import { useAuth } from "../../stores/auth";
-import { vehicles } from "./fixtures";
+import type { MapStop } from "../../types/passenger";
+import MapPicker from "./MapPicker.vue";
+import QuoteCard from "./QuoteCard.vue";
 import { businessTime, reservationMessage } from "./trip";
 import { useQuery } from "./useQuery";
+import { useQuote, quoteBody } from "./useQuote";
 
 const props = defineProps<{ reservation?: boolean }>();
 const auth = useAuth();
-const places: Types["Place"][] = ["北门", "图书馆", "体育馆"];
-const origin = ref(places[0]),
-  destination = ref(places[1]);
-const departure = ref("");
-const validation = ref("");
-const sameStop = computed(() => origin.value === destination.value);
-
+const stops = computed(() => (auth.demo ? presets : []));
+const origin = ref<MapStop | undefined>(stops.value[0]),
+  destination = ref<MapStop | undefined>(stops.value[1]);
+const departure = ref(""),
+  validation = ref(""),
+  vehicle = ref("");
+const sameStop = computed(() => samePoint(origin.value, destination.value));
 const {
-  data: estimate,
-  loading,
-  failed,
-  load,
-  reset,
-} = useQuery(async () => {
-  const result = await preview(origin.value, destination.value);
-  return { ...result, receivedAt: businessTime.format(new Date()) };
+  data: vehicles,
+  loading: vehicleLoading,
+  failed: vehicleFailed,
+  load: loadVehicles,
+} = useQuery(async () => (await vehicleTypes()).filter((v) => v.enabled));
+watch(vehicles, (items) => {
+  vehicle.value = items?.[0]?.id ?? "";
 });
 const {
   data: list,
@@ -35,96 +35,199 @@ const {
   failed: contactFailed,
   load: loadContacts,
 } = useQuery(contacts);
-onMounted(loadContacts);
-watch([origin, destination, departure, () => props.reservation], () => {
-  validation.value = "";
-  reset();
+const {
+  offer,
+  loading,
+  error,
+  change,
+  expired,
+  confirmed,
+  tick,
+  load,
+  reset,
+  confirm,
+} = useQuote();
+let clock: number;
+onMounted(() => {
+  void loadVehicles();
+  void loadContacts();
+  clock = window.setInterval(tick, 1000);
+  document.addEventListener("visibilitychange", tick);
 });
+onUnmounted(() => {
+  window.clearInterval(clock);
+  document.removeEventListener("visibilitychange", tick);
+});
+watch(
+  [origin, destination, departure, vehicle, () => props.reservation],
+  () => {
+    validation.value = "";
+    reset();
+  },
+  { flush: "sync" },
+);
 function query() {
-  if (loading.value || sameStop.value || !auth.demo) return;
+  if (
+    loading.value ||
+    !origin.value ||
+    !destination.value ||
+    !vehicle.value ||
+    sameStop.value
+  )
+    return;
   validation.value = props.reservation
     ? reservationMessage(departure.value)
     : "";
-  if (!validation.value) void load();
+  if (!validation.value)
+    void load(
+      quoteBody(
+        origin.value,
+        destination.value,
+        vehicle.value,
+        props.reservation ? departure.value : undefined,
+      ),
+    );
 }
 function swap() {
   [origin.value, destination.value] = [destination.value, origin.value];
+}
+function pick(target: "起点" | "终点", place: MapStop) {
+  if (target === "起点") origin.value = place;
+  else destination.value = place;
+}
+function source(place: MapStop) {
+  if (place.source === "PRESET") return "本地预设";
+  if (place.source === "MANUAL") return "手动输入";
+  return (
+    "高德 · " +
+    (place.collected_at
+      ? businessTime.format(new Date(place.collected_at))
+      : "搜索结果")
+  );
 }
 </script>
 <template>
   <h1>{{ reservation ? "预约用车" : "你好，" + auth.user?.display_name }}</h1>
   <div class="planner">
-    <section class="panel">
+    <section class="panel booking">
       <div class="modes" role="group" aria-label="用车方式">
         <RouterLink to="/passenger">现在出发</RouterLink>
         <RouterLink to="/passenger/reservation">预约用车</RouterLink>
       </div>
-      <h2>路线预览</h2>
-      <template v-if="auth.demo">
-        <div class="stops">
-          <label
-            >起点<select aria-label="起点" v-model="origin">
-              <option v-for="p in places" :key="p">{{ p }}</option>
-            </select></label
-          >
-          <button class="link" aria-label="交换地点" @click="swap">
-            <Switch />
-          </button>
-          <label
-            >终点<select aria-label="终点" v-model="destination">
-              <option v-for="p in places" :key="p">{{ p }}</option>
-            </select></label
-          >
-        </div>
-        <label v-if="reservation" class="time"
-          >出发时间（北京时间）
-          <input
-            v-model="departure"
-            type="datetime-local"
-            :aria-invalid="!!validation"
-            aria-describedby="time-note"
-          />
-          <span id="time-note" aria-live="polite">{{
-            validation || "可选 30 分钟后至 7 天内的时间"
-          }}</span>
-        </label>
-        <p class="note">
-          {{ vehicles[0].name }} · 仅供预览，不会{{
-            reservation ? "提交预约" : "发起叫车"
-          }}。
-        </p>
-        <button class="primary" :disabled="loading || sameStop" @click="query">
-          {{
-            sameStop
+      <h2>行程报价</h2>
+      <div class="stops">
+        <label
+          >起点<select aria-label="起点" v-model="origin">
+            <option v-if="!origin" disabled :value="undefined">请选点</option>
+            <option v-if="origin && origin.source !== 'PRESET'" :value="origin">
+              {{ origin.name }}
+            </option>
+            <option v-for="p in stops" :key="p.name" :value="p">
+              {{ p.name }}
+            </option>
+          </select></label
+        >
+        <button
+          class="link"
+          aria-label="交换地点"
+          :disabled="!origin && !destination"
+          @click="swap"
+        >
+          <Switch />
+        </button>
+        <label
+          >终点<select aria-label="终点" v-model="destination">
+            <option v-if="!destination" disabled :value="undefined">
+              请选点
+            </option>
+            <option
+              v-if="destination && destination.source !== 'PRESET'"
+              :value="destination"
+            >
+              {{ destination.name }}
+            </option>
+            <option v-for="p in stops" :key="p.name" :value="p">
+              {{ p.name }}
+            </option>
+          </select></label
+        >
+      </div>
+      <small v-if="origin" class="source"
+        >起 · {{ origin.name }} · {{ source(origin)
+        }}<span v-if="origin.source !== 'PRESET'">
+          ({{ origin.longitude }}, {{ origin.latitude }})</span
+        ></small
+      >
+      <small v-if="destination" class="source"
+        >终 · {{ destination.name }} · {{ source(destination)
+        }}<span v-if="destination.source !== 'PRESET'">
+          ({{ destination.longitude }}, {{ destination.latitude }})</span
+        ></small
+      >
+      <label v-if="reservation" class="time"
+        >出发时间（北京时间）
+        <input
+          v-model="departure"
+          type="datetime-local"
+          :aria-invalid="!!validation"
+          aria-describedby="time-note"
+        />
+        <span id="time-note" aria-live="polite">{{
+          validation || "可选 30 分钟后至 7 天内的时间"
+        }}</span>
+      </label>
+      <p v-if="vehicleLoading" role="status">正在获取车型…</p>
+      <p v-else-if="vehicleFailed || !vehicles?.length" role="alert">
+        {{ vehicleFailed ? "车型加载失败。" : "暂无可用车型。" }}
+        <button class="link" @click="loadVehicles">重试车型</button>
+      </p>
+      <div v-else class="stops">
+        <label
+          >可用车型<select aria-label="可用车型" v-model="vehicle">
+            <option v-for="v in vehicles" :key="v.id" :value="v.id">
+              {{ v.name }}
+            </option>
+          </select></label
+        >
+      </div>
+      <button
+        class="primary"
+        :disabled="loading || sameStop || !origin || !destination || !vehicle"
+        @click="query"
+      >
+        {{
+          !origin || !destination
+            ? "请先选择起终点"
+            : sameStop
               ? "请选择不同的地点"
               : loading
-                ? "正在获取预估…"
-                : failed
-                  ? "重试预估"
-                  : "查看预估"
-          }}
-        </button>
-        <p v-if="failed" role="alert" class="error">
-          路线预估失败，已保留选点，请重试。
-        </p>
-        <div v-if="estimate" role="status" class="estimate">
-          <b
-            >{{ estimate.distance_m / 1000 }} 公里　{{
-              estimate.duration_s / 60
-            }}
-            分钟　¥{{ estimate.estimated_fare }}</b
-          >
-          <small>模拟预估 · 北京时间 {{ estimate.receivedAt }}</small>
-        </div>
-      </template>
-      <p v-else>
-        正式地图和报价尚未接入，暂时无法{{ reservation ? "预约" : "叫车" }}。
+                ? "正在获取报价…"
+                : error
+                  ? "重试报价"
+                  : offer
+                    ? "重新获取报价"
+                    : "获取正式报价"
+        }}
+      </button>
+      <p v-if="error" role="alert" class="error">
+        {{ error }} <button class="link" @click="loadVehicles">刷新车型</button>
       </p>
+      <QuoteCard
+        v-if="offer"
+        :offer="offer"
+        :confirmed="confirmed"
+        :expired="expired"
+        :change="change"
+        @confirm="confirm"
+      />
+      <small class="note">确认报价不会发起叫车或提交预约。</small>
     </section>
-    <TripMap
-      v-if="auth.demo"
-      v-model:origin="origin"
-      v-model:destination="destination"
+    <MapPicker
+      :origin="origin"
+      :destination="destination"
+      :stops="stops"
+      :offer="offer"
+      @pick="pick"
     />
     <section class="panel history">
       <h2>我的行程</h2>
@@ -161,6 +264,7 @@ h1,
   overflow-wrap: anywhere;
 }
 .planner {
+  align-items: start;
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 5.3fr);
   gap: 20px;
@@ -186,7 +290,7 @@ h1,
   text-decoration: none;
   box-shadow: none;
 }
-.modes .router-link-active {
+.modes .router-link-exact-active {
   background: white;
   box-shadow: 0 1px 5px #18392e1a;
   color: #106451;
@@ -234,16 +338,30 @@ small {
 .primary {
   margin-top: 15px;
 }
-.error,
+.panel .error,
 .time input[aria-invalid="true"] + span {
   color: #aa3928;
 }
-.panel .estimate {
-  background: #edf7ee;
-  border-radius: 12px;
-  padding: 12px 15px;
-  margin-top: 16px;
-  color: #106451;
+.source,
+.note {
+  overflow-wrap: anywhere;
+  color: #526861;
+  font-size: 13px;
+}
+.note {
+  margin-top: 10px;
+  text-align: center;
+}
+@media (max-width: 420px) {
+  .booking {
+    padding: 16px;
+  }
+  .stops {
+    gap: 7px;
+  }
+  .stops select {
+    padding: 0 6px;
+  }
 }
 .history a {
   display: flex;
@@ -261,6 +379,7 @@ small {
 }
 @media (max-width: 800px) {
   .planner {
+    align-items: start;
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }

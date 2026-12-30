@@ -35,27 +35,25 @@ def run(page):
     page.goto(BASE + "/passenger/reservation")
     button("乘客").click()
     button("登录").click()
-    expect(page.get_by_text("路线预览")).to_be_visible()
+    expect(page.get_by_text("行程报价")).to_be_visible()
     check_layout(page)
     button("获取定位").click()
     expect(page.get_by_text("定位权限已拒绝", exact=False)).to_be_visible()
     button("选为起点：体育馆").click()
     button("选为终点：北门").click()
-    expect(page.get_by_label("起点", exact=True)).to_have_value("体育馆")
-    expect(page.get_by_label("终点", exact=True)).to_have_value("北门")
-    button("查看预估").click()
-    expect(page.get_by_text("¥8.30", exact=False)).to_be_visible()
+    expect(page.locator('select[aria-label="起点"] option:checked')).to_have_text("体育馆")
+    expect(page.locator('select[aria-label="终点"] option:checked')).to_have_text("北门")
     button("交换地点").click()
-    expect(page.get_by_text("¥8.30", exact=False)).to_have_count(0)
+    expect(page.locator('select[aria-label="起点"] option:checked')).to_have_text("北门")
     link("预约用车").click()
-    button("查看预估").click()
+    button("获取正式报价").click()
     expect(page.get_by_text("请选择出发时间")).to_be_visible()
     departure = datetime.now(timezone(timedelta(hours=8))) + timedelta(hours=1)
     when = departure.strftime("%Y-%m-%dT%H:%M")
     page.locator("input[type=datetime-local]").fill(when)
     check_layout(page)
     page.route(
-        "**/api/v1/demo/route?*",
+        "**/api/v1/quotes",
         lambda route: route.fulfill(
             status=503,
             json={
@@ -69,11 +67,13 @@ def run(page):
         ),
         times=1,
     )
-    button("查看预估").click()
-    expect(page.get_by_text("路线预估失败", exact=False)).to_be_visible()
+    button("获取正式报价").click()
+    expect(page.get_by_text("暂无路线", exact=False)).to_be_visible()
     expect(page.locator("input[type=datetime-local]")).to_have_value(when)
-    button("重试预估").click()
-    expect(page.get_by_text("¥8.30", exact=False)).to_be_visible()
+    with page.expect_response("**/api/v1/quotes") as retry:
+        button("重试报价").click()
+    assert retry.value.request.post_data_json["departure_at"] == when + ":00+08:00"
+    expect(button("确认上下车点与报价")).to_be_visible()
     # 控制响应时机，确认加载中、错误、空列表三种显示互不混淆。
     pending = []
     page.route(ORDERS, lambda route: pending.append(route), times=1)
@@ -143,7 +143,8 @@ def run(page):
     page.goto(BASE + "/passenger/orders/example")
     expect(page.get_by_text("未在当前列表找到", exact=False)).to_be_visible()
     link("乘客首页").click()
-    expect(page.get_by_text("正式地图和报价尚未接入", exact=False)).to_be_visible()
+    expect(button("请先选择起终点")).to_be_disabled()
+    expect(button("选为起点：北门")).to_have_count(0)
     expect(button("查看预估")).to_have_count(0)
     button("退出登录").click()
     expect(button("登录")).to_be_visible()
@@ -165,7 +166,7 @@ if __name__ == "__main__":
             "request",
             lambda req: (
                 writes.append(req.url)
-                if req.method != "GET" and "/api/v1/auth/" not in req.url
+                if req.method != "GET" and "/api/v1/auth/" not in req.url and not req.url.endswith("/api/v1/quotes")
                 else None
             ),
         )
