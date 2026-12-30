@@ -484,7 +484,7 @@
 - 服务交接为调用 A06 传输，B09/C06使用version/event_key去重。
 - 验收条件为回滚事务不推送；重复投递不倒退；断线3秒轮询恢复；95%状态可见≤5秒为待验证目标。
 - 对应需求为FR-07、FR-28、FR-29。
-- 当前进行中，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/41。
 
 <a id="b09"></a>
 
