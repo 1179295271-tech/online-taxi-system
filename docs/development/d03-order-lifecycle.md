@@ -2,6 +2,8 @@
 
 从 `origin/dev 0dc3e4d` 开始，在提交前合入最新 `origin/dev d4a32aa`（B03）并重新生成公共契约，工作分支为 `feature/D03-order-lifecycle`。对应 FR-05/08/15/23/28、BR-04/05/07/08/12/13、AC-04。D03 服务、调用封装和数据库并发验证已交付；B04/C04 页面联调及组员评审待完成，任务保持 `in_progress`。
 
+评审入口：[PR #16](https://github.com/1179295271-tech/online-taxi-system/pull/16)，目标分支 `dev`。
+
 ## 接口与调用
 
 所有路径以 `/api/v1` 为前缀。金额和 ID 为字符串，时刻带 UTC 时区。命令必须带 Bearer 会话与 `Idempotency-Key`，更新命令必须带当前 `expected_version`。
