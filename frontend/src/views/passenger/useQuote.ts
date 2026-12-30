@@ -152,10 +152,13 @@ export function useQuote() {
     }
   }
   // D03 拒绝旧报价后，只更新报价，不自动确认或再次提交订单。
-  function renew(replacement: Offer | null) {
+  // 预约报价保留原预约出发时刻；即时报价按当前时刻重新询价。
+  function renew(replacement: Offer | null, keepDeparture = false) {
     if (lastRequest)
       return load(
-        { ...lastRequest, departure_at: new Date().toISOString() },
+        keepDeparture
+          ? lastRequest
+          : { ...lastRequest, departure_at: new Date().toISOString() },
         replacement,
       );
   }

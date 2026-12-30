@@ -55,8 +55,9 @@ const { submit, busy, pending, message, locked } = useBooking(quote, () =>
   auth.user?.role === "PASSENGER" ? auth.user.id : undefined,
 );
 async function book() {
-  if (props.reservation) return;
-  const id = await submit();
+  const id = props.reservation
+    ? await submit("RESERVATION", departure.value + ":00+08:00")
+    : await submit();
   if (id) await router.push("/passenger/orders/" + id);
 }
 let clock: number;
@@ -244,16 +245,11 @@ function source(place: MapStop) {
       <div v-if="pending" class="notice" role="status">
         <template v-if="busy">正在提交叫车请求…</template>
         <template v-else>
-          上一次叫车结果尚未确认（报价 {{ pending.id }}）。请先
+          上一次下单结果尚未确认（报价 {{ pending.id }}）。请先
           <RouterLink class="link" to="/passenger/history"
             >查看本人订单</RouterLink
           >，或用原请求重试。
-          <button v-if="!reservation" class="primary" @click="book">
-            重试原请求
-          </button>
-          <RouterLink v-else class="link" to="/passenger"
-            >返回即时用车</RouterLink
-          >
+          <button class="primary" @click="book">重试原请求</button>
         </template>
       </div>
       <p v-if="message" class="error" role="alert">
@@ -262,29 +258,33 @@ function source(place: MapStop) {
           >查看本人订单</RouterLink
         >
       </p>
-      <template v-if="!reservation">
-        <button
-          v-if="confirmed && !pending"
-          class="primary"
-          :disabled="locked"
-          @click="book"
-        >
-          立即叫车
-        </button>
-        <small v-if="!pending" class="note">
+      <button
+        v-if="confirmed && !pending"
+        class="primary"
+        :disabled="locked"
+        @click="book"
+      >
+        {{ reservation ? "预约叫车" : "立即叫车" }}
+      </button>
+      <small v-if="!pending" class="note">
+        <template v-if="reservation">
+          {{
+            confirmed
+              ? "点击预约叫车后将创建预约订单，出发前 15 分钟开始派单。"
+              : "确认报价后，可选择预约叫车。"
+          }}
+        </template>
+        <template v-else>
           {{
             confirmed
               ? "点击立即叫车后将创建即时订单。"
               : "确认报价后，可选择立即叫车。"
           }}
-          <template v-if="auth.user?.identity_status !== 'APPROVED'"
-            >无需实名即可用车。</template
-          >
-        </small>
-      </template>
-      <small v-else-if="!pending" class="note"
-        >当前仅支持预约报价，暂未开放预约下单。</small
-      >
+        </template>
+        <template v-if="auth.user?.identity_status !== 'APPROVED'"
+          >无需实名即可用车。</template
+        >
+      </small>
     </section>
     <MapPicker
       :inert="locked"

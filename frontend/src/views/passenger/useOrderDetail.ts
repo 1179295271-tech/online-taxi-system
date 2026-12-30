@@ -5,6 +5,7 @@ import { isOrderId, orderFailure, requestKey } from "./orderCommand";
 
 type Order = Types["OrderDTO"];
 const waiting = new Set<Order["status"]>([
+  "SCHEDULED",
   "DISPATCHING",
   "OFFERED",
   "ACCEPTED",
