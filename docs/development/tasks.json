@@ -437,7 +437,7 @@
         "FR-18",
         "FR-19"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "GET /orders/{id}",
@@ -446,7 +446,9 @@
         "POST /orders/{id}/end",
         "GET /drivers/me/income",
         "GET /drivers/me/reviews"
-      ]
+      ],
+      "delivery": "docs/development/c06-driver-fulfillment.md",
+      "review_note": "C06履约页已交付（useTrip+Trip.vue：当前本人订单、到达/开始/结束按钮、接驾送达地图、实际观测与预测分开、REVIEW_REQUIRED提示、幂等键与版本冲突刷新）；收入（D05）与评价（B07）待提供方合入后补。"
     },
     {
       "id": "A04",
