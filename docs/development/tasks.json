@@ -266,7 +266,7 @@
         "FR-33"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/15",
       "uses": [
         "GET /map/search",
         "GET /map/reverse-geocode",
@@ -354,7 +354,7 @@
         "FR-08",
         "FR-12"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /quotes",
@@ -362,7 +362,9 @@
         "GET /orders",
         "GET /orders/{id}",
         "POST /orders/{id}/cancel"
-      ]
+      ],
+      "delivery": "docs/development/B04-passenger-orders.md",
+      "review_note": "已接入 D03 即时订单接口，完成乘客下单、详情、取消、筛选与 C04 本地联调，待组员评审。"
     },
     {
       "id": "C05",

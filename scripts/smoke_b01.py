@@ -1,7 +1,10 @@
 """B01 乘客端浏览器验收。先在本机启动开发演示服务，使用独立的浏览器会话。"""
 
+import json
 import os
+import subprocess
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -41,10 +44,16 @@ def run(page):
     expect(page.get_by_text("定位权限已拒绝", exact=False)).to_be_visible()
     button("选为起点：体育馆").click()
     button("选为终点：北门").click()
-    expect(page.locator('select[aria-label="起点"] option:checked')).to_have_text("体育馆")
-    expect(page.locator('select[aria-label="终点"] option:checked')).to_have_text("北门")
+    expect(page.locator('select[aria-label="起点"] option:checked')).to_have_text(
+        "体育馆"
+    )
+    expect(page.locator('select[aria-label="终点"] option:checked')).to_have_text(
+        "北门"
+    )
     button("交换地点").click()
-    expect(page.locator('select[aria-label="起点"] option:checked')).to_have_text("北门")
+    expect(page.locator('select[aria-label="起点"] option:checked')).to_have_text(
+        "北门"
+    )
     link("预约用车").click()
     button("获取正式报价").click()
     expect(page.get_by_text("请选择出发时间")).to_be_visible()
@@ -128,12 +137,41 @@ def run(page):
             }
         ),
     )
+    # 详情已改为按 ID 授权读取，不能再从分页摘要中取值。
+    detail = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                "--input-type=module",
+                "-e",
+                'import {sampleOrder} from "./src/views/passenger/fixtures.ts"; console.log(JSON.stringify(sampleOrder));',
+            ],
+            cwd=Path(__file__).resolve().parents[1] / "frontend",
+        )
+    )
+    detail.update(
+        order,
+        display_status="已完成",
+        ended_at=detail["estimated_end_at"],
+        paid_at=detail["estimated_end_at"],
+        actual_distance_m=1200,
+        actual_duration_s=360,
+        payment_status="SUCCEEDED",
+        fare_difference="-8.00",
+        fare_detail=dict(
+            detail["estimated_fare_detail"], discount="8.00", total="0.00"
+        ),
+    )
+    page.route(
+        "**/api/v1/orders/" + order["id"],
+        lambda route: route.fulfill(json={"data": detail, "trace_id": "b01"}),
+    )
     link("返回历史行程").click()
     page.get_by_text("B01-TEST", exact=False).click()
-    expect(page.get_by_text("实际费用 ¥0.00")).to_be_visible()
+    expect(page.get_by_text("¥0.00", exact=True)).to_be_visible()
     expect(page.get_by_text("固定示例", exact=False)).to_have_count(0)
     page.goto(BASE + "/passenger/orders/9007199254740992")
-    expect(page.get_by_text("未在当前列表找到", exact=False)).to_be_visible()
+    expect(page.get_by_text("订单不存在或无权查看", exact=False)).to_be_visible()
     page.route(
         "**/api/v1/health",
         lambda route: route.fulfill(
@@ -141,7 +179,7 @@ def run(page):
         ),
     )
     page.goto(BASE + "/passenger/orders/example")
-    expect(page.get_by_text("未在当前列表找到", exact=False)).to_be_visible()
+    expect(page.get_by_text("订单不存在或无权查看", exact=False)).to_be_visible()
     link("乘客首页").click()
     expect(button("请先选择起终点")).to_be_disabled()
     expect(button("选为起点：北门")).to_have_count(0)
@@ -166,7 +204,9 @@ if __name__ == "__main__":
             "request",
             lambda req: (
                 writes.append(req.url)
-                if req.method != "GET" and "/api/v1/auth/" not in req.url and not req.url.endswith("/api/v1/quotes")
+                if req.method != "GET"
+                and "/api/v1/auth/" not in req.url
+                and not req.url.endswith("/api/v1/quotes")
                 else None
             ),
         )

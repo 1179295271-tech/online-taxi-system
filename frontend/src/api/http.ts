@@ -30,8 +30,14 @@ http.interceptors.response.use(
       credential.clear();
       window.dispatchEvent(new Event("session-expired"));
     }
-    // 地图与报价在对应区域提示失败和重试，底图失败返回的也是 Blob。
-    if (!err.config?.url?.startsWith("/map/") && err.config?.url !== "/quotes")
+    // 地图、报价和乘客订单操作有页内错误提示，避免轮询时反复弹窗。
+    const url = err.config?.url ?? "";
+    if (
+      !url.startsWith("/map/") &&
+      url !== "/quotes" &&
+      !/^\/orders\/\d+(\/cancel)?$/.test(url) &&
+      !(url === "/orders" && err.config?.method === "post")
+    )
       ElMessage.error(detail?.message || "无法连接服务，请检查后端是否启动");
     return Promise.reject(err);
   },

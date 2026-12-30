@@ -1,129 +1,347 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed } from "vue";
 import { useRoute } from "vue-router";
-import { passengerSummary } from "../../api/passenger";
+import { Refresh } from "@element-plus/icons-vue";
+import TripMap from "../../components/TripMap.vue";
 import { useAuth } from "../../stores/auth";
 import { sampleOrder } from "./fixtures";
+import { historyQuery, historySearch } from "./historyFilters";
 import { businessTime, etaDisplay, orderLabels, pageNumber } from "./trip";
-import { useQuery } from "./useQuery";
+import { useOrderDetail } from "./useOrderDetail";
 
 const route = useRoute();
 const auth = useAuth();
-const current = computed(() => pageNumber(route.query.page));
-const id = computed(() => route.params.id);
-const sample = computed(() =>
-  auth.demo && id.value === "example" ? sampleOrder : null,
+const sample = computed(() => auth.demo && route.params.id === "example");
+const back = computed(() => ({
+  path: "/passenger/history",
+  query: historyQuery(historySearch(route.query), pageNumber(route.query.page)),
+}));
+const {
+  order,
+  denied,
+  loading,
+  error,
+  notice,
+  refresh,
+  polling,
+  canCancel,
+  cancelling,
+  confirming,
+  reason,
+  validReason,
+  cancel,
+} = useOrderDetail(
+  () => route.params.id,
+  () => (auth.user?.role === "PASSENGER" ? auth.user.id : undefined),
 );
-const { data, loading, failed, load } = useQuery(async () => {
-  if (sample.value) return sample.value;
-  if (typeof id.value === "string")
-    return passengerSummary(id.value, current.value);
-});
-watch([id, current], load, { immediate: true });
-const pickup = computed(() => etaDisplay(sample.value?.pickup_eta ?? null));
-const service = computed(() => etaDisplay(sample.value?.service_eta ?? null));
+const data = computed(() => (sample.value ? sampleOrder : order.value));
+const pickup = computed(() => etaDisplay(data.value?.pickup_eta ?? null));
+const service = computed(() => etaDisplay(data.value?.service_eta ?? null));
+const time = (value: string) => businessTime.format(new Date(value));
 </script>
 <template>
   <h1>订单详情</h1>
-  <section class="panel">
-    <p v-if="loading" role="status">正在加载订单…</p>
-    <p v-else-if="failed" role="alert">
-      订单加载失败。 <button class="link" @click="load">重新加载</button>
-    </p>
-    <p v-else-if="!data">未在当前列表找到这笔订单，请返回历史行程重新选择。</p>
-    <template v-else>
-      <h2>
-        {{
-          sample
-            ? "模拟订单 · " + sample.display_status
-            : orderLabels[data.status]
-        }}
-      </h2>
-      <p>订单号 {{ data.order_no }}</p>
-      <template v-if="sample">
-        <p>固定示例，以下均为模拟数据，不会生成真实行程。</p>
-        <dl>
-          <dt>司机与车辆</dt>
-          <dd v-if="sample.driver && sample.vehicle">
-            {{ sample.driver.display_name }}　{{ sample.vehicle.plate_no }}
-          </dd>
-          <dd v-else>暂未分配</dd>
+  <p v-if="!sample && error" class="warning" role="alert">
+    {{ error }}
+    <button v-if="!denied" class="link" :disabled="loading" @click="refresh">
+      重新加载
+    </button>
+  </p>
+  <p v-if="loading && !data" role="status">正在加载订单…</p>
+  <div v-if="data" class="columns">
+    <section class="panel">
+      <div class="row">
+        <h2 aria-live="polite">
+          {{ sample ? "模拟订单 · " : "" }}{{ data.display_status }}
+        </h2>
+        <button
+          v-if="!sample"
+          class="link"
+          :disabled="loading || cancelling"
+          @click="refresh"
+        >
+          <Refresh /> 刷新状态
+        </button>
+      </div>
+      <small v-if="polling">等待期间每 3 秒自动刷新</small>
+      <p v-if="sample">固定示例，以下均为模拟数据，不会生成真实行程。</p>
+      <p v-else-if="data.simulated" class="simulation">含教学模拟数据</p>
+      <div class="route">
+        <div><span>起</span>{{ data.origin.name }}</div>
+        <div><span>终</span>{{ data.destination.name }}</div>
+      </div>
+      <dl>
+        <dt>下单时间</dt>
+        <dd>
+          {{ time(data.created_at) }} ·
+          {{ data.order_type === "IMMEDIATE" ? "即时" : "预约" }}
+        </dd>
+        <template v-if="data.appointment_at">
+          <dt>预约出发</dt>
+          <dd>{{ time(data.appointment_at) }}</dd>
+        </template>
+        <dt>司机与车辆</dt>
+        <dd v-if="data.driver && data.vehicle">
+          {{ data.driver.display_name }}　{{ data.vehicle.plate_no }}<br />
+          {{ data.driver.phone_masked }}
+        </dd>
+        <dd v-else>暂未分配</dd>
+        <template v-if="data.status !== 'CANCELLED'">
           <dt>接驾</dt>
-          <dd v-if="sample.started_at">已上车，接驾结束</dd>
-          <dd v-else-if="sample.arrived_at">司机已到达</dd>
+          <dd v-if="data.started_at">已上车，接驾结束</dd>
+          <dd v-else-if="data.arrived_at">司机已到达</dd>
           <dd v-else-if="pickup">
             预计 {{ pickup.arrival }} 到达<br />
             {{ pickup.source }} · {{ pickup.minutes }} 分钟<br />
             <small>更新于 {{ pickup.updated }}</small>
           </dd>
           <dd v-else>暂无接驾时间</dd>
-          <dt>送达路线</dt>
-          <dd>
-            {{
-              sample.service_route.source === "SELF_DIJKSTRA"
-                ? "自主规划"
-                : "高德参考"
-            }}
-            · {{ sample.service_route.distance_m }} 米
-          </dd>
-          <dt>预计送达</dt>
-          <dd v-if="service">
-            {{ service.arrival }}<br />
-            {{ service.source }} · {{ service.minutes }} 分钟<br />
-            <small>更新于 {{ service.updated }}</small>
-          </dd>
-          <dd v-else>暂无送达时间</dd>
           <dt>位置更新</dt>
-          <dd v-if="sample.position_updated_at && sample.position_source">
-            {{
-              sample.position_source === "SIMULATED" ? "模拟位置" : "设备定位"
-            }}
-            · 非实时<br />{{
-              businessTime.format(new Date(sample.position_updated_at))
-            }}
+          <dd v-if="data.position_updated_at && data.position_source">
+            {{ data.position_source === "SIMULATED" ? "模拟位置" : "设备定位" }}
+            · 非实时<br />{{ time(data.position_updated_at) }}
           </dd>
           <dd v-else>暂无位置</dd>
-          <dt>预估费用</dt>
-          <dd>¥{{ sample.estimated_fare }}</dd>
-          <dt>实际费用</dt>
-          <dd>
-            {{ data.actual_fare === null ? "待结算" : "¥" + data.actual_fare }}
-          </dd>
-        </dl>
-        <p>时间按北京时间显示。</p>
+        </template>
+        <dt>预估费用</dt>
+        <dd>¥{{ data.estimated_fare }}</dd>
+        <dt>实际费用</dt>
+        <dd>
+          {{
+            data.actual_fare !== null
+              ? "¥" + data.actual_fare
+              : data.status === "CANCELLED"
+                ? "未产生账单"
+                : "待结算"
+          }}
+        </dd>
+        <template v-if="data.fare_difference !== null">
+          <dt>费用差额</dt>
+          <dd>¥{{ data.fare_difference }}</dd>
+        </template>
+        <template v-if="data.cancel_reason">
+          <dt>取消原因</dt>
+          <dd>{{ data.cancel_reason }}</dd>
+        </template>
+      </dl>
+      <small>订单号 {{ data.order_no }}</small>
+      <p v-if="notice" role="alert" class="warning">{{ notice }}</p>
+      <template v-if="canCancel && !sample">
+        <button
+          v-if="!confirming"
+          class="danger"
+          :disabled="!!error"
+          @click="confirming = true"
+        >
+          取消订单
+        </button>
+        <form v-else @submit.prevent="cancel">
+          <label
+            >取消原因
+            <textarea
+              v-model="reason"
+              rows="2"
+              maxlength="200"
+              required
+              :disabled="cancelling"
+              placeholder="请填写取消原因（最多 200 字）"
+            />
+          </label>
+          <small>行程开始前可免费取消，确认后无法撤销。</small>
+          <div class="row">
+            <button
+              type="button"
+              class="link"
+              :disabled="cancelling"
+              @click="confirming = false"
+            >
+              保留订单
+            </button>
+            <button
+              class="danger"
+              :disabled="!validReason || cancelling || !!error"
+            >
+              {{ cancelling ? "正在取消…" : "确认取消" }}
+            </button>
+          </div>
+        </form>
       </template>
-      <template v-else>
-        <p>
-          实际费用
-          {{ data.actual_fare === null ? "暂无金额" : "¥" + data.actual_fare }}
-        </p>
-        <p>目前只提供订单摘要，详细行程暂未开放。</p>
+    </section>
+    <section class="panel">
+      <h2>送达路线</h2>
+      <p>
+        {{
+          data.service_route.source === "SELF_DIJKSTRA"
+            ? "自主规划"
+            : "高德参考"
+        }}
+        · {{ data.service_route.distance_m }} 米
+      </p>
+      <TripMap
+        v-if="
+          data.service_route.polyline.every(
+            (p) => p.coord_system === 'GCJ02',
+          ) &&
+          data.origin.coord_system === 'GCJ02' &&
+          data.destination.coord_system === 'GCJ02'
+        "
+        :origin="data.origin"
+        :destination="data.destination"
+        :route="data.service_route.polyline"
+      />
+      <template v-if="service">
+        <div>
+          {{
+            data.status === "CANCELLED" || data.ended_at
+              ? "原预计送达"
+              : "预计送达"
+          }}
+          {{ service.arrival }}
+        </div>
+        <small
+          >{{ service.source }} · {{ service.minutes }} 分钟 · 更新于
+          {{ service.updated }}</small
+        >
       </template>
-    </template>
-    <RouterLink
-      class="link"
-      :to="{ path: '/passenger/history', query: { page: current } }"
-      >返回历史行程</RouterLink
-    >
-  </section>
+      <p v-else>暂无送达时间</p>
+      <small
+        >计价规则 {{ data.pricing_rule_id }} · 报价编号
+        {{ data.quote_id }}</small
+      >
+      <template v-if="data.status_history?.length">
+        <h3>行程记录</h3>
+        <ol>
+          <li
+            v-for="(entry, index) in data.status_history"
+            :key="index"
+            class="row"
+          >
+            <span>{{ orderLabels[entry.to_status] }}</span>
+            <small>{{ time(entry.occurred_at) }}</small>
+          </li>
+        </ol>
+      </template>
+      <small>时间按北京时间显示。</small>
+    </section>
+  </div>
+  <RouterLink class="link back" :to="back">返回历史行程</RouterLink>
 </template>
 <style scoped>
+.columns {
+  clear: both;
+}
 .panel {
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+.row,
+.route div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.panel h2[aria-live] {
+  font-size: 23px;
+  color: #106451;
+}
+.panel .simulation {
+  display: inline-block;
+  color: #805114;
+  font-size: 13px;
+}
+.route {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #edf7ee;
+  font-weight: 600;
+  margin-top: 12px;
+}
+.route div + div {
+  margin-top: 10px;
+}
+.route span {
+  background: #106451;
+  color: white;
+  border-radius: 50%;
+  text-align: center;
+  font-size: 13px;
+  line-height: 24px;
+  min-width: 24px;
+}
+.route div + div span {
+  background: #fbd076;
+  color: #583300;
 }
 dl {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 14px 18px;
-  border-block: 1px solid #e1e9e7;
-  padding: 20px 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 16px;
+  border-bottom: 1px solid #e1e9e7;
+  padding-bottom: 16px;
 }
-dt {
+dt,
+small {
   color: #59706a;
+}
+small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
 }
 dd {
   margin: 0;
   text-align: right;
   font-weight: 600;
+}
+form {
+  margin-top: 18px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+  resize: vertical;
+  border: 1px solid #ceddd6;
+  font: inherit;
+  border-radius: 10px;
+  color: inherit;
+}
+.danger {
+  border: 1px solid #e6baae;
+  border-radius: 10px;
+  padding: 9px 16px;
+  margin-top: 14px;
+  color: #a43b20;
+  font-weight: 600;
+}
+form .danger {
+  background: #9e3921;
+  color: white;
+  border-color: #9e3921;
+}
+.warning,
+.panel .warning {
+  color: #a33a20;
+}
+h3 {
+  font-size: 16px;
+  margin: 18px 0 8px;
+}
+ol {
+  padding: 0;
+  margin: 0 0 14px;
+}
+li {
+  padding: 5px 0;
+  border-top: 1px solid #e1e9e7;
+}
+.back {
+  display: inline-block;
+  margin: 20px 0;
 }
 </style>
