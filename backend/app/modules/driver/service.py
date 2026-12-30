@@ -29,6 +29,7 @@ from app.modules.driver.schemas import (
     MaterialType,
     OnlineRequest,
     OnlineStatusDTO,
+    PendingOfferDTO,
     QualificationSubmissionDTO,
     ReviewStatus,
     SubmitMaterialsRequest,
@@ -36,7 +37,7 @@ from app.modules.driver.schemas import (
 )
 from app.modules.intelligent.models import RouteQuote
 from app.modules.intelligent.schemas import CoordinateSystem
-from app.modules.order.models import RideOrder, TripSample
+from app.modules.order.models import DispatchOffer, RideOrder, TripSample
 from app.modules.order.observation import trip_observations
 from app.modules.order.ports import DriverEligibility, EligibilityRequest
 from app.modules.order.schemas import OrderStatus, PositionDTO
@@ -102,6 +103,29 @@ def build_profile(db: Session, principal: Principal) -> DriverProfileDTO:
                 reviewed_at=None if pending else aware(latest.reviewed_at),
             )
         )
+    pending = None
+    offer = db.get(DispatchOffer, profile.pending_offer_id) if profile.pending_offer_id else None
+    order = db.get(RideOrder, offer.order_id) if offer else None
+    if (
+        offer
+        and offer.driver_id == profile.id
+        and offer.status == "PENDING"
+        and order
+        and order.status == "OFFERED"
+        and offer.deadline > utcnow()
+        and order.accept_deadline > utcnow()
+    ):
+        quote = db.get(RouteQuote, order.quote_id)
+        pending = PendingOfferDTO(
+            id=str(offer.id),
+            order_id=str(order.id),
+            expected_version=order.version,
+            deadline=aware(offer.deadline),
+            appointment_at=aware(order.appointment_at),
+            origin=quote.locations_json["origin"],
+            destination=quote.locations_json["destination"],
+            estimated_fare=quote.fare_json["total"],
+        )
     return DriverProfileDTO(
         driver_id=str(profile.id),
         qualification_status=profile.qualification_status,
@@ -120,6 +144,7 @@ def build_profile(db: Session, principal: Principal) -> DriverProfileDTO:
             for vehicle in vehicles
         ],
         review_summary=summary,
+        pending_offer=pending,
     )
 
 
@@ -287,6 +312,8 @@ def set_online(db: Session, principal: Principal, body: OnlineRequest) -> Online
     if profile is None:
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "暂无司机档案")
     now = utcnow()
+    if profile.pending_offer_id is not None:
+        raise _ineligible("请先应答当前指派，再切换出车状态", EligibilityReason.PENDING_OFFER)
     if body.online:
         if profile.qualification_status != ReviewStatus.APPROVED.value:
             raise _ineligible("资质未审核通过，暂不能出车", EligibilityReason.QUALIFICATION_INVALID)
@@ -398,6 +425,8 @@ def hall(
         reasons.append(EligibilityReason.VEHICLE_UNAVAILABLE)
     if profile.busy_order_id is not None:
         reasons.append(EligibilityReason.DRIVER_BUSY)
+    if profile.pending_offer_id is not None:
+        reasons.append(EligibilityReason.PENDING_OFFER)
     if reasons:
         raise BusinessError(
             409,
@@ -421,6 +450,13 @@ def hall(
             RideOrder.vehicle_type_id == vehicle.vehicle_type_id,
             RideOrder.accept_deadline > now,
             UserAccount.status == "ACTIVE",
+            ~select(DispatchOffer.id)
+            .where(
+                DispatchOffer.order_id == RideOrder.id,
+                DispatchOffer.driver_id == profile.id,
+                DispatchOffer.status.in_(("REJECTED", "TIMEOUT")),
+            )
+            .exists(),
         )
     )
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0

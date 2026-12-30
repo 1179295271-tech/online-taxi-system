@@ -563,12 +563,13 @@
         "FR-28",
         "FR-29"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/29",
       "uses": [
         "POST /orders",
         "POST /offers/{id}/reject"
-      ]
+      ],
+      "review_note": "预约、确定性指派、接拒单与2秒扫描已交付；B06页面与消费方评审待完成，见 docs/development/d06-scheduling.md。"
     },
     {
       "id": "B06",

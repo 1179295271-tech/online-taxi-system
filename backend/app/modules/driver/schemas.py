@@ -98,6 +98,17 @@ class MaterialReviewSummary(ContractModel):
         return self
 
 
+class PendingOfferDTO(ContractModel):
+    id: Identifier
+    order_id: Identifier
+    expected_version: Version
+    deadline: AwareDatetime
+    appointment_at: AwareDatetime | None
+    origin: PlaceDTO
+    destination: PlaceDTO
+    estimated_fare: Money
+
+
 class DriverProfileDTO(ContractModel):
     driver_id: Identifier
     qualification_status: ReviewStatus
@@ -105,6 +116,7 @@ class DriverProfileDTO(ContractModel):
     active_vehicle_id: Identifier | None
     vehicles: list[VehicleSummaryDTO]
     review_summary: list[MaterialReviewSummary]
+    pending_offer: PendingOfferDTO | None = None
 
     @model_validator(mode="after")
     def profile_consistency(self):
