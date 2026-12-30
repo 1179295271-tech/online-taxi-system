@@ -19,6 +19,7 @@ from app.modules.driver.models import DriverLocation, DriverProfile, Qualificati
 from app.modules.driver.service import LOCATION_FRESH, driver_eligibility, driver_locations
 from app.modules.intelligent.dispatch import Candidate, Demand, Network, match
 from app.modules.intelligent.eta import EtaService
+from app.modules.intelligent.forest import load as load_eta_model
 from app.modules.intelligent.hungarian import ALGORITHM, MAX_BATCH, WEIGHT_VERSION
 from app.modules.intelligent.models import RoadNetwork, RouteQuote
 from app.modules.intelligent.routing import RouteService
@@ -40,6 +41,8 @@ class Suggestion:
     basis_until: datetime | None
     synthetic: bool
     calculated_at: datetime
+    model_until: datetime | None = None
+    model_pin: str | None = None
 
     def audit(self) -> dict:
         route, eta = self.pair.pickup_route, self.pair.pickup_eta
@@ -59,6 +62,7 @@ class Suggestion:
             "to_node_id": route.to_node_id,
             "eta_method": eta.method.value,
             "model_version": eta.model_version,
+            "model_valid_until": self.model_until.isoformat() if self.model_until else None,
             "historical_basis_version": self.basis_version,
             "pickup_m": route.distance_m,
             "pickup_s": eta.duration_s,
@@ -291,7 +295,7 @@ def _networks(db: Session, orders: list[Demand]) -> dict[str, Network]:
         if production and synthetic:
             continue
         eta = EtaService.from_history(
-            version, network.region_json.get("historical"), production=production
+            version, network.region_json.get("historical"), production=production, db=db
         )
         result[version] = Network(graph, eta, synthetic or bool(eta.basis and eta.basis.synthetic))
     return result
@@ -316,15 +320,27 @@ class DispatchService:
             order, driver = by_order[pair.order_id], by_driver[pair.driver_id]
             network = networks[order.network]
             basis = network.eta.basis
+            model = None
+            if pair.pickup_eta.method == "RF":
+                try:
+                    model = load_eta_model(settings.eta_model_manifest, settings.eta_model_sha256)
+                except (OSError, ValueError, TypeError, KeyError):
+                    continue
+                if model.manifest["model_version"] != pair.pickup_eta.model_version:
+                    continue
             suggestions.append(
                 Suggestion(
                     order,
                     driver,
                     pair,
-                    basis.version if basis else None,
-                    basis.valid_until if basis else None,
-                    network.synthetic or driver.source == "SIMULATED",
+                    basis.version if basis and model is None else None,
+                    basis.valid_until if basis and model is None else None,
+                    network.synthetic
+                    or driver.source == "SIMULATED"
+                    or bool(model and model.manifest["synthetic"]),
                     result.calculated_at,
+                    model.valid_until if model else None,
+                    settings.eta_model_sha256 if model else None,
                 )
             )
         return Proposal(result, tuple(suggestions), timings)
@@ -505,6 +521,8 @@ def _review(
             or (
                 item.basis_until and item.pair.pickup_route.distance_m and aware(now) >= item.basis_until
             )
+            or (item.model_until and aware(now) >= item.model_until)
+            or (item.model_pin and settings.eta_model_sha256 != item.model_pin)
         ):
             continue
         start, end = order.appointment_at or now, max(now, order.estimated_end_at)

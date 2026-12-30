@@ -8,6 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     app_env: Literal["development", "test", "production"] = "development"
+    eta_model_manifest: Path | None = None
+    eta_model_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     database_url: str = "sqlite:///./ride.local.db"
     session_minutes: int = Field(default=30, ge=1, le=1440)
     private_file_root: Path = Path(__file__).resolve().parents[3] / ".private-files"

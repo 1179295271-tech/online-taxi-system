@@ -959,9 +959,11 @@
         "FR-33",
         "FR-34"
       ],
-      "status": "planned",
-      "pr": null,
-      "uses": []
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/40",
+      "uses": [],
+      "delivery": "docs/development/d11-random-forest-eta.md",
+      "review_note": "已交付按日期/批次隔离训练、可信JSON模型加载及报价/接驾派单/载客预测接入；5000条合成数据完成独立评估，RF MAE略高于历史基准，D12与真实数据泛化仍待验收。"
     },
     {
       "id": "D12",

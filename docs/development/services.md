@@ -56,3 +56,7 @@ B06/C04 调用方法与 worker 运行见 [D06 说明](d06-scheduling.md)。`orde
 ## D08 异常终止与退款交接
 
 C07 批准 TERMINATE 时在持工单锁前委托 `order.termination.resolve`，实际账单、司机释放、工单和审计原子提交。C09 通过 `POST /admin/refunds` 执行有效工单退款，`GET /admin/refunds/{id}` 按原键核实；`order.refund.reconcile_pending` 支持 worker 恢复。A05 渠道调用在持久意图提交、业务锁释放后执行；只有可信确认写独立负收入流水。接口、锁序和失败处理见 [D08 说明](d08-refund-recovery.md)。
+
+## D11 分段 ETA 交接
+
+报价、D09 接驾派单、载客开始复用 `EtaService.from_db` / `from_history(...,db=db)`；模型由部署方配置可信 manifest 和 pin，失败走有效历史均速，无依据返回 UNAVAILABLE。训练 CLI 消费 C10 日期/批次，不在请求中训练。产物、特征和独立评估见 [D11](d11-random-forest-eta.md)，D12 可消费 report/predictions，但不能把合成成绩作为真实效果。

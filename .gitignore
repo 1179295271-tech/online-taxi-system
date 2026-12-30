@@ -42,3 +42,4 @@ Desktop.ini
 .ruff_cache/
 *.tsbuildinfo
 .private-files/
+/artifacts/eta/

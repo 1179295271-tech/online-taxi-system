@@ -48,7 +48,7 @@ def preview(request: Request, db: DB, origin: Place, destination: Place):
         basis = HistoricalBasis.model_validate(network.region_json.get("historical"))
     except ValidationError:
         basis = None
-    eta = EtaService(network.version_tag, basis).predict(route, now, SegmentType.SERVICE)
+    eta = EtaService.from_db(db, network.version_tag, basis).predict(route, now, SegmentType.SERVICE)
     if eta.method == EtaMethod.UNAVAILABLE:
         raise BusinessError(503, "ETA_UNAVAILABLE", "开发路网的历史速度依据不可用")
     kinds = rule_catalog.vehicle_types(db)
