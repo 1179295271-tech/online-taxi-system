@@ -664,8 +664,8 @@
         "FR-25",
         "FR-26"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/22",
       "uses": [
         "GET /admin/vehicles",
         "POST /admin/vehicles",
@@ -674,11 +674,14 @@
         "POST /admin/vehicle-types",
         "PATCH /admin/vehicle-types/{id}",
         "POST /admin/pricing-versions",
+        "POST /admin/pricing-versions/trial",
         "GET /admin/pricing-versions",
         "POST /admin/promotions",
         "GET /admin/promotions",
         "GET /promotions"
-      ]
+      ],
+      "delivery": "docs/development/c08-admin-pricing-promotion.md",
+      "review_note": "C08后台配置已交付：车型/车辆维护启停、计价版本发布与FareService试算、优惠活动版本与乘客可用优惠目录、promotion_version唯读快照；调价不改历史、重叠版本409、额度不可低于已用、车辆变更重新待审。"
     },
     {
       "id": "D07",

@@ -1,11 +1,13 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel
 from sqlalchemy import func, select
 
+from app.common.contracts import Identifier, Money
 from app.core.dependencies import DB, Role, require
 from app.core.http import Page, Result, error_responses, ok
+from app.modules.admin import configuration
 from app.modules.admin import service as admin_service
 from app.modules.admin.schemas import (
     AccountDetailDTO,
@@ -13,15 +15,30 @@ from app.modules.admin.schemas import (
     AccountStatus,
     AccountStatusChangeRequest,
     AccountStatusChangeResult,
+    AdminVehicleDTO,
+    AvailablePromotionDTO,
+    PricingTrialRequest,
+    PricingVersionCreateRequest,
+    PricingVersionDTO,
+    PromotionAdminDTO,
+    PromotionPublishRequest,
     QualificationReviewCommand,
     QualificationReviewDTO,
+    VehicleChangeResult,
+    VehicleRegisterRequest,
+    VehicleRegisterResult,
+    VehicleTypeChangeResult,
+    VehicleTypeCreateRequest,
     VehicleTypeDTO,
+    VehicleTypeUpdateRequest,
+    VehicleUpdateRequest,
 )
 from app.modules.admin.service import rule_catalog
 from app.modules.auth.models import UserAccount
 from app.modules.driver.models import DriverProfile
 from app.modules.driver.schemas import MaterialType, QualificationSubmissionDTO, ReviewStatus
 from app.modules.order.models import RideOrder
+from app.modules.order.schemas import FareDTO
 
 router = APIRouter(tags=["平台管理"], dependencies=[Depends(require(Role.ADMIN))])
 admin_access = Depends(require(Role.ADMIN))
@@ -157,3 +174,205 @@ catalog_reader = Depends(require(Role.PASSENGER, Role.DRIVER))
 )
 def list_vehicle_types(request: Request, db: DB, account=catalog_reader):
     return ok(request, rule_catalog.vehicle_types(db))
+
+
+# ---------------- C08 platform configuration: vehicle types, vehicles, pricing and promotions ----------------
+
+
+@router.get(
+    "/admin/vehicle-types",
+    responses=error_responses(422),
+    response_model=Result[Page[VehicleTypeDTO]],
+    summary="管理车型列表",
+)
+def admin_vehicle_types(
+    request: Request,
+    db: DB,
+    enabled: bool | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    return ok(
+        request,
+        configuration.list_vehicle_types_admin(db, enabled=enabled, page=page, page_size=page_size),
+    )
+
+
+@router.post(
+    "/admin/vehicle-types",
+    status_code=201,
+    responses=error_responses(409, 422),
+    response_model=Result[VehicleTypeDTO],
+    summary="新增车型",
+)
+def create_vehicle_type(request: Request, db: DB, body: VehicleTypeCreateRequest, admin=admin_access):
+    return ok(request, configuration.create_vehicle_type(db, admin, body, request.state.trace_id))
+
+
+@router.patch(
+    "/admin/vehicle-types/{id}",
+    responses=error_responses(404, 409, 422),
+    response_model=Result[VehicleTypeChangeResult],
+    summary="修改启停车型",
+)
+def update_vehicle_type(
+    request: Request, db: DB, id: str, body: VehicleTypeUpdateRequest, admin=admin_access
+):
+    return ok(
+        request,
+        configuration.update_vehicle_type(db, admin, id, body, request.state.trace_id),
+    )
+
+
+@router.get(
+    "/admin/vehicles",
+    responses=error_responses(422),
+    response_model=Result[Page[AdminVehicleDTO]],
+    summary="车辆列表",
+)
+def admin_vehicles(
+    request: Request,
+    db: DB,
+    driver_id: str | None = None,
+    vehicle_type_id: str | None = None,
+    approval_status: ReviewStatus | None = None,
+    enabled: bool | None = None,
+    keyword: str | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    return ok(
+        request,
+        configuration.list_vehicles_admin(
+            db,
+            driver_id=driver_id,
+            vehicle_type_id=vehicle_type_id,
+            approval_status=approval_status,
+            enabled=enabled,
+            keyword=keyword,
+            page=page,
+            page_size=page_size,
+        ),
+    )
+
+
+@router.post(
+    "/admin/vehicles",
+    status_code=201,
+    responses=error_responses(404, 409, 422),
+    response_model=Result[VehicleRegisterResult],
+    summary="登记车辆",
+)
+def register_vehicle(request: Request, db: DB, body: VehicleRegisterRequest, admin=admin_access):
+    return ok(request, configuration.register_vehicle(db, admin, body, request.state.trace_id))
+
+
+@router.patch(
+    "/admin/vehicles/{id}",
+    responses=error_responses(404, 409, 422),
+    response_model=Result[VehicleChangeResult],
+    summary="更新启停车辆",
+)
+def update_vehicle(request: Request, db: DB, id: str, body: VehicleUpdateRequest, admin=admin_access):
+    return ok(request, configuration.update_vehicle(db, admin, id, body, request.state.trace_id))
+
+
+@router.post(
+    "/admin/pricing-versions/trial",
+    responses=error_responses(422),
+    response_model=Result[FareDTO],
+    summary="试算计价规则",
+)
+def trial_pricing(request: Request, body: PricingTrialRequest):
+    return ok(request, configuration.trial_pricing(body))
+
+
+@router.post(
+    "/admin/pricing-versions",
+    status_code=201,
+    responses=error_responses(409, 422),
+    response_model=Result[PricingVersionDTO],
+    summary="发布计价版本",
+)
+def create_pricing_version(
+    request: Request, db: DB, body: PricingVersionCreateRequest, admin=admin_access
+):
+    return ok(request, configuration.create_pricing_version(db, admin, body, request.state.trace_id))
+
+
+@router.get(
+    "/admin/pricing-versions",
+    responses=error_responses(422),
+    response_model=Result[Page[PricingVersionDTO]],
+    summary="查询计价版本",
+)
+def list_pricing_versions(
+    request: Request,
+    db: DB,
+    vehicle_type_id: str | None = None,
+    at: AwareDatetime | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    return ok(
+        request,
+        configuration.list_pricing_versions(
+            db, vehicle_type_id=vehicle_type_id, at=at, page=page, page_size=page_size
+        ),
+    )
+
+
+@router.post(
+    "/admin/promotions",
+    status_code=201,
+    responses=error_responses(404, 409, 422),
+    response_model=Result[PromotionAdminDTO],
+    summary="发布优惠活动与版本",
+)
+def publish_promotion(request: Request, db: DB, body: PromotionPublishRequest, admin=admin_access):
+    return ok(request, configuration.publish_promotion(db, admin, body, request.state.trace_id))
+
+
+@router.get(
+    "/admin/promotions",
+    responses=error_responses(422),
+    response_model=Result[Page[PromotionAdminDTO]],
+    summary="查询活动核销",
+)
+def list_promotions(
+    request: Request,
+    db: DB,
+    enabled: bool | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    return ok(
+        request,
+        configuration.list_promotions_admin(db, enabled=enabled, page=page, page_size=page_size),
+    )
+
+
+promotion_router = APIRouter(tags=["公共目录"])
+passenger_reader = Depends(require(Role.PASSENGER))
+
+
+@promotion_router.get(
+    "/promotions",
+    responses=error_responses(422),
+    response_model=Result[list[AvailablePromotionDTO]],
+    summary="本人可用优惠目录",
+)
+def available_promotions(
+    request: Request,
+    db: DB,
+    vehicle_type_id: Identifier,
+    fare: Money,
+    departure_at: AwareDatetime,
+    account=passenger_reader,
+):
+    return ok(
+        request,
+        configuration.available_promotions(
+            db, account, vehicle_type_id=vehicle_type_id, fare=fare, departure_at=departure_at
+        ),
+    )

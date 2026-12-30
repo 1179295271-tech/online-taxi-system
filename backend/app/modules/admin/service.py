@@ -9,6 +9,7 @@ from app.core.http import BusinessError, Page
 from app.modules.admin.models import (
     AuditEvent,
     PricingRuleVersion,
+    PromotionVersion,
     VehicleType,
 )
 from app.modules.admin.schemas import (
@@ -16,6 +17,7 @@ from app.modules.admin.schemas import (
     AccountDTO,
     AccountStatusChangeRequest,
     AccountStatusChangeResult,
+    PromotionSnapshot,
     QualificationReviewCommand,
     QualificationReviewDTO,
     VehicleTypeDTO,
@@ -31,6 +33,10 @@ from app.modules.order.ports import PricingSnapshot
 
 class PricingRuleUnavailable(LookupError):
     """No pricing version exists for the requested vehicle type, rule id or departure time."""
+
+
+class PromotionRuleUnavailable(LookupError):
+    """No promotion version exists for the requested id."""
 
 
 def _as_utc_naive(moment: datetime) -> datetime:
@@ -96,6 +102,23 @@ class RuleCatalogService:
         if row is None:
             raise PricingRuleUnavailable(pricing_rule_id)
         return _snapshot(row)
+
+    def promotion_version(self, db: Session, promotion_version_id: str) -> PromotionSnapshot:
+        pk = _to_pk(promotion_version_id)
+        row = db.get(PromotionVersion, pk) if pk is not None else None
+        if row is None:
+            raise PromotionRuleUnavailable(promotion_version_id)
+        return PromotionSnapshot(
+            id=str(row.id),
+            promotion_id=str(row.promotion_id),
+            version_no=row.version_no,
+            min_fare=f"{row.min_fare:.2f}",
+            discount_amount=f"{row.discount_amount:.2f}",
+            per_user_limit=row.per_user_limit,
+            vehicle_type_id=str(row.vehicle_type_id) if row.vehicle_type_id is not None else None,
+            valid_from=_aware(row.valid_from),
+            valid_until=_aware(row.valid_until),
+        )
 
 
 rule_catalog = RuleCatalogService()
