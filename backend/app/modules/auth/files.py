@@ -18,7 +18,7 @@ from app.modules.driver.models import QualificationSubmission
 from .contracts import PrivateFileInfo
 from .models import IdentityDocument, PrivateFile
 from .schemas import FilePurpose
-from .service import Principal
+from .service import IdentityService, Principal
 
 MAX_BYTES = 5 * 1024 * 1024
 MIME = {"JPEG": "image/jpeg", "PNG": "image/png"}
@@ -100,6 +100,7 @@ def lookup(db: Session, file_id: str) -> PrivateFile:
 
 
 def get_owned(db: Session, principal: Principal, file_id: str, purpose: str) -> PrivateFileInfo:
+    IdentityService.require_active(db, principal)
     row = lookup(db, file_id)
     if row.owner_id != principal.account.id or not row.storage_key.startswith(purpose + "/"):
         raise unavailable()
@@ -107,8 +108,8 @@ def get_owned(db: Session, principal: Principal, file_id: str, purpose: str) -> 
 
 
 def authorized_file(db: Session, principal: Principal, file_id: str) -> PrivateFile:
+    account = IdentityService.require_active(db, principal).account
     row = lookup(db, file_id)
-    account = principal.account
     if row.owner_id == account.id:
         return row
     if account.role == "ADMIN":
@@ -118,7 +119,7 @@ def authorized_file(db: Session, principal: Principal, file_id: str) -> PrivateF
                 .join(ServiceTicket, TicketEvent.ticket_id == ServiceTicket.id)
                 .where(TicketEvent.file_id == row.id, ServiceTicket.handler_id == account.id)
             )
-        else:
+        elif row.storage_key.partition("/")[0] in {"IDENTITY", "PORTRAIT", "DRIVING", "VEHICLE"}:
             query = (
                 select(QualificationSubmission.id)
                 .outerjoin(
@@ -126,6 +127,7 @@ def authorized_file(db: Session, principal: Principal, file_id: str) -> PrivateF
                 )
                 .where(
                     QualificationSubmission.reviewer_id == account.id,
+                    QualificationSubmission.account_id == row.owner_id,
                     or_(
                         QualificationSubmission.file_id == row.id,
                         IdentityDocument.back_file_id == row.id,
@@ -135,6 +137,8 @@ def authorized_file(db: Session, principal: Principal, file_id: str) -> PrivateF
                     ),
                 )
             )
+        else:
+            raise unavailable()
         if db.scalar(query.limit(1)) is not None:
             return row
     raise unavailable()

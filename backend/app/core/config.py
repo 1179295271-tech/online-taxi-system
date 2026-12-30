@@ -14,6 +14,16 @@ class Settings(BaseSettings):
     test_payment_db: Path = Path(__file__).resolve().parents[3] / ".private-files" / "test-payment.db"
     identity_document_key: SecretStr | None = None
     web_origin: str = "http://localhost:5173"
+    login_window_seconds: int = Field(default=60, ge=1, le=3600)
+    login_failure_window_seconds: int = Field(default=120, ge=1, le=3600)
+    login_cooldown_seconds: int = Field(default=60, ge=1, le=3600)
+    login_phone_limit: int = Field(default=5, ge=1)
+    login_source_limit: int = Field(default=120, ge=1)
+    sms_provider: Literal["test", "yunpian"] = "test"
+    yunpian_api_key: SecretStr | None = None
+    sms_register_template: str = ""
+    sms_change_phone_template: str = ""
+    sms_timeout_seconds: float = Field(default=5, gt=0, le=15)
 
 
 settings = Settings()

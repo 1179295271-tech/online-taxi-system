@@ -22,7 +22,7 @@ from app.modules.admin.schemas import (
 )
 from app.modules.auth.models import IdentityDocument, UserAccount
 from app.modules.auth.schemas import Role
-from app.modules.auth.service import identity_status, latest_identity, utcnow
+from app.modules.auth.service import IdentityService, identity_status, latest_identity, utcnow
 from app.modules.driver.models import DriverProfile, QualificationSubmission, Vehicle
 from app.modules.driver.schemas import MaterialType, QualificationSubmissionDTO, ReviewStatus
 from app.modules.driver.service import submission_dto
@@ -347,9 +347,7 @@ def change_account_status(
     if account is None:
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "账户不存在")
     before = account.status
-    account.status = body.status.value
-    # 启停调用 A 的会话版本失效机制：会话版本 +1，已签发会话立即失效。
-    account.session_version = account.session_version + 1
+    IdentityService.change_account_status(db, account, body.status.value)
     audit = AuditEvent(
         actor_id=admin.id,
         object_type="USER_ACCOUNT",

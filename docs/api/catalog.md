@@ -9,7 +9,7 @@
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
 | API-001 | `GET /health` | A | 全组 | [A01](../development/roadmap.md#a01) | 已有能力 | 骨架扩展 |
-| API-002 | `POST /auth/login` | A | A、B、C、D | [A04](../development/roadmap.md#a04) | 部分实现 | 设计已有 |
+| API-002 | `POST /auth/login` | A | A、B、C、D | [A04](../development/roadmap.md#a04) | 已有能力 | 设计已有 |
 | API-003 | `POST /auth/logout` | A | A、B、C、D | [A01](../development/roadmap.md#a01) | 已有能力 | 设计已有 |
 | API-004 | `GET /me` | A | A、B、C、D | [A03](../development/roadmap.md#a03) | 已有能力 | 设计已有 |
 | API-005 | `PATCH /me` | A | A | [A03](../development/roadmap.md#a03) | 已有能力 | 设计已有 |
@@ -105,9 +105,9 @@
 - 权限要求为公开。
 - 请求要点为phone/password。
 - 返回要点为access_token/expires_at/role。
-- 主要异常为凭据错误/禁用；登录限流待补。
+- 主要异常为凭据错误/禁用；登录过频返回 429 LOGIN_RATE_LIMITED 和 retry_after_s。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[A04](../development/roadmap.md#a04)，当前部分实现，来源为设计已有。
+- 交付任务[A04](../development/roadmap.md#a04)，当前已有能力，来源为设计已有。
 
 ### API-003 · 退出
 

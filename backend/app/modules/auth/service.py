@@ -5,13 +5,14 @@ from datetime import UTC, datetime, timedelta
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
-from sqlalchemy import Select, select
+from sqlalchemy import Select, insert, literal, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.http import BusinessError
 from app.modules.driver.models import QualificationSubmission
 
+from . import login_limit
 from .models import AuthSession, UserAccount
 from .schemas import Credentials, IdentityInfo, SessionInfo
 
@@ -34,7 +35,8 @@ def digest(token: str):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def login(db: Session, credentials: Credentials):
+def login(db: Session, credentials: Credentials, peer: str = "unknown") -> SessionInfo:
+    login_limit.check_source(db, peer, credentials.phone)
     account = db.scalar(select(UserAccount).filter_by(phone=credentials.phone))
     try:
         password_valid = hasher.verify(
@@ -42,33 +44,46 @@ def login(db: Session, credentials: Credentials):
         )
     except VerificationError:
         password_valid = False
+    login_limit.record_outcome(
+        db, credentials.phone, bool(account and password_valid and account.status == "ACTIVE")
+    )
     if account is None:
         raise BusinessError(401, "INVALID_CREDENTIALS", "该手机号未注册")
     if not password_valid or account.status != "ACTIVE":
         raise BusinessError(401, "INVALID_CREDENTIALS", "手机号或密码错误")
     token = secrets.token_urlsafe(32)
     expires = utcnow() + timedelta(minutes=settings.session_minutes)
-    db.add(
-        AuthSession(
-            account_id=account.id,
-            session_version=account.session_version,
-            token_digest=digest(token),
-            expires_at=expires,
+    # Atomic issuance also checks for a concurrent disable, phone or credential change.
+    issued = db.execute(
+        insert(AuthSession.__table__).from_select(
+            ["account_id", "session_version", "token_digest", "expires_at"],
+            select(
+                UserAccount.id, UserAccount.session_version, literal(digest(token)), literal(expires)
+            ).where(
+                UserAccount.id == account.id,
+                UserAccount.phone == credentials.phone,
+                UserAccount.password_hash == account.password_hash,
+                UserAccount.status == "ACTIVE",
+                UserAccount.session_version == account.session_version,
+            ),
         )
     )
+    if issued.rowcount != 1:
+        db.rollback()
+        raise BusinessError(401, "INVALID_CREDENTIALS", "账户状态已变化，请重新登录")
     db.commit()
     return SessionInfo(access_token=token, expires_at=expires.replace(tzinfo=UTC), role=account.role)
 
 
 def resolve(db: Session, token: str) -> Principal:
     session = db.scalar(select(AuthSession).filter_by(token_digest=digest(token)))
-    return _active_principal(db, session)
+    account = db.get(UserAccount, session.account_id, populate_existing=True) if session else None
+    return _active_principal(account, session)
 
 
-def _active_principal(db: Session, session: AuthSession | None) -> Principal:
+def _active_principal(account: UserAccount | None, session: AuthSession | None) -> Principal:
     if not session or session.revoked_at or session.expires_at <= utcnow():
         raise BusinessError(401, "SESSION_EXPIRED", "登录已失效，请重新登录")
-    account = db.get(UserAccount, session.account_id, populate_existing=True)
     if not account or account.status != "ACTIVE" or session.session_version != account.session_version:
         raise BusinessError(401, "SESSION_REVOKED", "账户或会话已停用")
     return Principal(account, session)
@@ -91,9 +106,30 @@ def identity_status(account: UserAccount, latest: QualificationSubmission | None
 
 class IdentityService:
     @staticmethod
+    def change_account_status(db: Session, account: UserAccount, status: str) -> None:
+        """C03 commits the status change, session invalidation and audit together."""
+        changed = db.execute(
+            update(UserAccount)
+            .where(UserAccount.id == account.id, UserAccount.session_version == account.session_version)
+            .values(status=status, session_version=UserAccount.session_version + 1)
+            .execution_options(synchronize_session=False)
+        )
+        if changed.rowcount != 1:
+            raise BusinessError(409, "STATE_CONFLICT", "账户状态已变化，请刷新后重试")
+        db.refresh(account)
+
+    @staticmethod
     def require_active(db: Session, principal: Principal) -> Principal:
-        session = db.get(AuthSession, principal.session.id, populate_existing=True)
-        return _active_principal(db, session)
+        # Current reads also observe revocation in a MySQL repeatable-read transaction.
+        account = db.get(
+            UserAccount, principal.account.id, populate_existing=True, with_for_update={"read": True}
+        )
+        session = db.get(
+            AuthSession, principal.session.id, populate_existing=True, with_for_update={"read": True}
+        )
+        if session and session.account_id != principal.account.id:
+            raise BusinessError(401, "SESSION_REVOKED", "账户或会话已停用")
+        return _active_principal(account, session)
 
     @staticmethod
     def current_user(db: Session, principal: Principal) -> IdentityInfo:

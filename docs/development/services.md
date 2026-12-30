@@ -5,6 +5,7 @@
 | 提供人 | 服务 | 输入与输出 | 调用人及任务 | 事务约定 |
 | --- | --- | --- | --- | --- |
 | A | IdentityService.require_active、require_identity、current_user | 可信会话 → account_id/role/identity_status，禁用或撤销报错 | B/C/D，所有写入；D03/D04 | 外层命令内复核账户，服务不替订单 commit |
+| A | IdentityService.change_account_status | 目标账户及启停状态 → 更新状态与会话版本；并发冲突返回 409 | C03 账户启停 | C 在同一事务提交状态、版本和审计 |
 | A | PrivateFileService.get_owned、open_authorized | file_id、principal、用途 → 已校验材料或受控文件流 | C03/C07，A03 | 检查所有者及审核读取权限，不暴露磁盘路径 |
 | A | SmsPort.send / VerificationService.consume | 手机、用途、挑战 → 发送结果或一次消费结果 | A02 | 消费与注册唯一手机号事务协调 |
 | B | MapPort.search、reverse_geocode、reference_driving | 地点和区域 → 坐标、来源、参考路线 | B03、C06；D 只接收统一坐标和节点 | 外部调用在加锁前完成 |

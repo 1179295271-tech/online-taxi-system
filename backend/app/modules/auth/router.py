@@ -25,12 +25,12 @@ router = APIRouter(tags=["公共账户与认证"])
 
 @router.post(
     "/auth/login",
-    responses=error_responses(422),
+    responses=error_responses(422, 429),
     response_model=Result[SessionInfo],
     summary="登录并建立会话",
 )
 def login(request: Request, db: DB, body: Credentials):
-    return ok(request, service.login(db, body))
+    return ok(request, service.login(db, body, request.client.host if request.client else "unknown"))
 
 
 @router.post("/auth/logout", response_model=Result[bool], summary="撤销当前会话")
