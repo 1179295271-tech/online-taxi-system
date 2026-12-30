@@ -14,7 +14,6 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.http import BusinessError
-from app.modules.admin.models import Promotion, PromotionVersion
 from app.modules.auth.models import UserAccount
 from app.modules.auth.schemas import Role
 from app.modules.auth.service import IdentityService, Principal, utcnow
@@ -23,14 +22,13 @@ from app.modules.driver.models import DriverProfile, Vehicle
 from .models import (
     OutboxEvent,
     PaymentRecord,
-    PromotionHold,
-    PromotionQuota,
     RequestDedup,
     RideOrder,
     SettlementEntry,
 )
 from .policies import OrderEvent, payload_digest, transition
 from .ports import PaymentPort, TrustedPaymentResult
+from .promotions import locked_reservation
 from .read import aware, naive, owned, pk
 from .schemas import CreatePaymentRequest, FareDTO, OrderStatus, PaymentDTO, PaymentStatus
 from .service import emit, lock
@@ -108,37 +106,14 @@ def reserved_promotion(db: Session, order: RideOrder):
         if Decimal(order.fare_detail_json["discount"]) != 0:
             raise BusinessError(409, "PROMOTION_STATE_CONFLICT", "账单优惠缺少锁定版本")
         return None
-    version = db.get(PromotionVersion, order.promotion_version_id)
-    if version is None:
-        raise BusinessError(409, "PROMOTION_STATE_CONFLICT", "优惠版本不存在")
-    promotion = lock(db, Promotion, version.promotion_id)
-    quota = lock(db, PromotionQuota, (version.promotion_id, order.passenger_id))
-    hold = db.scalar(
-        select(PromotionHold)
-        .filter_by(order_id=order.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+    reservation = locked_reservation(db, order)
     discount = Decimal(order.fare_detail_json["discount"])
-    if (
-        hold is None
-        or hold.account_id != order.passenger_id
-        or hold.promotion_version_id != order.promotion_version_id
-    ):
-        raise BusinessError(409, "PROMOTION_STATE_CONFLICT", "优惠占用与订单不一致")
-    if hold.status == "RELEASED" and discount == 0:
+    if reservation.hold.status == "RELEASED" and discount == 0:
         return None
-    if order.status == OrderStatus.COMPLETED and hold.status == "CONSUMED":
+    if order.status == OrderStatus.COMPLETED and reservation.hold.status == "CONSUMED":
         return None
-    if (
-        hold.status != "RESERVED"
-        or promotion is None
-        or quota is None
-        or promotion.reserved_count < 1
-        or quota.reserved_count < 1
-    ):
-        raise BusinessError(409, "PROMOTION_STATE_CONFLICT", "缺少可核销的优惠预留")
-    return promotion, quota, hold
+    reservation.require_reserved()
+    return reservation
 
 
 def payment_event(db: Session, row: PaymentRecord) -> None:
@@ -263,12 +238,7 @@ def confirm(
             order.paid_at = utcnow()
             row.confirmed_at = naive(result.occurred_at)
             if promotion:
-                activity, quota, hold = promotion
-                activity.reserved_count -= 1
-                activity.used_count += 1
-                quota.reserved_count -= 1
-                quota.used_count += 1
-                hold.status, hold.changed_at = "CONSUMED", utcnow()
+                promotion.consume(utcnow())
             db.add(
                 SettlementEntry(
                     order_id=order.id,

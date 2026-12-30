@@ -47,7 +47,7 @@ def environment():
     ids = {"PASSENGER": [], "DRIVER": []}
     with factory.begin() as db:
         kind = db.scalar(sa.select(VehicleType).filter_by(code="DEMO"))
-        for role, number in (("PASSENGER", 24), ("DRIVER", 50)):
+        for role, number in (("PASSENGER", 32), ("DRIVER", 50)):
             for i in range(number):
                 account = UserAccount(
                     phone=f"197{1 if role == 'PASSENGER' else 2}{i:07d}",

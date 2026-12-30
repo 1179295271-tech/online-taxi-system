@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 import test_d04_trip as d04
 import test_d05_payment as d05
+import test_d07_promotions as d07
 from sqlalchemy import delete, func, select
 
 from app.db.session import SessionLocal
@@ -24,6 +25,7 @@ from app.modules.order.models import (
 )
 
 actors, clock, channel, frozen = d05.actors, d05.clock, d05.channel, d05.frozen
+campaign = d07.campaign
 client, API = d05.client, d05.API
 
 
@@ -438,3 +440,57 @@ def test_production_blocks_test_channel_before_refund(frozen, actors, channel, c
     assert response.status_code == 503
     with SessionLocal() as db:
         assert db.scalar(select(func.count(RefundRecord.id))) == 0
+
+
+@pytest.mark.parametrize("below_threshold", [False, True])
+def test_termination_reconciles_promotion_and_refund_preserves_counts(
+    actors, clock, campaign, channel, cleanup, below_threshold
+):
+    import test_d03_orders as d03
+
+    from app.modules.admin.models import PricingRuleVersion, PromotionVersion, VehicleType
+    from app.modules.order.models import PromotionHold
+
+    # Quote qualifies at the full route distance; the terminated trip travels only 100m.
+    with SessionLocal.begin() as db:
+        kind = db.scalar(select(VehicleType).filter_by(code="DEMO"))
+        rule = db.scalar(select(PricingRuleVersion).filter_by(vehicle_type_id=kind.id, version_no=1))
+        rule_id, previous = rule.id, rule.base_distance_km
+        rule.base_distance_km = Decimal(0)
+        if below_threshold:
+            db.get(PromotionVersion, campaign[1]).min_fare = Decimal("8.50")
+    try:
+        quote = d07.offer(actors, campaign).json()["data"]
+        response = d03.create(actors, quote_id=quote["quote_id"])
+        assert response.status_code == 201, response.text
+        order = response.json()["data"]
+    finally:
+        with SessionLocal.begin() as db:
+            db.get(PricingRuleVersion, rule_id).base_distance_km = previous
+    order = d03.command(actors, order, "accept").json()["data"]
+    for action in ("arrive", "start"):
+        order = d04.step(actors, order, action).json()["data"]
+    created = ticket(actors, order, "TERMINATE")
+    d04.sample(actors, order, clock, 0, distance="0")
+    clock[0] += timedelta(seconds=15)
+    d04.sample(actors, order, clock, 1, distance="100")
+    response = decide(actors, created, key="D08.promotion.terminate")
+    assert response.status_code == 200, response.text
+    resolved = response.json()["data"]
+    detail = client.get(API + "/orders/" + order["id"], headers=actors["PASSENGER"]).json()["data"]
+    assert detail["actual_fare"] == ("8.18" if below_threshold else "3.18")
+    reserved = int(not below_threshold)
+    assert d07.counters(campaign, actors) == (reserved, 0, reserved, 0)
+    payment = paid(actors, detail)
+    expected_counts = (0, reserved, 0, reserved)
+    assert d07.counters(campaign, actors) == expected_counts
+    response = request_refund(actors, payment, resolved, amount="3.00")
+    assert response.status_code == 201, response.text
+    assert response.json()["data"]["status"] == "CONFIRMED"
+    assert_reversal(order, "3.00")
+    assert d07.counters(campaign, actors) == expected_counts
+    with SessionLocal() as db:
+        hold = db.scalar(select(PromotionHold).filter_by(order_id=int(order["id"])))
+        assert hold.status == ("RELEASED" if below_threshold else "CONSUMED")
+        if below_threshold:
+            assert hold.released_reason == "BELOW_THRESHOLD"

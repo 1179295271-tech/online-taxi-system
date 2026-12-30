@@ -712,8 +712,8 @@
         "FR-25",
         "FR-26"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/30",
       "uses": [
         "POST /quotes",
         "POST /orders",
