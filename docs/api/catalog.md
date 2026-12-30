@@ -27,7 +27,7 @@
 | API-017 | `POST /drivers/me/online` | C | C | [C04](../development/roadmap.md#c04) | 已有能力 | 设计已有 |
 | API-018 | `GET /drivers/me/hall` | C | C | [C04](../development/roadmap.md#c04) | 已有能力 | 设计已有 |
 | API-019 | `POST /drivers/me/locations` | C | C | [C05](../development/roadmap.md#c05) | 已有能力 | 设计已有 |
-| API-020 | `GET /drivers/me/income` | C | C | [C06](../development/roadmap.md#c06) | 待开发 | 设计已有 |
+| API-020 | `GET /drivers/me/income` | C | C | [C06](../development/roadmap.md#c06) | 已有能力 | 设计已有 |
 | API-021 | `GET /drivers/me/reviews` | B | C | [B07](../development/roadmap.md#b07) | 待开发 | 设计已有 |
 | API-022 | `POST /quotes` | D | B | [D02](../development/roadmap.md#d02) | 已有能力 | 设计已有 |
 | API-023 | `POST /orders` | D | B | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
@@ -286,10 +286,10 @@
 - 操作为`GET /drivers/me/income`，后端负责人C，调用方C。
 - 权限要求为司机本人。
 - 请求要点为from/to、分页。
-- 返回要点为汇总/流水/冲正。
+- 返回要点为汇总（收入/冲正/净额/条数）与流水分页（DriverIncomeDTO）。
 - 主要异常为区间/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C06](../development/roadmap.md#c06)，当前待开发，来源为设计已有。
+- 交付任务[C06](../development/roadmap.md#c06)，当前已有能力，来源为设计已有。
 
 ### API-021 · 司机本人评价
 

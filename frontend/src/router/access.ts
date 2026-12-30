@@ -14,7 +14,8 @@ export function redirect(
   if (passengerOnly) return role === "PASSENGER" || homes[role];
   if (
     path === homes[role] ||
-    (role === "DRIVER" && path === "/driver/trip") ||
+    (role === "DRIVER" &&
+      (path === "/driver/trip" || path === "/driver/income")) ||
     path === "/profile" ||
     (path === "/orders" && role !== "ADMIN")
   )
