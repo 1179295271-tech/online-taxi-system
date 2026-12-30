@@ -294,7 +294,7 @@
         "FR-16"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/18",
       "uses": [
         "POST /drivers/me/online",
         "GET /drivers/me/hall",

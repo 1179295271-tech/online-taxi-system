@@ -37,3 +37,5 @@ cd .. && python scripts/dev.py --check
 
 - D03/D06：大厅过滤与 accept 复核的字段口径（vehicle_type_id、accept_deadline、乘客 ACTIVE）是否一致；`POST /offers/{id}/reject` 合入后补前端拒单按钮与测试。
 - C05：位置上报（`POST /drivers/me/locations`）合入后联调 `LOCATION_STALE` 真实流程；当前测试直接写 driver_location 行。
+
+评审见 [PR #18](https://github.com/1179295271-tech/online-taxi-system/pull/18)，D03/D06 确认后把 C04 状态更新为 done。
