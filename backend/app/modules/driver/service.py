@@ -37,9 +37,10 @@ from app.modules.driver.schemas import (
 )
 from app.modules.intelligent.models import RouteQuote
 from app.modules.intelligent.schemas import CoordinateSystem
-from app.modules.order.models import DispatchOffer, RideOrder, TripSample
+from app.modules.order.models import DispatchOffer, OutboxEvent, RideOrder, TripSample
 from app.modules.order.observation import trip_observations
 from app.modules.order.ports import DriverEligibility, EligibilityRequest
+from app.modules.order.read import TRACKED_STATUSES
 from app.modules.order.schemas import OrderStatus, PositionDTO
 
 
@@ -516,6 +517,9 @@ def record_location(
     """
     now = utcnow()
     sampled = _naive_utc(body.collected_at)
+    if db.get_bind().dialect.name == "mysql":
+        # Bind the sample and its replay key at the precision of DATETIME(3).
+        sampled = sampled.replace(microsecond=sampled.microsecond // 1000 * 1000)
     if sampled > now + LOCATION_CLOCK_SKEW:
         raise BusinessError(422, "INVALID_OBSERVATION_TIME", "采样时间晚于服务器时间")
     if sampled < now - LOCATION_FRESH:
@@ -575,7 +579,7 @@ def record_location(
             latitude=body.latitude,
             coord_system=body.coord_system,
             source=body.source,
-            collected_at=body.collected_at,
+            collected_at=aware(sampled),
             received_at=aware(now),
         )
         receipt = _trip_observations().record(db, str(order.id), str(profile.id), seq_no, position)
@@ -583,10 +587,31 @@ def record_location(
             status = LocationStatus.SUSPECT
 
     if not duplicate:
+        scoped_order_id = None
+        if (
+            order
+            and order.status in TRACKED_STATUSES
+            and order.accepted_at
+            and sampled >= order.accepted_at
+        ):
+            scoped_order_id = order.id
+            db.add(
+                OutboxEvent(
+                    event_key=f"position:{order.id}:{profile.id}:{sampled.isoformat()}",
+                    aggregate_id=order.id,
+                    event_type="driver_position",
+                    payload_json={
+                        "order_id": str(order.id),
+                        "version": order.version,
+                        "collected_at": aware(sampled).isoformat(),
+                    },
+                )
+            )
         if existing is None:
             db.add(
                 DriverLocation(
                     driver_id=profile.id,
+                    order_id=scoped_order_id,
                     longitude=body.longitude,
                     latitude=body.latitude,
                     coord_system=body.coord_system.value,
@@ -596,6 +621,7 @@ def record_location(
                 )
             )
         else:
+            existing.order_id = scoped_order_id
             existing.longitude = body.longitude
             existing.latitude = body.latitude
             existing.coord_system = body.coord_system.value
