@@ -934,12 +934,14 @@
         "FR-07",
         "FR-17"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/42",
       "uses": [
         "WS /ws",
         "GET /orders/{id}"
-      ]
+      ],
+      "delivery": "docs/development/b09-order-tracking-stream.md",
+      "review_note": "B09按组长安排由C完成：可复用useOrderStream（鉴权→订阅→resync、event_key去重、低版本丢弃、1/2/4/8/15秒退避重连、4401/4403/1008停止并标记阻塞）、乘客详情与司机履约页接入（连上停3秒轮询、断线回退并重连）、位置15秒过期标旧与分段ETA展示；以模拟WebSocket测试，真实推送联调需运行D10发布worker。"
     },
     {
       "id": "D11",

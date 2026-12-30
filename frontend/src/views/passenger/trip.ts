@@ -54,3 +54,16 @@ export function pageNumber(value: unknown) {
   const page = Number(value);
   return Number.isSafeInteger(page * 20) ? page : 1;
 }
+
+// B09：位置超过 15 秒未更新即标记为过期（标旧），缺省或非法时间按不可用处理。
+export const POSITION_FRESH_MS = 15000;
+export function positionFreshness(
+  updatedAt: string | null | undefined,
+  now = Date.now(),
+) {
+  if (!updatedAt) return null;
+  const parsed = Date.parse(updatedAt);
+  if (!Number.isFinite(parsed)) return null;
+  const ageMs = Math.max(0, now - parsed);
+  return { ageMs, stale: ageMs > POSITION_FRESH_MS };
+}

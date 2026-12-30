@@ -1,6 +1,7 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import type { Types } from "../../api/http";
 import { cancelOrder, getOrder } from "../../api/order";
+import { useOrderStream } from "../../composables/orderStream";
 import { isOrderId, orderFailure, requestKey } from "./orderCommand";
 import { useReview } from "./useReview";
 import { usePayment } from "./usePayment";
@@ -98,7 +99,7 @@ export function useOrderDetail(
     } finally {
       if (current === generation) {
         loading.value = false;
-        if (polling.value && !document.hidden)
+        if (polling.value && !document.hidden && !stream.connected.value)
           timer = setTimeout(refresh, 3000);
       }
     }
@@ -173,6 +174,21 @@ export function useOrderDetail(
   };
   const payment = usePayment(context);
   const review = useReview(context);
+  // 复用 B09 订单订阅组件：连上推送后停止 3 秒轮询，断线回退轮询并重新订阅。
+  const stream = useOrderStream(
+    () =>
+      order.value && isOrderId(order.value.id) ? order.value.id : undefined,
+    {
+      version: () => order.value?.version,
+      onNotice: () => {
+        if (document.hidden || payment.busy || review.busy) return;
+        void refresh();
+      },
+    },
+  );
+  watch(stream.connected, (up) => {
+    if (!up && polling.value && !document.hidden) void refresh();
+  });
   function resume() {
     clearTimeout(timer);
     if (
@@ -212,6 +228,7 @@ export function useOrderDetail(
     notice,
     refresh,
     polling,
+    streamConnected: stream.connected,
     canCancel,
     cancelling,
     confirming,

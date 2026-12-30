@@ -7,6 +7,7 @@ import {
   listOrders,
   startOrder,
 } from "../../api/order";
+import { useOrderStream } from "../../composables/orderStream";
 import { orderFailure, requestKey } from "../passenger/orderCommand";
 
 type Order = Types["OrderDTO"];
@@ -73,7 +74,7 @@ export function useTrip(account: () => string | undefined) {
     error.value = "";
   }
   function schedule() {
-    if (!polling.value || document.hidden) return;
+    if (!polling.value || document.hidden || stream.connected.value) return;
     timer = setTimeout(() => void refresh(), 3000);
   }
   async function refresh() {
@@ -167,6 +168,17 @@ export function useTrip(account: () => string | undefined) {
       }
     }
   }
+  // 司机履约页复用 B09 订单订阅组件（与乘客详情同一套逻辑）：连上后停轮询，断线回退。
+  const stream = useOrderStream(() => order.value?.id, {
+    version: () => order.value?.version,
+    onNotice: () => {
+      if (document.hidden || busy.value) return;
+      void refresh();
+    },
+  });
+  watch(stream.connected, (up) => {
+    if (!up && polling.value && !document.hidden) void refresh();
+  });
   function resume() {
     if (!driver.value) return;
     clearTimer();
@@ -199,6 +211,7 @@ export function useTrip(account: () => string | undefined) {
     notice,
     denied,
     polling,
+    streamConnected: stream.connected,
     canArrive,
     canStart,
     canEnd,
