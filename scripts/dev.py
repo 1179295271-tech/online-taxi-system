@@ -50,8 +50,7 @@ def main():
         subprocess.run(
             [*package, "install", "--frozen-lockfile"], cwd=frontend, check=True
         )
-        api("alembic", "upgrade", "head")
-        api("app.seed")
+        api("app.seed", "--migrate")
         return
     if not python.exists() or not vite.exists():
         sys.exit("请先运行 python scripts/dev.py --setup")

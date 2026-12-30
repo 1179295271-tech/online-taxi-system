@@ -37,6 +37,7 @@ python scripts/dev.py
 账户模块已支持测试短信注册、资料维护、手机号换绑和实名材料提交。乘客自愿实名，司机须提交证件、本人照片、驾驶证和行驶证供人工审核。D02 已接通自主 Dijkstra、历史均速 ETA、Decimal 计价及 `POST /quotes`，保存两分钟有效的报价快照。开发路线预览复用上述算法，生产配置不注册该预览路由。默认路网与速度依据均为明确标记的教学合成数据，生产环境拒绝使用；真实路网需按许可来源导入。D03 已接通即时建单、本人列表与授权详情、开始前取消、司机唯一接单及有效指派应答，持久化幂等结果、状态日志与 Outbox。B04 乘客端可即时叫车、查看和取消订单，C04 司机端可出车和抢单。接单大厅需要有效的司机位置。D04 已接通到达/开始/结束、载客观测服务与实际账单冻结，并与 C05 位置上传接口衔接；观测不足或异常时明确返回待核查，不生成实际账单。预约建单/指派生成与超时由 D06 接通，支付、调度和模型训练仍待实现。A06 已接通授权订单订阅和跨进程事件通知，自动发布及页面实时更新分别由 D10、B09 接入，详见 [A06 事件传输](docs/development/a06-event-transport.md)。真实高德、短信和支付渠道待接入。后台任务入口可在 backend 虚拟环境执行 `python -m app.workers` 检查数据库版本，尚无调度任务。D02 使用方法、交接和验证见 [报价开发说明](docs/development/d02-routing-quotes.md)。
 
 - **[四人开发规范与任务入口](docs/development/README.md)**
+- [A90 权限回归、发布操作与 AC-01 至 AC-16 验收记录](docs/development/a90-release.md)
 - [B04 乘客即时下单、订单详情与取消验收](docs/development/B04-passenger-orders.md)
 - [D03 订单服务、调用样例与并发验收](docs/development/d03-order-lifecycle.md)
 - [D04 行程履约、观测服务与冻结账单](docs/development/d04-trip-billing.md)
