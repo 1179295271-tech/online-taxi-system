@@ -230,6 +230,11 @@ export interface components {
             fare_detail: components["schemas"]["FareDTO"] | null;
             /** Fare Difference */
             fare_difference: string | null;
+            /**
+             * Historical Basis Version
+             * @default null
+             */
+            historical_basis_version: string | null;
             /** Id */
             id: string;
             /** Order No */
@@ -258,9 +263,16 @@ export interface components {
             review_status: "NOT_AVAILABLE" | "AVAILABLE" | "SUBMITTED";
             service_eta: components["schemas"]["EtaDTO"];
             service_route: components["schemas"]["RouteDTO"];
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Started At */
             started_at: string | null;
             status: components["schemas"]["OrderStatus"];
+            /** Status History */
+            status_history?: components["schemas"]["OrderStatusEntry"][];
             vehicle: components["schemas"]["VehicleDTO"] | null;
             /** Vehicle Type Id */
             vehicle_type_id: string;
@@ -278,6 +290,22 @@ export interface components {
          * @enum {string}
          */
         OrderStatus: "SCHEDULED" | "DISPATCHING" | "OFFERED" | "ACCEPTED" | "ARRIVED" | "IN_TRIP" | "WAIT_PAYMENT" | "COMPLETED" | "CANCELLED";
+        /** OrderStatusEntry */
+        OrderStatusEntry: {
+            /** Actor Id */
+            actor_id: string | null;
+            /** Event */
+            event: string;
+            from_status: components["schemas"]["OrderStatus"] | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Reason */
+            reason: string;
+            to_status: components["schemas"]["OrderStatus"];
+        };
         /**
          * OrderType
          * @enum {string}

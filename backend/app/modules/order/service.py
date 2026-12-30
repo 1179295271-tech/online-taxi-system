@@ -1,0 +1,456 @@
+"""D03 commands own commit/rollback, including authentication's existing autobegin.
+
+Lock order: dedup claim -> sorted accounts -> driver -> vehicle -> order.
+Relationship changes abort the entire transaction; callers retry with the original key.
+"""
+
+from collections.abc import Callable
+from datetime import timedelta
+from uuid import uuid4
+
+from pydantic import BaseModel
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.http import BusinessError
+from app.modules.admin.models import VehicleType
+from app.modules.admin.service import PricingRuleUnavailable, rule_catalog
+from app.modules.auth.models import UserAccount
+from app.modules.auth.schemas import Role
+from app.modules.auth.service import IdentityService, Principal, utcnow
+from app.modules.driver.models import DriverProfile, QualificationSubmission, Vehicle
+from app.modules.driver.service import driver_eligibility
+from app.modules.intelligent.models import RouteQuote
+
+from .models import DispatchOffer, OrderStatusLog, OutboxEvent, RequestDedup, RideOrder
+from .policies import OrderEvent, StatePolicyError, payload_digest, transition
+from .ports import EligibilityRequest
+from .read import aware, order_dto, owned, pk
+from .schemas import (
+    AcceptOrderRequest,
+    CancelOrderRequest,
+    CreateOrderRequest,
+    OrderDTO,
+    OrderStatus,
+    OrderType,
+)
+
+
+def conflict(order: RideOrder, message: str = "订单状态已变化，请刷新后重试") -> BusinessError:
+    return BusinessError(
+        409,
+        "STATE_CONFLICT",
+        message,
+        {
+            "order_id": str(order.id),
+            "status": order.status,
+            "version": order.version,
+        },
+    )
+
+
+def lock(db: Session, model, identity):
+    return db.get(model, identity, populate_existing=True, with_for_update=True)
+
+
+def active(db: Session, principal: Principal, account_ids: list[int]) -> None:
+    for account_id in sorted(set(account_ids + [principal.account.id])):
+        lock(db, UserAccount, account_id)
+    IdentityService.require_active(db, principal)
+
+
+def emit(
+    db: Session, order: RideOrder, actor_id: int, event: str, before: str | None, reason: str
+) -> None:
+    key = f"order:{order.id}:{order.version}:{event}"
+    moment = utcnow()
+    db.add(
+        OrderStatusLog(
+            order_id=order.id,
+            from_status=before,
+            to_status=order.status,
+            actor_id=actor_id,
+            event_key=key,
+            reason=reason,
+            occurred_at=moment,
+        )
+    )
+    db.add(
+        OutboxEvent(
+            event_key=key,
+            aggregate_id=order.id,
+            event_type="order_changed",
+            payload_json={
+                "order_id": str(order.id),
+                "version": order.version,
+                "status": order.status,
+                "event": event,
+                "occurred_at": aware(moment).isoformat(),
+            },
+        )
+    )
+    db.flush()
+
+
+def execute(
+    db: Session,
+    principal: Principal,
+    action: str,
+    command: BaseModel,
+    key: str,
+    target: str | None,
+    operation: Callable[[], RideOrder],
+) -> OrderDTO:
+    """Unique insert arbitrates before any business locks; errors roll everything back."""
+    digest = payload_digest({"order_id": target, "body": command.model_dump(mode="json")})
+    scope = {"account_scope": str(principal.account.id), "action": action, "request_key": key}
+    try:
+        # No nested begin: the auth dependency already queried using this Session.
+        try:
+            record = RequestDedup(
+                **scope,
+                payload_digest=digest,
+                status="PROCESSING",
+                expires_at=utcnow() + timedelta(days=7),
+            )
+            db.add(record)
+            db.flush()
+        except IntegrityError:
+            # Only authentication reads precede the claim. Roll back the failed insert
+            # before locking the winner; this also clears a stale MySQL read snapshot.
+            db.rollback()
+            record = db.scalar(
+                select(RequestDedup)
+                .filter_by(**scope)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            if record is None:
+                raise
+            IdentityService.require_active(db, principal)
+            if record.payload_digest != digest:
+                raise BusinessError(409, "IDEMPOTENCY_CONFLICT", "同一请求键不能用于不同内容")
+            if record.status != "COMPLETED":
+                raise BusinessError(409, "REQUEST_IN_PROGRESS", "请求处理中，请使用原请求键重试")
+            result = OrderDTO.model_validate(record.result_json["data"])
+            db.commit()
+            return result
+        order = operation()
+        db.flush()
+        result = order_dto(db, order)
+        record.status = "COMPLETED"
+        record.result_json = {
+            "status_code": 201 if action == "order.create" else 200,
+            "data": result.model_dump(mode="json"),
+        }
+        db.commit()
+        return result
+    except IntegrityError as exc:
+        db.rollback()
+        raise BusinessError(409, "OCCUPANCY_CONFLICT", "订单或司机已被占用，请刷新后重试") from exc
+    except OperationalError as exc:
+        db.rollback()
+        if exc.orig.args and exc.orig.args[0] in (1205, 1213):
+            raise BusinessError(409, "REQUEST_IN_PROGRESS", "并发命令冲突，请使用原请求键重试") from exc
+        raise
+    except Exception:
+        db.rollback()
+        raise
+
+
+def create(db: Session, principal: Principal, command: CreateOrderRequest, key: str) -> OrderDTO:
+    if principal.account.role != Role.PASSENGER:
+        raise BusinessError(403, "FORBIDDEN", "仅乘客可创建订单")
+
+    def operation():
+        active(db, principal, [])
+        if command.type != OrderType.IMMEDIATE:
+            raise BusinessError(409, "RESERVATION_UNAVAILABLE", "预约建单将在 D06 接通")
+        quote = db.get(RouteQuote, pk(db, command.quote_id), populate_existing=True)
+        if quote is None or quote.account_id != principal.account.id:
+            raise BusinessError(404, "RESOURCE_NOT_FOUND", "报价不存在")
+        now = utcnow()
+
+        def changed(reason):
+            return BusinessError(
+                409,
+                "QUOTE_CHANGED",
+                "报价已变化，请重新报价并确认",
+                {
+                    "quote_id": str(quote.id),
+                    "reason": reason,
+                    "replacement_quote": None,
+                },
+            )
+
+        if quote.expires_at <= now:
+            raise changed("EXPIRED")
+        if abs((quote.departure_at - now).total_seconds()) > 120:
+            raise BusinessError(422, "INVALID_ARGUMENT", "即时单须使用当前时刻附近的报价")
+        snapshot = quote.locations_json
+        if snapshot.get("synthetic") and settings.app_env == "production":
+            raise BusinessError(503, "ROUTE_UNAVAILABLE", "生产环境不能使用教学模拟报价")
+        if quote.promotion_version_id is not None:
+            raise BusinessError(409, "PROMOTION_UNAVAILABLE", "优惠占用将在 D07 接通")
+        kind = db.get(VehicleType, int(snapshot["vehicle_type_id"]), populate_existing=True)
+        if kind is None or not kind.enabled:
+            raise changed("RULE_CHANGED")
+        try:
+            pricing = rule_catalog.pricing_at(db, str(kind.id), aware(now))
+        except PricingRuleUnavailable:
+            raise changed("RULE_CHANGED") from None
+        if (
+            pricing.id != str(quote.pricing_rule_id)
+            or pricing.model_dump(mode="json") != snapshot["pricing"]
+        ):
+            raise changed("RULE_CHANGED")
+        occupied = db.scalar(
+            select(RideOrder.id)
+            .where(RideOrder.active_passenger_id == principal.account.id)
+            .with_for_update()
+        )
+        if occupied is not None:
+            raise BusinessError(409, "ACTIVE_ORDER_EXISTS", "请先处理未结束或待支付的即时订单")
+        order = RideOrder(
+            order_no="R" + uuid4().hex[:30],
+            passenger_id=principal.account.id,
+            vehicle_type_id=kind.id,
+            quote_id=quote.id,
+            pricing_rule_id=quote.pricing_rule_id,
+            promotion_version_id=None,
+            order_type=OrderType.IMMEDIATE,
+            status=OrderStatus.DISPATCHING,
+            dispatch_at=now,
+            accept_deadline=now + timedelta(minutes=5),
+            estimated_end_at=now + timedelta(seconds=float(quote.duration_s)),
+            version=1,
+            created_at=now,
+        )
+        db.add(order)
+        db.flush()
+        emit(db, order, principal.account.id, "CREATE", None, "乘客创建即时订单")
+        return order
+
+    return execute(db, principal, "order.create", command, key, None, operation)
+
+
+def mutate(
+    db: Session,
+    principal: Principal,
+    order_id: str,
+    command: AcceptOrderRequest | CancelOrderRequest,
+    key: str,
+    *,
+    accepting: bool,
+) -> OrderDTO:
+    role = principal.account.role
+    if role not in ((Role.DRIVER,) if accepting else (Role.PASSENGER, Role.ADMIN)):
+        raise BusinessError(403, "FORBIDDEN", "当前角色没有操作权限")
+
+    def operation():
+        # Read only the dependency IDs before locks. Recheck after locking the order.
+        candidate = db.get(RideOrder, pk(db, order_id))
+        if candidate is None:
+            raise BusinessError(404, "RESOURCE_NOT_FOUND", "订单不存在")
+        passenger_id, old_driver, old_vehicle, before = (
+            candidate.passenger_id,
+            candidate.driver_id,
+            candidate.vehicle_id,
+            candidate.status,
+        )
+        if not accepting:
+            owned(db, principal.account, candidate)
+        driver_id = old_driver
+        pending = db.scalars(
+            select(DispatchOffer).where(
+                DispatchOffer.order_id == candidate.id,
+                DispatchOffer.status == "PENDING",
+            )
+        ).all()
+        offer_ids = sorted(offer.id for offer in pending)
+        if not accepting and driver_id is None and pending:
+            if len(pending) != 1:
+                raise conflict(candidate, "指派关系已变化，请刷新后重试")
+            driver_id = pending[0].driver_id
+        if accepting:
+            driver_id = db.scalar(select(DriverProfile.id).filter_by(account_id=principal.account.id))
+            if driver_id is None:
+                raise BusinessError(403, "DRIVER_INELIGIBLE", "缺少司机档案")
+        driver_account = (
+            db.scalar(select(DriverProfile.account_id).filter_by(id=driver_id)) if driver_id else None
+        )
+        active(db, principal, [passenger_id] + ([driver_account] if driver_account else []))
+        driver = lock(db, DriverProfile, driver_id) if driver_id else None
+        vehicle_id = driver.active_vehicle_id if accepting or (driver and pending) else old_vehicle
+        vehicle = lock(db, Vehicle, vehicle_id) if vehicle_id is not None else None
+        order = lock(db, RideOrder, int(order_id))
+        if (order.passenger_id, order.driver_id, order.vehicle_id, order.status) != (
+            passenger_id,
+            old_driver,
+            old_vehicle,
+            before,
+        ):
+            raise conflict(order)
+        if order.version != command.expected_version:
+            raise conflict(order)
+        offers = db.scalars(
+            select(DispatchOffer)
+            .where(
+                DispatchOffer.order_id == order.id,
+                DispatchOffer.status == "PENDING",
+            )
+            .order_by(DispatchOffer.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).all()
+        if [offer.id for offer in offers] != offer_ids:
+            raise conflict(order)
+        event = OrderEvent.ACCEPT if accepting else OrderEvent.CANCEL
+        try:
+            next_status = transition(OrderStatus(order.status), event)
+        except StatePolicyError:
+            raise conflict(order) from None
+        now = utcnow()
+        if accepting:
+            passenger = db.get(UserAccount, passenger_id)
+            if passenger.status != "ACTIVE":
+                raise conflict(order, "乘客账户已停用")
+            IdentityService.require_identity(db, principal)
+            if order.accept_deadline <= now:
+                raise conflict(order, "订单已过最终接单期限")
+            offer = None
+            if order.status == OrderStatus.OFFERED:
+                offer = next((item for item in offers if str(item.id) == command.offer_id), None)
+                if (
+                    offer is None
+                    or len(offers) != 1
+                    or offer.driver_id != driver.id
+                    or driver.pending_offer_id != offer.id
+                    or offer.deadline <= now
+                ):
+                    raise conflict(order, "指派已失效或不属于当前司机")
+            elif command.offer_id is not None or offers:
+                raise conflict(order, "订单没有可应答的指派")
+            kind = db.get(
+                VehicleType,
+                order.vehicle_type_id,
+                populate_existing=True,
+                with_for_update={"read": True},
+            )
+            if kind is None or not kind.enabled:
+                raise BusinessError(409, "DRIVER_INELIGIBLE", "订单车型已停用")
+            for material in ("IDENTITY", "DRIVING", "VEHICLE"):
+                query = select(QualificationSubmission).where(
+                    QualificationSubmission.account_id == principal.account.id,
+                    QualificationSubmission.material_type == material,
+                )
+                if material == "VEHICLE":
+                    query = query.where(QualificationSubmission.vehicle_id == vehicle_id)
+                latest = db.scalar(
+                    query.order_by(
+                        QualificationSubmission.version_no.desc(), QualificationSubmission.id.desc()
+                    )
+                    .limit(1)
+                    .with_for_update(read=True)
+                )
+                if latest is not None and latest.status != "APPROVED":
+                    raise BusinessError(
+                        409,
+                        "DRIVER_INELIGIBLE",
+                        "最新司机材料尚未审核通过",
+                        {"reason_codes": ["QUALIFICATION_INVALID"], "material_type": material},
+                    )
+            eligibility = driver_eligibility.validate_locked(
+                db,
+                EligibilityRequest(
+                    driver_id=str(driver.id),
+                    vehicle_type_id=str(order.vehicle_type_id),
+                    interval_start=aware(now),
+                    interval_end=aware(max(now, order.estimated_end_at)),
+                ),
+            )
+            reasons = [
+                reason
+                for reason in eligibility.reason_codes
+                if not (offer and reason == "PENDING_OFFER")
+            ]
+            if reasons or vehicle is None or vehicle.driver_id != driver.id:
+                reasons = reasons or ["VEHICLE_UNAVAILABLE"]
+                raise BusinessError(
+                    409,
+                    "DRIVER_BUSY" if "DRIVER_BUSY" in reasons else "DRIVER_INELIGIBLE",
+                    "司机当前不满足接单条件",
+                    {"reason_codes": reasons},
+                )
+            occupied = db.scalar(
+                select(RideOrder.id).where(RideOrder.active_driver_id == driver.id).with_for_update()
+            )
+            if occupied is not None:
+                raise BusinessError(409, "DRIVER_BUSY", "司机已有未结束行程")
+            # Existing reservation commitments include a ten minute buffer on both ends.
+            reserved = db.scalar(
+                select(RideOrder.id)
+                .where(
+                    RideOrder.driver_id == driver.id,
+                    RideOrder.order_type == OrderType.RESERVATION,
+                    RideOrder.status.not_in((OrderStatus.COMPLETED, OrderStatus.CANCELLED)),
+                    RideOrder.appointment_at < order.estimated_end_at + timedelta(minutes=10),
+                    RideOrder.estimated_end_at > now - timedelta(minutes=10),
+                )
+                .with_for_update()
+            )
+            if reserved is not None:
+                raise BusinessError(409, "RESERVATION_CONFLICT", "与司机预约占用区间冲突")
+            order.driver_id, order.vehicle_id, order.accepted_at = driver.id, vehicle.id, now
+            driver.busy_order_id = order.id
+            if offer is not None:
+                offer.status, offer.responded_at = "ACCEPTED", now
+                driver.pending_offer_id = None
+            driver.version += 1
+            reason = "司机抢单"
+        else:
+            order.cancel_reason = command.reason
+            reason = command.reason
+            if driver and driver.busy_order_id == order.id:
+                driver.busy_order_id = None
+                driver.version += 1
+            if driver and driver.pending_offer_id is not None:
+                offer = next((item for item in offers if item.id == driver.pending_offer_id), None)
+                if offer and offer.order_id == order.id and offer.status == "PENDING":
+                    offer.status, offer.responded_at = "CANCELLED", now
+                    driver.pending_offer_id = None
+                    driver.version += 1
+        # Explicit compare-and-swap supplements row locks and generated unique indexes.
+        result = db.execute(
+            update(RideOrder)
+            .where(
+                RideOrder.id == order.id,
+                RideOrder.version == command.expected_version,
+                RideOrder.status == before,
+            )
+            .values(status=next_status, version=command.expected_version + 1)
+            .execution_options(synchronize_session=False)
+        )
+        if result.rowcount != 1:
+            raise conflict(order)
+        db.refresh(order)
+        emit(db, order, principal.account.id, event.value, before, reason)
+        return order
+
+    return execute(
+        db, principal, "order.accept" if accepting else "order.cancel", command, key, order_id, operation
+    )
+
+
+def accept(
+    db: Session, principal: Principal, order_id: str, command: AcceptOrderRequest, key: str
+) -> OrderDTO:
+    return mutate(db, principal, order_id, command, key, accepting=True)
+
+
+def cancel(
+    db: Session, principal: Principal, order_id: str, command: CancelOrderRequest, key: str
+) -> OrderDTO:
+    return mutate(db, principal, order_id, command, key, accepting=False)

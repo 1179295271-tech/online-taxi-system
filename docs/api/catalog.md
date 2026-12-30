@@ -30,11 +30,11 @@
 | API-020 | `GET /drivers/me/income` | C | C | [C06](../development/roadmap.md#c06) | 待开发 | 设计已有 |
 | API-021 | `GET /drivers/me/reviews` | B | C | [B07](../development/roadmap.md#b07) | 待开发 | 设计已有 |
 | API-022 | `POST /quotes` | D | B | [D02](../development/roadmap.md#d02) | 已有能力 | 设计已有 |
-| API-023 | `POST /orders` | D | B | [D03](../development/roadmap.md#d03) | 待开发 | 设计已有 |
-| API-024 | `GET /orders` | D | B、C | [D03](../development/roadmap.md#d03) | 部分实现 | 设计已有 |
-| API-025 | `GET /orders/{id}` | D | B、C | [D03](../development/roadmap.md#d03) | 待开发 | 设计已有 |
-| API-026 | `POST /orders/{id}/cancel` | D | B、C | [D03](../development/roadmap.md#d03) | 待开发 | 设计已有 |
-| API-027 | `POST /orders/{id}/accept` | D | C | [D03](../development/roadmap.md#d03) | 待开发 | 设计已有 |
+| API-023 | `POST /orders` | D | B | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
+| API-024 | `GET /orders` | D | B、C | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
+| API-025 | `GET /orders/{id}` | D | B、C | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
+| API-026 | `POST /orders/{id}/cancel` | D | B、C | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
+| API-027 | `POST /orders/{id}/accept` | D | C | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
 | API-028 | `POST /offers/{id}/reject` | D | C | [D06](../development/roadmap.md#d06) | 待开发 | 设计已有 |
 | API-029 | `POST /orders/{id}/arrive` | D | C | [D04](../development/roadmap.md#d04) | 待开发 | 设计已有 |
 | API-030 | `POST /orders/{id}/start` | D | C | [D04](../development/roadmap.md#d04) | 待开发 | 设计已有 |
@@ -313,31 +313,31 @@
 
 - 操作为`POST /orders`，后端负责人D，调用方B。
 - 权限要求为已登录乘客。
-- 请求要点为quote_id/type/appointment_at。
+- 请求要点为quote_id/type=IMMEDIATE；RESERVATION 在 D06 接通。
 - 返回要点为OrderDTO。
 - 主要异常为报价过期变化/冲突/预约时间。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D03](../development/roadmap.md#d03)，当前待开发，来源为设计已有。
+- 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为设计已有。
 
 ### API-024 · 本人订单列表
 
 - 操作为`GET /orders`，后端负责人D，调用方B、C。
 - 权限要求为乘客/司机本人。
-- 请求要点为page/page_size/status，from/to待补。
-- 返回要点为分页OrderSummary；完整过滤待补。
+- 请求要点为page/page_size/status/order_type/from/to；带时区，创建时间 [from,to)。
+- 返回要点为分页 OrderSummary，按 id 倒序，先按本人归属过滤。
 - 主要异常为非法分页/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D03](../development/roadmap.md#d03)，当前部分实现，来源为设计已有。
+- 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为设计已有。
 
 ### API-025 · 授权订单详情
 
 - 操作为`GET /orders/{id}`，后端负责人D，调用方B、C。
 - 权限要求为本人司乘或管理员。
 - 请求要点为path id。
-- 返回要点为OrderDTO含账单/日志摘要。
+- 返回要点为OrderDTO，含报价来源/模拟标记、账单字段和 status_history。
 - 主要异常为归属/不存在。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D03](../development/roadmap.md#d03)，当前待开发，来源为设计已有。
+- 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为设计已有。
 
 ### API-026 · 取消
 
@@ -347,17 +347,17 @@
 - 返回要点为OrderDTO。
 - 主要异常为状态冲突/归属。
 - 幂等键需要，expected_version需要。
-- 交付任务[D03](../development/roadmap.md#d03)，当前待开发，来源为设计已有。
+- 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为设计已有。
 
 ### API-027 · 抢单或接受指派
 
 - 操作为`POST /orders/{id}/accept`，后端负责人D，调用方C。
 - 权限要求为合格司机。
-- 请求要点为offer_id可空/expected_version。
+- 请求要点为expected_version/offer_id；DISPATCHING 抢单，OFFERED 校验本人有效指派。
 - 返回要点为OrderDTO。
 - 主要异常为占用/资格/版本/指派无权。
 - 幂等键需要，expected_version需要。
-- 交付任务[D03](../development/roadmap.md#d03)，当前待开发，来源为设计已有。
+- 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为设计已有。
 
 ### API-028 · 拒绝指派
 

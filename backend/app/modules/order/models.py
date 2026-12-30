@@ -11,6 +11,8 @@ class RideOrder(Base):
     __tablename__ = "ride_order"
     __table_args__ = (
         sa.Index("uq_order_no", *["order_no"], unique=True),
+        sa.Index("uq_order_active_passenger", "active_passenger_id", unique=True),
+        sa.Index("uq_order_active_driver", "active_driver_id", unique=True),
         sa.Index("idx_order_passenger", *["passenger_id", "created_at"], unique=False),
         sa.Index("idx_order_driver", *["driver_id", "created_at"], unique=False),
         sa.Index("idx_order_schedule", *["status", "dispatch_at"], unique=False),
@@ -147,6 +149,23 @@ class RideOrder(Base):
         nullable=False,
         server_default="0",
         comment="并发版本",
+    )
+    active_passenger_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.Computed(
+            "CASE WHEN order_type = 'IMMEDIATE' AND status NOT IN ('COMPLETED','CANCELLED') "
+            "THEN passenger_id ELSE NULL END",
+            persisted=False,
+        ),
+        comment="即时未结束订单的乘客唯一占用",
+    )
+    active_driver_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.Computed(
+            "CASE WHEN status IN ('ACCEPTED','ARRIVED','IN_TRIP') THEN driver_id ELSE NULL END",
+            persisted=False,
+        ),
+        comment="已接未结束行程的司机唯一占用",
     )
     created_at = sa.Column(
         "created_at",
@@ -618,7 +637,12 @@ class RequestDedup(Base):
     )
     account_scope = sa.Column("account_scope", sa.VARCHAR(64), nullable=False, comment="调用者范围")
     action = sa.Column("action", sa.VARCHAR(32), nullable=False, comment="动作")
-    request_key = sa.Column("request_key", sa.VARCHAR(100), nullable=False, comment="请求标识")
+    request_key = sa.Column(
+        "request_key",
+        sa.VARCHAR(100).with_variant(mysql.VARCHAR(100, collation="utf8mb4_bin"), "mysql"),
+        nullable=False,
+        comment="请求标识",
+    )
     payload_digest = sa.Column("payload_digest", sa.CHAR(64), nullable=False, comment="请求内容摘要")
     status = sa.Column(
         "status", sa.VARCHAR(16), nullable=False, server_default="PROCESSING", comment="处理状态"

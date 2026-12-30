@@ -1,13 +1,26 @@
-from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import func, select
+from typing import Annotated
 
-from app.core.dependencies import DB, Role, require
+from fastapi import APIRouter, Depends, Header, Query, Request
+from pydantic import AwareDatetime
+
+from app.common.contracts import IdempotencyKey, Identifier
+from app.core.dependencies import DB, Role, User, require
 from app.core.http import Page, Result, error_responses, ok
-from app.modules.driver.models import DriverProfile
 
-from .models import RideOrder
+from . import service
 from .quote import create_quote
-from .schemas import OrderStatus, OrderSummary, QuoteDTO, QuoteRequest
+from .read import get_order, list_orders
+from .schemas import (
+    AcceptOrderRequest,
+    CancelOrderRequest,
+    CreateOrderRequest,
+    OrderDTO,
+    OrderStatus,
+    OrderSummary,
+    OrderType,
+    QuoteDTO,
+    QuoteRequest,
+)
 
 access = Depends(require(Role.DRIVER, Role.PASSENGER))
 passenger_access = Depends(require(Role.PASSENGER))
@@ -25,11 +38,14 @@ def quote(request: Request, body: QuoteRequest, db: DB, account=passenger_access
     return ok(request, create_quote(db, account.id, body))
 
 
+Key = Annotated[IdempotencyKey, Header(alias="Idempotency-Key")]
+
+
 @router.get(
     "/orders",
     responses=error_responses(422),
     response_model=Result[Page[OrderSummary]],
-    summary="本人的订单列表",
+    summary="本人的订单列表，按创建时间范围筛选",
 )
 def orders(
     request: Request,
@@ -37,27 +53,66 @@ def orders(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     status: OrderStatus | None = None,
+    order_type: OrderType | None = None,
+    from_at: Annotated[AwareDatetime | None, Query(alias="from")] = None,
+    to_at: Annotated[AwareDatetime | None, Query(alias="to")] = None,
     account=access,
 ):
-    if account.role == Role.DRIVER:
-        owner = RideOrder.driver_id.in_(select(DriverProfile.id).filter_by(account_id=account.id))
-    else:
-        owner = RideOrder.passenger_id == account.id
-    query = select(RideOrder).where(owner)
-    if status:
-        query = query.where(RideOrder.status == status)
-    total = db.scalar(select(func.count()).select_from(query.subquery()))
-    records = db.scalars(
-        query.order_by(RideOrder.id.desc()).offset((page - 1) * page_size).limit(page_size)
+    return ok(
+        request,
+        list_orders(
+            db,
+            account,
+            page=page,
+            page_size=page_size,
+            status=status,
+            order_type=order_type,
+            from_at=from_at,
+            to_at=to_at,
+        ),
     )
-    items = [
-        OrderSummary(
-            id=str(o.id),
-            order_no=o.order_no,
-            version=o.version,
-            status=o.status,
-            actual_fare=None if o.actual_fare is None else format(o.actual_fare, ".2f"),
-        )
-        for o in records
-    ]
-    return ok(request, Page[OrderSummary](items=items, page=page, page_size=page_size, total=total))
+
+
+@router.post(
+    "/orders",
+    status_code=201,
+    response_model=Result[OrderDTO],
+    responses=error_responses(403, 404, 409, 422, 503),
+    summary="使用有效报价创建即时订单",
+)
+def create_order(request: Request, db: DB, user: User, body: CreateOrderRequest, key: Key):
+    return ok(request, service.create(db, user, body, key))
+
+
+@router.get(
+    "/orders/{id}",
+    response_model=Result[OrderDTO],
+    responses=error_responses(403, 404, 422),
+    summary="本人司乘或管理员查询订单详情",
+)
+def order_detail(request: Request, db: DB, user: User, id: Identifier):
+    return ok(request, get_order(db, user.account, id))
+
+
+@router.post(
+    "/orders/{id}/cancel",
+    response_model=Result[OrderDTO],
+    responses=error_responses(403, 404, 409, 422, 503),
+    summary="乘客本人或管理员在开始前取消",
+)
+def cancel_order(
+    request: Request, db: DB, user: User, id: Identifier, body: CancelOrderRequest, key: Key
+):
+    return ok(request, service.cancel(db, user, id, body, key))
+
+
+@router.post(
+    "/orders/{id}/accept",
+    response_model=Result[OrderDTO],
+    responses=error_responses(403, 404, 409, 422, 503),
+    summary="合格司机唯一接单",
+)
+def accept_order(
+    request: Request, db: DB, user: User, id: Identifier, body: AcceptOrderRequest, key: Key
+):
+    return ok(request, service.accept(db, user, id, body, key))

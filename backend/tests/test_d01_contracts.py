@@ -188,8 +188,10 @@ def test_export_does_not_register_unimplemented_routes():
     from app.main import app
 
     paths = app.openapi()["paths"]
-    assert "post" in paths["/api/v1/quotes"]  # D02 implements quotes; D03 writes remain absent.
-    assert "post" not in paths["/api/v1/orders"]
+    assert "post" in paths["/api/v1/quotes"]
+    assert "post" in paths["/api/v1/orders"]  # D03 now implements order commands.
+    assert "/api/v1/orders/{id}/start" not in paths  # D04 remains planned.
+    assert "/api/v1/orders/{id}/payments" not in paths
     bundle = json.loads((FIXTURES.parent / "contracts.openapi.json").read_text("utf8"))
     assert bundle["paths"] == {}
     for name in CONTRACTS:

@@ -62,8 +62,8 @@ def main():
         subprocess.run(
             [sys.executable, str(root / "scripts/test_team_plan.py")], check=True
         )
-        api("ruff", "check", "app", "tests", "migrations")
-        api("ruff", "format", "--check", "app", "tests", "migrations")
+        api("ruff", "check", "app", "tests", "mysql_tests", "migrations")
+        api("ruff", "format", "--check", "app", "tests", "mysql_tests", "migrations")
         api("pytest", "-q")
         for task in ("format:check", "test", "build"):
             subprocess.run([*package, "run", task], cwd=frontend, check=True)
