@@ -136,32 +136,9 @@ def command(
             if eta.estimated_arrival_at is not None:
                 order.estimated_end_at = naive(eta.estimated_arrival_at)
         else:
-            totals = trip_observations.finalize(db, order_id, aware(now))
-            if totals.quality != "VALID":
-                # A completed END command may explicitly be a review result, not an ended trip.
-                # Persist it in the same dedup/log/outbox transaction so callers can display it.
-                order.billing_status = BillingStatus.REVIEW_REQUIRED
-                order.billing_review_reason = totals.reason
+            if not freeze_bill(db, order, quote, driver, now):
                 next_status = order.status
-                reason = f"结束请求转核查：{totals.reason}"
-            else:
-                if order.promotion_version_id is not None:
-                    raise BusinessError(409, "PROMOTION_UNAVAILABLE", "优惠结束复核由 D07 接通")
-                pricing = PricingSnapshot.model_validate(quote.locations_json["pricing"])
-                if pricing.id != str(order.pricing_rule_id) or pricing.vehicle_type_id != str(
-                    order.vehicle_type_id
-                ):
-                    raise BusinessError(409, "PRICING_SNAPSHOT_INVALID", "锁定计价快照不一致，请核查")
-                fare = FareService().calculate(pricing, totals.distance_m, totals.duration_s, Decimal(0))
-                order.ended_at = now
-                order.actual_distance_m = totals.distance_m
-                order.actual_duration_s = totals.duration_s
-                order.actual_fare = Decimal(fare.total)
-                order.fare_detail_json = fare.model_dump(mode="json")
-                order.billing_status = BillingStatus.FROZEN
-                order.billing_review_reason = None
-                driver.busy_order_id = None
-                driver.version += 1
+                reason = f"结束请求转核查：{order.billing_review_reason}"
         changed = db.execute(
             update(RideOrder)
             .where(
@@ -190,6 +167,31 @@ def command(
         return order
 
     return execute(db, principal, "order." + event.value.lower(), body, key, order_id, operation)
+
+
+def freeze_bill(db: Session, order: RideOrder, quote: RouteQuote, driver: DriverProfile, now) -> bool:
+    """D04/D08 share actual observations and immutable pricing; caller owns locks/commit."""
+    totals = trip_observations.finalize(db, str(order.id), aware(now))
+    if totals.quality != "VALID":
+        order.billing_status = BillingStatus.REVIEW_REQUIRED
+        order.billing_review_reason = totals.reason
+        return False
+    if order.promotion_version_id is not None:
+        raise BusinessError(409, "PROMOTION_UNAVAILABLE", "优惠结束复核由 D07 接通")
+    pricing = PricingSnapshot.model_validate(quote.locations_json["pricing"])
+    if pricing.id != str(order.pricing_rule_id) or pricing.vehicle_type_id != str(order.vehicle_type_id):
+        raise BusinessError(409, "PRICING_SNAPSHOT_INVALID", "锁定计价快照不一致，请核查")
+    fare = FareService().calculate(pricing, totals.distance_m, totals.duration_s, Decimal(0))
+    order.ended_at = now
+    order.actual_distance_m = totals.distance_m
+    order.actual_duration_s = totals.duration_s
+    order.actual_fare = Decimal(fare.total)
+    order.fare_detail_json = fare.model_dump(mode="json")
+    order.billing_status = BillingStatus.FROZEN
+    order.billing_review_reason = None
+    driver.busy_order_id = None
+    driver.version += 1
+    return True
 
 
 def arrive(db: Session, principal: Principal, order_id: str, body: OrderCommand, key: str) -> OrderDTO:

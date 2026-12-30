@@ -2,9 +2,8 @@
 
 Original content and evidence are append-only. Admins claim an OPEN ticket by
 appending a record (status -> PROCESSING, handler_id = admin), then resolve it with
-an expected_status conditional update plus an audit event. Abnormal termination and
-refund execution stay with D08; a RESOLVED decision on TERMINATE tickets is blocked
-until D08 is connected, so those tickets stay pending.
+an expected_status conditional update plus an audit event. Approved TERMINATE tickets
+delegate to D08 before taking ticket locks; order, bill, ticket and audit share a commit.
 """
 
 from datetime import UTC, datetime
@@ -194,6 +193,15 @@ def resolve(
 ) -> TicketDTO:
     """管理员处置：expected_status 条件更新 + 审计。Idempotency-Key 接入沿用 C03 遗留。"""
     pk = _to_pk(ticket_id)
+    candidate = db.get(ServiceTicket, pk) if pk else None
+    if (
+        candidate is not None
+        and candidate.ticket_type == "TERMINATE"
+        and request.decision == TicketDecision.RESOLVED
+    ):
+        from app.modules.order.termination import resolve as terminate
+
+        return terminate(db, actor, pk, request, key or uuid4().hex, trace_id=trace_id)
     ticket = db.get(ServiceTicket, pk, populate_existing=True, with_for_update=True) if pk else None
     if ticket is None:
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "工单不存在")
@@ -206,13 +214,6 @@ def resolve(
     if ticket.status == PROCESSING and ticket.handler_id not in (None, admin_id):
         raise BusinessError(409, "STATE_CONFLICT", "其他管理员正在处理该工单", conflict)
     accepted = request.decision == TicketDecision.RESOLVED
-    if accepted and ticket.ticket_type == TicketType.TERMINATE.value:
-        raise BusinessError(
-            409,
-            "TERMINATION_UNAVAILABLE",
-            "异常终止执行将在 D08 接通，工单保持待处理",
-            conflict,
-        )
     before = {
         "status": ticket.status,
         "handler_id": str(ticket.handler_id) if ticket.handler_id is not None else None,

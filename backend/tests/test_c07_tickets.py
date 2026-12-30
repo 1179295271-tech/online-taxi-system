@@ -202,7 +202,10 @@ def test_trip_started_terminate_ticket_and_append_events(actors, clock, cleanup)
     assert detail["evidence_file_ids"] == [file_id, extra]
 
 
-def test_admin_claim_resolve_audit_and_controlled_evidence(actors, clock, cleanup):
+def test_admin_claim_resolve_audit_and_controlled_evidence(actors, clock, cleanup, monkeypatch):
+    from app.modules.order import termination
+
+    monkeypatch.setattr(termination, "utcnow", lambda: clock[0])
     order = d04.started(actors)
     evidence = upload(actors["PASSENGER"], cleanup)
     created = create_ticket(
@@ -302,7 +305,7 @@ def test_admin_claim_resolve_audit_and_controlled_evidence(actors, clock, cleanu
             select(AuditEvent).filter_by(object_type="SERVICE_TICKET", object_id=second["id"])
         )
         assert audit.action == "REJECT"
-    # 异常终止：D08 未接通前批准会阻塞并保持待处理；驳回可结单
+    # 无实际观测时异常终止转核查，工单保持待处理；驳回可结单
     term = create_ticket(
         actors["DRIVER"],
         {"order_id": order["id"], "ticket_type": "TERMINATE", "content": "车辆故障"},
@@ -313,7 +316,7 @@ def test_admin_claim_resolve_audit_and_controlled_evidence(actors, clock, cleanu
         json={"decision": "RESOLVED", "reason": "同意终止", "expected_status": "OPEN"},
     )
     assert blocked.status_code == 409
-    assert blocked.json()["error"]["code"] == "TERMINATION_UNAVAILABLE"
+    assert blocked.json()["error"]["code"] == "BILLING_REVIEW_REQUIRED"
     assert (
         client.get(API + f"/tickets/{term['id']}", headers=actors["ADMIN"]).json()["data"]["status"]
         == "OPEN"

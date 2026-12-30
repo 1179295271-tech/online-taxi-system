@@ -9,7 +9,7 @@ from app.core.dependencies import DB, Role, User, require
 from app.core.http import BusinessError, Page, Result, error_responses, ok
 from app.integrations.payment.adapter import get_payment_port
 
-from . import payment, schedule, service, trip
+from . import payment, refund, schedule, service, trip
 from .ports import PaymentPort
 from .quote import create_quote
 from .read import get_order, list_orders
@@ -26,6 +26,8 @@ from .schemas import (
     PaymentDTO,
     QuoteDTO,
     QuoteRequest,
+    RefundDTO,
+    RefundRequest,
     RejectOfferRequest,
 )
 
@@ -177,6 +179,31 @@ def available_payment_port() -> PaymentPort | None:
 
 
 PaymentChannel = Annotated[PaymentPort | None, Depends(available_payment_port)]
+
+
+@router.post(
+    "/admin/refunds",
+    status_code=201,
+    response_model=Result[RefundDTO],
+    responses=error_responses(403, 404, 409, 422, 503),
+    summary="执行工单批准的退款",
+)
+def refund_payment(
+    request: Request, db: DB, user: User, body: RefundRequest, key: Key, port: PaymentChannel
+):
+    return ok(request, refund.initiate(db, user, body, key, port, trace_id=request.state.trace_id))
+
+
+@router.get(
+    "/admin/refunds/{id}",
+    response_model=Result[RefundDTO],
+    responses=error_responses(403, 404, 409, 422, 503),
+    summary="管理员查询并核实原退款结果",
+)
+def get_refund(request: Request, db: DB, user: User, id: Identifier, port: PaymentChannel):
+    if user.account.role != Role.ADMIN:
+        raise BusinessError(403, "FORBIDDEN", "仅管理员可查询退款")
+    return ok(request, refund.reconcile(db, service.pk(db, id), port))
 
 
 @router.post(

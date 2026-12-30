@@ -657,7 +657,7 @@
         "POST /tickets/{id}/events"
       ],
       "delivery": "docs/development/c07-service-tickets.md",
-      "review_note": "C07工单协议已交付：司乘提交（关联订单、EVIDENCE证据归属校验、TERMINATE须行程中）、本人查询、详情/追加事件；管理员列表、首次追加即受理（PROCESSING+handler_id，此后可读受控证据）、expected_status处置+RESOLVED事件+审计；异常终止批准暂阻塞TERMINATION_UNAVAILABLE待D08。"
+      "review_note": "C07工单协议已交付：司乘提交（关联订单、EVIDENCE证据归属校验、TERMINATE须行程中）、本人查询、详情/追加事件；管理员列表、首次追加即受理（PROCESSING+handler_id，此后可读受控证据）、expected_status处置+RESOLVED事件+审计；D08已接通异常终止执行；实际观测有效则原子冻结账单/结单，无效保留工单待核查。"
     },
     {
       "id": "C08",
@@ -740,11 +740,15 @@
         "FR-18",
         "FR-24"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
-        "POST /admin/refunds"
-      ]
+        "POST /admin/refunds",
+        "GET /admin/refunds/{id}",
+        "POST /admin/tickets/{id}/resolve"
+      ],
+      "delivery": "docs/development/d08-refund-recovery.md",
+      "review_note": "异常终止、退款独立流水、未知恢复与唯一收入冲正已交付；C09后台页面与C07消费方评审待完成，优惠恢复规则仍待评审。"
     },
     {
       "id": "B08",
