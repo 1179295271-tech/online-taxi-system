@@ -362,6 +362,27 @@
         "title": "Credentials",
         "type": "object"
       },
+      "DeliveryReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "delivery_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Delivery Id",
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Event Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "delivery_id"
+        ],
+        "title": "DeliveryReceipt",
+        "type": "object"
+      },
       "DriverDTO": {
         "additionalProperties": false,
         "properties": {
@@ -1065,6 +1086,34 @@
         ],
         "title": "MaterialType",
         "type": "string"
+      },
+      "NotifyEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_key": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Event Key",
+            "type": "string"
+          },
+          "order_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Order Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "event_key",
+          "order_id"
+        ],
+        "title": "NotifyEvent",
+        "type": "object"
       },
       "OnlineRequest": {
         "additionalProperties": false,
@@ -2674,6 +2723,23 @@
         "title": "Result[Contact]",
         "type": "object"
       },
+      "Result_DeliveryReceipt_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DeliveryReceipt"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[DeliveryReceipt]",
+        "type": "object"
+      },
       "Result_DriverProfileDTO_": {
         "properties": {
           "data": {
@@ -3476,6 +3542,10 @@
     },
     "securitySchemes": {
       "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "InternalEventService": {
         "scheme": "bearer",
         "type": "http"
       }
@@ -9347,6 +9417,153 @@
           "公共目录"
         ]
       }
+    },
+    "/internal/events": {
+      "post": {
+        "operationId": "internal_event_internal_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotifyEvent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_DeliveryReceipt_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "InternalEventService": []
+          }
+        ],
+        "summary": "分发已提交的订单事件",
+        "tags": [
+          "订单事件传输"
+        ]
+      }
     }
-  }
+  },
+  "x-websocket-paths": [
+    "/api/v1/ws"
+  ]
 }

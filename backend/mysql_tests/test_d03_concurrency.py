@@ -183,6 +183,22 @@ def cancelling(environment, order, passenger=0, key=None):
     return invoke
 
 
+def test_a06_concurrent_publishers_get_one_receipt(environment):
+    from app.modules.auth.event_transport import NotifyEvent, publish
+
+    factory, _ = environment
+    order = created(environment, 23)
+    with factory() as db:
+        event = db.scalars(sa.select(OutboxEvent).filter_by(aggregate_id=int(order.id))).one()
+        notification = NotifyEvent(event_id=str(event.id), event_key=event.event_key, order_id=order.id)
+
+    def notify():
+        with factory() as db:
+            return publish(db, notification).delivery_id
+
+    assert len(set(run_race([notify] * 8))) == 1
+
+
 def test_fifty_drivers_one_order_exactly_one_winner(environment):
     order = created(environment)
     results = run_race([accepting(environment, order, i) for i in range(50)])

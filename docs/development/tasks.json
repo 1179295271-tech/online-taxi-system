@@ -855,7 +855,7 @@
         "FR-07",
         "FR-28"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "WS /ws",

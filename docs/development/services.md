@@ -25,6 +25,8 @@
 | A/D | EventTransport / OutboxPublisher | event_key/数据库事件编号 → 授权订阅推送 | A06 建连接基础；D10 业务事件 | 提交后至少一次通知，重复事件去重，断线查快照 |
 | D | ExperimentService.run/read | 数据版本、策略/模型、种子 → metrics、产物与状态 | C11，D12 | 离线/后台运行，不在 HTTP 请求中长时间训练 |
 
+A06 的订单订阅、跨进程通知回执与断线恢复约定见 [A06 事件传输](a06-event-transport.md)。
+
 ## 示例调用
 
 B 的乘客页面 → POST /orders（D）→ A 的乘客会话校验 → C 的车型/规则快照 → D 的报价复核和创建事务 → 状态日志与 Outbox。乘客 ID 取自会话。

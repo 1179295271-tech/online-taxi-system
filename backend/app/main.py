@@ -7,6 +7,7 @@ from app.core.config import settings
 from app.core.dependencies import DB
 from app.core.http import Result, configure_http, error_responses, ok
 from app.modules.admin import router as admin
+from app.modules.auth import event_routes
 from app.modules.auth import router as auth
 from app.modules.driver import router as driver
 from app.modules.intelligent import router as intelligent
@@ -27,6 +28,7 @@ app.add_middleware(
     expose_headers=["X-Trace-Id"],
 )
 configure_http(app)
+app.include_router(event_routes.router)
 app.include_router(auth.router, prefix="/api/v1", responses=error_responses(401))
 for module in (passenger, driver, admin, order):
     app.include_router(module.router, prefix="/api/v1", responses=error_responses(401, 403))
@@ -46,3 +48,7 @@ class Health(BaseModel):
 def health(request: Request, db: DB):
     db.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
     return ok(request, Health(status="ok", demo=settings.app_env != "production"))
+
+
+# OpenAPI HTTP paths cannot represent WebSocket upgrades. Export the registered route separately.
+app.openapi()["x-websocket-paths"] = [str(app.url_path_for("order_updates"))]

@@ -1374,7 +1374,7 @@
       "response": "事件/重同步通知",
       "errors": "未授权/失效/越权",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -1393,7 +1393,7 @@
       "response": "已读取Outbox的通知结果",
       "errors": "来源无权/事件不存在",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
