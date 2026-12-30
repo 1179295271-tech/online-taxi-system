@@ -355,7 +355,7 @@
         "FR-12"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/20",
       "uses": [
         "POST /quotes",
         "POST /orders",
@@ -364,7 +364,7 @@
         "POST /orders/{id}/cancel"
       ],
       "delivery": "docs/development/B04-passenger-orders.md",
-      "review_note": "已接入 D03 即时订单接口，完成乘客下单、详情、取消、筛选与 C04 本地联调，待组员评审。"
+      "review_note": "已接入 D03 即时订单接口，完成乘客下单、详情、取消、筛选与 C04 本地联调，PR #20 已合入 dev。"
     },
     {
       "id": "C05",
@@ -537,13 +537,15 @@
         "FR-09",
         "FR-18"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "GET /orders/{id}",
         "POST /orders/{id}/payments",
         "GET /payments/{id}"
-      ]
+      ],
+      "delivery": "docs/development/B05-passenger-payment.md",
+      "review_note": "乘客账单、测试支付与结果查询已接通 D05，核对 C06 收入流水。待组员评审，提交评价由 B07 接入。"
     },
     {
       "id": "D06",

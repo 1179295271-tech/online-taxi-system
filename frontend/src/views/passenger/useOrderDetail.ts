@@ -2,6 +2,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import type { Types } from "../../api/http";
 import { cancelOrder, getOrder } from "../../api/order";
 import { isOrderId, orderFailure, requestKey } from "./orderCommand";
+import { usePayment } from "./usePayment";
 
 type Order = Types["OrderDTO"];
 const waiting = new Set<Order["status"]>([
@@ -25,13 +26,15 @@ export function useOrderDetail(
   const reason = ref("");
   const confirming = ref(false);
   const polling = computed(
-    () => !!order.value && waiting.has(order.value.status),
+    () =>
+      !!order.value &&
+      (waiting.has(order.value.status) || order.value.status === "IN_TRIP"),
   );
   const canCancel = computed(
     () =>
       !!order.value &&
       !order.value.started_at &&
-      (polling.value || order.value.status === "SCHEDULED"),
+      (waiting.has(order.value.status) || order.value.status === "SCHEDULED"),
   );
   const validReason = computed(
     () =>
@@ -160,9 +163,21 @@ export function useOrderDetail(
     }
   }
 
+  const payment = usePayment({
+    order: () => order.value,
+    passenger,
+    blocked: () => loading.value || !!error.value,
+    refresh,
+    unavailable,
+  });
   function resume() {
     clearTimeout(timer);
-    if (!document.hidden && (polling.value || error.value)) void refresh();
+    if (
+      !document.hidden &&
+      !payment.busy &&
+      (polling.value || error.value || order.value?.status === "WAIT_PAYMENT")
+    )
+      void refresh();
   }
   watch(
     [id, passenger],
@@ -185,6 +200,7 @@ export function useOrderDetail(
   });
   return {
     order,
+    payment,
     denied,
     loading,
     error,
