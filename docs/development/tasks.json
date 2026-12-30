@@ -1133,9 +1133,11 @@
         "FR-33",
         "FR-34"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
-      "uses": []
+      "uses": [],
+      "delivery": "docs/development/d90-core-acceptance.md",
+      "review_note": "已补充MySQL预约取消竞争、支付优惠退款跨模块一致性、模型时钟、1000/5000路径规模及真实worker时延验收；全量与证据汇总进行中，发布条件及未达算法目标单列。"
     }
   ]
 }
