@@ -323,15 +323,16 @@
         "FR-23",
         "FR-28"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/16",
       "uses": [
         "POST /orders",
         "GET /orders",
         "GET /orders/{id}",
         "POST /orders/{id}/cancel",
         "POST /orders/{id}/accept"
-      ]
+      ],
+      "review_note": "D03 后端五项接口、前端调用封装与 MySQL 8.4 并发验证已交付；B04/C04 页面联调与组员评审待完成，见 docs/development/d03-order-lifecycle.md。"
     },
     {
       "id": "B04",

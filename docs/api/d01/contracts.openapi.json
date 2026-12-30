@@ -666,6 +666,18 @@
             ],
             "title": "Fare Difference"
           },
+          "historical_basis_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Historical Basis Version"
+          },
           "id": {
             "pattern": "^[1-9][0-9]{0,19}$",
             "title": "Id",
@@ -792,6 +804,11 @@
           "service_route": {
             "$ref": "#/components/schemas/RouteDTO"
           },
+          "simulated": {
+            "default": false,
+            "title": "Simulated",
+            "type": "boolean"
+          },
           "started_at": {
             "anyOf": [
               {
@@ -806,6 +823,13 @@
           },
           "status": {
             "$ref": "#/components/schemas/OrderStatus"
+          },
+          "status_history": {
+            "items": {
+              "$ref": "#/components/schemas/OrderStatusEntry"
+            },
+            "title": "Status History",
+            "type": "array"
           },
           "vehicle": {
             "anyOf": [
@@ -905,6 +929,59 @@
         ],
         "title": "OrderStatus",
         "type": "string"
+      },
+      "OrderStatusEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "actor_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "to_status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          }
+        },
+        "required": [
+          "from_status",
+          "to_status",
+          "event",
+          "actor_id",
+          "reason",
+          "occurred_at"
+        ],
+        "title": "OrderStatusEntry",
+        "type": "object"
       },
       "OrderType": {
         "enum": [

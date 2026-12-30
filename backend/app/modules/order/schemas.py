@@ -161,6 +161,15 @@ class PositionDTO(PointDTO):
     received_at: AwareDatetime
 
 
+class OrderStatusEntry(ContractModel):
+    from_status: OrderStatus | None
+    to_status: OrderStatus
+    event: str
+    actor_id: Identifier | None
+    reason: str
+    occurred_at: AwareDatetime
+
+
 class OrderDTO(ContractModel):
     id: Identifier
     order_no: str
@@ -203,6 +212,9 @@ class OrderDTO(ContractModel):
     payment_status: PaymentStatus | None
     review_status: Literal["NOT_AVAILABLE", "AVAILABLE", "SUBMITTED"]
     cancel_reason: str | None
+    simulated: bool = False
+    historical_basis_version: str | None = None
+    status_history: list[OrderStatusEntry] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def segmented_and_financial_fields(self):

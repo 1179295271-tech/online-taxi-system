@@ -17,7 +17,7 @@ app = FastAPI(
     responses=error_responses(500, 503),
     title="网约车预约管理系统",
     version="0.1.0",
-    description="仅展示已接通的接口。模拟路线不能用于下单。",
+    description="仅展示已接通的接口。开发环境允许明确标记的教学报价创建测试订单，生产环境拒绝教学模拟报价。",
 )
 app.add_middleware(
     CORSMiddleware,
