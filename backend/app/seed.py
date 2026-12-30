@@ -1,8 +1,11 @@
 """Idempotent local fixtures. Never reset existing passwords or overwrite user data."""
 
+import argparse
 from datetime import datetime
 from decimal import Decimal
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import select
 
 from app.core.config import settings
@@ -17,9 +20,11 @@ from app.modules.passenger.models import EmergencyContact
 DEMO_PASSWORD = "RideDemo!26"
 
 
-def seed():
+def seed(*, migrate: bool = False):
     if settings.app_env not in ("development", "test"):
         raise RuntimeError("仅允许在开发和测试环境写入样例")
+    if migrate:
+        command.upgrade(Config("alembic.ini"), "head")
     with SessionLocal.begin() as db:
         import_network(db, DATA, enable=True)
         kind = db.scalar(select(VehicleType).filter_by(code="DEMO"))
@@ -75,5 +80,7 @@ def seed():
 
 
 if __name__ == "__main__":
-    seed()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--migrate", action="store_true", help="初始化样例前先升级开发数据库")
+    seed(migrate=parser.parse_args().migrate)
     print("本地演示账号已就绪。")
