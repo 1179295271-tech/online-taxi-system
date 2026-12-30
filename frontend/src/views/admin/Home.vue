@@ -30,6 +30,7 @@ onMounted(async () => {
     <p>
       <RouterLink class="link" to="/admin/orders">订单监控</RouterLink>
       　<RouterLink class="link" to="/admin/reports">运营报表</RouterLink>
+      　<RouterLink class="link" to="/admin/refunds">退款处理</RouterLink>
     </p>
   </section>
 </template>

@@ -102,6 +102,7 @@ it("非法片段不向后端发请求，切换链接丢弃旧结果", async () =
 });
 
 it("到期立即清空，停止轮询", async () => {
+  // 到期时刻在假时钟安装之后才计算：避免依赖真实时钟与假时钟安装之间的毫秒抖动。
   vi.mocked(get).mockImplementationOnce(async () => trip(3000));
   const { view } = visitor();
   await vi.advanceTimersByTimeAsync(2999);

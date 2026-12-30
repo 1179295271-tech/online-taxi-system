@@ -24,8 +24,10 @@ it("restricts the private review page to the driver", () => {
 it("lets only admins open monitoring and report pages", () => {
   expect(redirect("ADMIN", "/admin/orders")).toBe(true);
   expect(redirect("ADMIN", "/admin/reports")).toBe(true);
+  expect(redirect("ADMIN", "/admin/refunds")).toBe(true);
   expect(redirect("DRIVER", "/admin/orders")).toBe("/driver");
   expect(redirect("PASSENGER", "/admin/reports")).toBe("/passenger");
+  expect(redirect("PASSENGER", "/admin/refunds")).toBe("/passenger");
   expect(redirect(undefined, "/admin/orders")).toBe("/login");
 });
 it("allows guests to register and sends authenticated users home", () => {

@@ -1235,6 +1235,8 @@ export interface components {
             passenger_id: string;
             /** Passenger Name */
             passenger_name: string;
+            /** Payment Id */
+            payment_id: string | null;
             payment_status: components["schemas"]["PaymentStatus"] | null;
             status: components["schemas"]["OrderStatus"];
             /** Status History */
@@ -3638,6 +3640,7 @@ export interface operations {
                 status?: components["schemas"]["OrderStatus"] | null;
                 order_type?: components["schemas"]["OrderType"] | null;
                 order_no?: string | null;
+                order_id?: string | null;
                 abnormal?: boolean | null;
                 page?: number;
                 page_size?: number;
