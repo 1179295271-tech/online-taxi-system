@@ -150,7 +150,7 @@ def write_dataset(records: list[dict], out_dir: Path, *, seed: int, count: int) 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(record, ensure_ascii=False) for record in records]
-    (out_dir / "trajectories.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (out_dir / "trajectories.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     splits = split_sizes(count)
     manifest = {
         "simulator_version": SIMULATOR_VERSION,
@@ -169,7 +169,9 @@ def write_dataset(records: list[dict], out_dir: Path, *, seed: int, count: int) 
         "files": {"trajectories": "trajectories.jsonl"},
     }
     (out_dir / "manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
     return manifest
 
