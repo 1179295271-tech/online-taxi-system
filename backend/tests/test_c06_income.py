@@ -1,13 +1,17 @@
 """C06 司机收入读取：从 settlement_entry 汇总收入/冲正/净额与流水分页（消费 D05 支付事实）。"""
 
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from uuid import uuid4
 
 import test_d04_trip as d04
 import test_d05_payment as d05
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.db.session import SessionLocal
+from app.modules.auth.models import AuthSession, UserAccount
+from app.modules.auth.service import digest
+from app.modules.driver.models import DriverProfile
 from app.modules.order.models import SettlementEntry
 
 actors = d04.actors
@@ -102,3 +106,50 @@ def test_income_summary_entries_refund_and_range(actors, frozen, channel):
     assert income(actors["PASSENGER"]).status_code == 403
     assert income(actors["ADMIN"]).status_code == 403
     assert income({}).status_code == 401
+
+
+def test_other_driver_sees_only_own_empty_income(actors, frozen, channel):
+    """AC-07：收入流水只返回本人数据，其他司机看不到本轮司机的收入。"""
+    paid = d05.pay(actors, frozen)
+    assert paid.status_code == 201, paid.text
+    payment = paid.json()["data"]
+    assert income(actors["DRIVER"]).json()["data"]["summary"]["total_income"] == payment["amount"]
+    phone = "198" + str(uuid4().int)[:8]
+    token = uuid4().hex
+    with SessionLocal.begin() as db:
+        account = UserAccount(
+            phone=phone,
+            password_hash="test-only",
+            role="DRIVER",
+            display_name="其他司机",
+            identity_status="PENDING",
+        )
+        db.add(account)
+        db.flush()
+        profile = DriverProfile(account_id=account.id)
+        db.add(profile)
+        db.flush()
+        db.add(
+            AuthSession(
+                account_id=account.id,
+                session_version=0,
+                token_digest=digest(token),
+                expires_at=datetime.now(UTC).replace(tzinfo=None) + timedelta(hours=1),
+            )
+        )
+        account_id, profile_id = account.id, profile.id
+    try:
+        other = {"Authorization": "Bearer " + token}
+        data = income(other).json()["data"]
+        assert data["summary"] == {
+            "total_income": "0.00",
+            "total_refund": "0.00",
+            "net_income": "0.00",
+            "entry_count": 0,
+        }
+        assert data["entries"] == {"items": [], "page": 1, "page_size": 20, "total": 0}
+    finally:
+        with SessionLocal.begin() as db:
+            db.execute(delete(AuthSession).where(AuthSession.token_digest == digest(token)))
+            db.execute(delete(DriverProfile).where(DriverProfile.id == profile_id))
+            db.execute(delete(UserAccount).where(UserAccount.id == account_id))
