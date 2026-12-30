@@ -15,7 +15,8 @@ async function exit() {
 }
 </script>
 <template>
-  <template v-if="auth.user">
+  <main v-if="$route.path === '/share'" class="entry"><RouterView /></main>
+  <template v-else-if="auth.user">
     <header>
       <div class="bar">
         <Brand />

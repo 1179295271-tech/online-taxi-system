@@ -179,17 +179,15 @@ def get_order(db: Session, account: UserAccount, order_id: str) -> OrderDTO:
     return order_dto(db, owned(db, account, db.get(RideOrder, pk(db, order_id))))
 
 
-def list_orders(
-    db: Session,
+def authorized_orders(
     account: UserAccount,
     *,
-    page: int = 1,
-    page_size: int = 20,
     status: OrderStatus | None = None,
     order_type: OrderType | None = None,
     from_at: datetime | None = None,
     to_at: datetime | None = None,
-) -> Page[OrderSummary]:
+):
+    """History and export must apply the same owner and half-open time filters."""
     if from_at is not None and to_at is not None and from_at >= to_at:
         raise BusinessError(422, "INVALID_ARGUMENT", "时间区间须满足 from < to")
     if account.role == Role.DRIVER:
@@ -205,6 +203,23 @@ def list_orders(
         query = query.where(RideOrder.created_at >= naive(from_at))
     if to_at is not None:
         query = query.where(RideOrder.created_at < naive(to_at))
+    return query
+
+
+def list_orders(
+    db: Session,
+    account: UserAccount,
+    *,
+    page: int = 1,
+    page_size: int = 20,
+    status: OrderStatus | None = None,
+    order_type: OrderType | None = None,
+    from_at: datetime | None = None,
+    to_at: datetime | None = None,
+) -> Page[OrderSummary]:
+    query = authorized_orders(
+        account, status=status, order_type=order_type, from_at=from_at, to_at=to_at
+    )
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     rows = db.scalars(
         query.order_by(RideOrder.id.desc()).offset((page - 1) * page_size).limit(page_size)

@@ -46,7 +46,7 @@ cd .. && python scripts/dev.py --check && python scripts/check_team_plan.py
 ## 待确认
 
 - D08：异常终止批准后的执行（调用订单服务终止行程 + 退款）接通后，解除 `TERMINATE` 的 `TERMINATION_UNAVAILABLE` 阻塞并在处置时触发 D08；`valid_complaint` 判定的消费者确认。
-- B08：乘客/司机工单页面消费 `POST /tickets`、`GET /tickets`、`GET /tickets/{id}`、`POST /tickets/{id}/events`；`GET /files/{id}` 读取本人证据文件。
+- [B08 乘客工单页面](B08-passenger-services.md)消费 `POST /tickets`、`GET /tickets`、`GET /tickets/{id}`、`POST /tickets/{id}/events`；`GET /files/{id}` 读取本人证据文件。
 - Idempotency-Key 统一接入（C03 遗留）。
 
 评审见 [PR #33](https://github.com/1179295271-tech/online-taxi-system/pull/33)，B08/D08 确认后把 C07 状态更新为 done。
