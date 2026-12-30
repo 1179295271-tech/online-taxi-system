@@ -381,6 +381,9 @@ class PaymentRecord(Base):
         nullable=True,
         comment="确认成功时间",
     )
+    updated_at = sa.Column(sa.DateTime().with_variant(mysql.DATETIME(fsp=3), "mysql"), nullable=True)
+    payment_parameters_json = sa.Column(sa.JSON, nullable=True)
+    last_error = sa.Column(sa.VARCHAR(64), nullable=True)
     active_order_id = sa.Column(
         "active_order_id",
         mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
