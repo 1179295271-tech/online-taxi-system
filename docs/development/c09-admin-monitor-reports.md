@@ -68,4 +68,4 @@ cd .. && python scripts/dev.py --check && python scripts/check_team_plan.py
 - 报表是否需要在 `settlements` 之外增加退款记录（refund_record）明细维度，待与 D08 对齐后另开补充。
 - `GET /drivers/me/income` 与本报表 `settlements` 共用同一 `settlement_entry` 事实与口径。
 
-评审见 [PR #38](https://github.com/1179295271-tech/online-taxi-system/pull/38)（监控与报表）与退款处理页面 PR（创建后补），D05/D08 确认后把 C09 状态更新为 done。
+评审见 [PR #38](https://github.com/1179295271-tech/online-taxi-system/pull/38)（监控与报表）与 [PR #39](https://github.com/1179295271-tech/online-taxi-system/pull/39)（退款处理页面），D05/D08 确认后把 C09 状态更新为 done。
