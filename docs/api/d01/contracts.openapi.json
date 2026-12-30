@@ -48,6 +48,16 @@
         "title": "Actor",
         "type": "object"
       },
+      "BillingStatus": {
+        "enum": [
+          "NOT_READY",
+          "OBSERVING",
+          "REVIEW_REQUIRED",
+          "FROZEN"
+        ],
+        "title": "BillingStatus",
+        "type": "string"
+      },
       "CancelOrderRequest": {
         "additionalProperties": false,
         "properties": {
@@ -581,6 +591,22 @@
             ],
             "title": "Arrived At"
           },
+          "billing_review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Billing Review Reason"
+          },
+          "billing_status": {
+            "$ref": "#/components/schemas/BillingStatus",
+            "default": "NOT_READY"
+          },
           "cancel_reason": {
             "anyOf": [
               {
@@ -682,6 +708,17 @@
             "pattern": "^[1-9][0-9]{0,19}$",
             "title": "Id",
             "type": "string"
+          },
+          "observation_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PositionSource"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "order_no": {
             "title": "Order No",

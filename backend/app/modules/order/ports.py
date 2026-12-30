@@ -3,7 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 from pydantic import AwareDatetime, Field, model_validator
 from sqlalchemy.orm import Session
@@ -26,6 +26,9 @@ from .schemas import (
     QuoteDTO,
     QuoteRequest,
 )
+
+if TYPE_CHECKING:
+    from .observation import ObservationReceipt, ObservationTotals
 
 
 class Actor(ContractModel):
@@ -177,6 +180,27 @@ class OrderPort(Protocol):
     def arrive(self, actor: Actor, order_id: str, command: OrderCommand, key: str) -> OrderDTO: ...
     def start(self, actor: Actor, order_id: str, command: OrderCommand, key: str) -> OrderDTO: ...
     def end(self, actor: Actor, order_id: str, command: OrderCommand, key: str) -> OrderDTO: ...
+
+
+class TripObservationPort(Protocol):
+    """C05 locks account/driver/vehicle/order and commits with location. Server assigns seq_no.
+
+    PositionDTO.received_at comes from the server, not LocationUploadRequest.
+    A simulator's cumulative distance is private trusted input, never an HTTP field.
+    """
+
+    def record(
+        self,
+        db: Session,
+        order_id: str,
+        driver_id: str,
+        seq_no: int,
+        position: PositionDTO,
+        *,
+        trusted_cumulative_m: Decimal | None = None,
+    ) -> "ObservationReceipt": ...
+
+    def finalize(self, db: Session, order_id: str, ended_at: datetime) -> "ObservationTotals": ...
 
 
 class PaymentServicePort(Protocol):

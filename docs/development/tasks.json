@@ -404,13 +404,14 @@
         "FR-28",
         "FR-33"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /orders/{id}/arrive",
         "POST /orders/{id}/start",
         "POST /orders/{id}/end"
-      ]
+      ],
+      "review_note": "D04 行程三命令、实际观测及冻结账单、MySQL 并发验证已交付；C05 上传接口尚未合入，待位置真实联调及 C06/B05 消费方评审。见 docs/development/d04-trip-billing.md。"
     },
     {
       "id": "C06",
