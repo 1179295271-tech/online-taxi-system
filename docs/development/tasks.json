@@ -564,7 +564,7 @@
         "FR-29"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/29",
       "uses": [
         "POST /orders",
         "POST /offers/{id}/reject"
