@@ -40,6 +40,7 @@ python scripts/dev.py
 - [B04 乘客即时下单、订单详情与取消验收](docs/development/B04-passenger-orders.md)
 - [B05 乘客账单、测试支付与完成状态验收](docs/development/B05-passenger-payment.md)
 - [B07 乘客评价、司机本人查询与评分规则](docs/development/B07-order-reviews.md)
+- [B08 受限分享、本人行程导出与乘客工单](docs/development/B08-passenger-services.md)
 - [D03 订单服务、调用样例与并发验收](docs/development/d03-order-lifecycle.md)
 - [D04 行程履约、观测服务与冻结账单](docs/development/d04-trip-billing.md)
 - [D05 支付核实、未知结果恢复与唯一结算](docs/development/d05-payment-settlement.md)

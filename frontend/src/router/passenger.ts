@@ -4,6 +4,15 @@ const planner = () => import("../views/passenger/Home.vue");
 const meta = { passengerOnly: true };
 
 export const passengerRoutes: RouteRecordRaw[] = [
+  {
+    path: "/share",
+    component: () => import("../views/passenger/SharedTrip.vue"),
+  },
+  {
+    path: "/passenger/tickets",
+    component: () => import("../views/passenger/Tickets.vue"),
+    meta,
+  },
   { path: "/passenger", component: planner, meta },
   {
     path: "/passenger/contacts",

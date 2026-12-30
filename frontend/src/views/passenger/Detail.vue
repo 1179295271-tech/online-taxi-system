@@ -8,6 +8,7 @@ import { sampleOrder } from "./fixtures";
 import { historyQuery, historySearch } from "./historyFilters";
 import { businessTime, etaDisplay, orderLabels, pageNumber } from "./trip";
 import { useOrderDetail } from "./useOrderDetail";
+import SharePanel from "./SharePanel.vue";
 import OrderBill from "./OrderBill.vue";
 
 const route = useRoute();
@@ -156,6 +157,14 @@ const time = (value: string) => businessTime.format(new Date(value));
         </template>
       </dl>
       <small>订单号 {{ data.order_no }}</small>
+      <template v-if="!sample && order">
+        <SharePanel :key="order.id" :order-id="order.id" />
+        <RouterLink
+          class="link"
+          :to="{ path: '/passenger/tickets', query: { order_id: order.id } }"
+          >投诉与工单</RouterLink
+        >
+      </template>
       <p v-if="notice" role="alert" class="warning">{{ notice }}</p>
       <template v-if="canCancel && !sample">
         <button

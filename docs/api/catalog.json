@@ -157,7 +157,8 @@
       "backend_owner": "A",
       "consumers": [
         "A",
-        "C"
+        "C",
+        "B"
       ],
       "task": "A03",
       "auth": "已登录按材料用途",
@@ -177,7 +178,8 @@
       "backend_owner": "A",
       "consumers": [
         "A",
-        "C"
+        "C",
+        "B"
       ],
       "task": "A03",
       "auth": "本人或授权审核员",
@@ -699,11 +701,11 @@
       ],
       "task": "B08",
       "auth": "乘客本人",
-      "request": "时间/状态/CSV或PDF，最多1000",
-      "response": "文件流/生成信息",
-      "errors": "超限/权限/区间",
+      "request": "format=csv/pdf，按下单时间 from/to、status、order_type 筛选，最多1000条",
+      "response": "UTF-8 BOM CSV 或中文 PDF 附件",
+      "errors": "超限 EXPORT_LIMIT_EXCEEDED/权限/无效区间或参数",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -718,11 +720,11 @@
       ],
       "task": "B08",
       "auth": "本人乘客",
-      "request": "订单id",
-      "response": "链接/到期时刻",
-      "errors": "归属/状态",
+      "request": "本人订单id、Idempotency-Key",
+      "response": "share_id、url（站内相对链接）、created_at、expires_at（24小时）",
+      "errors": "归属/幂等冲突/分享已失效",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": true,
       "expected_version": false
     },
@@ -741,7 +743,7 @@
       "response": "撤销结果",
       "errors": "归属",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -757,10 +759,10 @@
       "task": "B08",
       "auth": "有效分享令牌",
       "request": "path token",
-      "response": "有限脱敏行程视图",
+      "response": "行程状态、类型、关键时间、失效时间与模拟标记",
       "errors": "撤销/过期/不存在",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -1555,6 +1557,25 @@
     },
     {
       "id": "API-081",
+      "method": "GET",
+      "path": "/orders/{id}/shares",
+      "title": "查看本人订单的有效分享",
+      "backend_owner": "B",
+      "consumers": [
+        "B"
+      ],
+      "task": "B08",
+      "auth": "本人乘客",
+      "request": "本人订单id、page（每页20条）",
+      "response": "有效分享分页，仅含share_id、创建与失效时间",
+      "errors": "权限/归属/页码",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-082",
       "method": "GET",
       "path": "/admin/refunds/{id}",
       "title": "查询与恢复原退款结果",

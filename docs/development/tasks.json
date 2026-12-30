@@ -619,7 +619,7 @@
         "FR-19"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/34",
       "uses": [
         "GET /orders/{id}",
         "POST /orders/{id}/reviews",
@@ -767,7 +767,7 @@
         "FR-12",
         "FR-24"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /orders/{id}/shares",
@@ -775,8 +775,15 @@
         "GET /shares/{token}",
         "GET /orders/export",
         "POST /tickets",
-        "GET /tickets"
-      ]
+        "GET /tickets",
+        "GET /orders/{id}/shares",
+        "POST /files",
+        "GET /files/{id}",
+        "GET /tickets/{id}",
+        "POST /tickets/{id}/events"
+      ],
+      "delivery": "docs/development/B08-passenger-services.md",
+      "review_note": "接入24小时受限分享与撤销、本人筛选导出和 C07 乘客投诉，待组员评审。"
     },
     {
       "id": "C09",
