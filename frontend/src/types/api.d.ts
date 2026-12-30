@@ -210,6 +210,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/drivers/me/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 上传司机位置 */
+        post: operations["upload_location_api_v1_drivers_me_locations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/drivers/me/materials": {
         parameters: {
             query?: never;
@@ -831,6 +848,34 @@ export interface components {
             vehicle_file_id?: string | null;
         };
         JsonValue: unknown;
+        /** LocationAcceptedDTO */
+        LocationAcceptedDTO: {
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            status: components["schemas"]["LocationStatus"];
+        };
+        /**
+         * LocationStatus
+         * @enum {string}
+         */
+        LocationStatus: "ACCEPTED" | "SUSPECT";
+        /** LocationUploadRequest */
+        LocationUploadRequest: {
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            coord_system: components["schemas"]["CoordinateSystem"];
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            source: components["schemas"]["PositionSource"];
+        };
         /** MapAddress */
         MapAddress: {
             /** Address */
@@ -1424,6 +1469,12 @@ export interface components {
         /** Result[IdentityReview] */
         Result_IdentityReview_: {
             data: components["schemas"]["IdentityReview"];
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** Result[LocationAcceptedDTO] */
+        Result_LocationAcceptedDTO_: {
+            data: components["schemas"]["LocationAcceptedDTO"];
             /** Trace Id */
             trace_id: string;
         };
@@ -2800,6 +2851,107 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_location_api_v1_drivers_me_locations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_LocationAcceptedDTO_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;

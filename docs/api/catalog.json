@@ -373,10 +373,10 @@
       "task": "C05",
       "auth": "司机本人且有效出车/履约",
       "request": "longitude/latitude/coord_system/collected_at/source",
-      "response": "received_at/接收状态",
+      "response": "received_at/接收状态（LocationAcceptedDTO）",
       "errors": "旧时间/无权/坐标系/异常观测",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },

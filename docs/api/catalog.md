@@ -26,7 +26,7 @@
 | API-016 | `GET /drivers/me/materials` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 建议补全 |
 | API-017 | `POST /drivers/me/online` | C | C | [C04](../development/roadmap.md#c04) | 已有能力 | 设计已有 |
 | API-018 | `GET /drivers/me/hall` | C | C | [C04](../development/roadmap.md#c04) | 已有能力 | 设计已有 |
-| API-019 | `POST /drivers/me/locations` | C | C | [C05](../development/roadmap.md#c05) | 待开发 | 设计已有 |
+| API-019 | `POST /drivers/me/locations` | C | C | [C05](../development/roadmap.md#c05) | 已有能力 | 设计已有 |
 | API-020 | `GET /drivers/me/income` | C | C | [C06](../development/roadmap.md#c06) | 待开发 | 设计已有 |
 | API-021 | `GET /drivers/me/reviews` | B | C | [B07](../development/roadmap.md#b07) | 待开发 | 设计已有 |
 | API-022 | `POST /quotes` | D | B | [D02](../development/roadmap.md#d02) | 已有能力 | 设计已有 |
@@ -275,10 +275,10 @@
 - 操作为`POST /drivers/me/locations`，后端负责人C，调用方C。
 - 权限要求为司机本人且有效出车/履约。
 - 请求要点为longitude/latitude/coord_system/collected_at/source。
-- 返回要点为received_at/接收状态。
+- 返回要点为received_at/接收状态（LocationAcceptedDTO）。
 - 主要异常为旧时间/无权/坐标系/异常观测。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C05](../development/roadmap.md#c05)，当前待开发，来源为设计已有。
+- 交付任务[C05](../development/roadmap.md#c05)，当前已有能力，来源为设计已有。
 
 ### API-020 · 司机收入
 

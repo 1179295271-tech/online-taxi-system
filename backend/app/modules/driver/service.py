@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.http import BusinessError, Page
 from app.modules.admin.models import VehicleType
 from app.modules.auth import files as auth_files
@@ -21,6 +22,9 @@ from app.modules.driver.ports import EligibilityReason
 from app.modules.driver.schemas import (
     DriverProfileDTO,
     HallOrderSummary,
+    LocationAcceptedDTO,
+    LocationStatus,
+    LocationUploadRequest,
     MaterialReviewSummary,
     MaterialType,
     OnlineRequest,
@@ -31,7 +35,8 @@ from app.modules.driver.schemas import (
     VehicleSummaryDTO,
 )
 from app.modules.intelligent.models import RouteQuote
-from app.modules.order.models import RideOrder
+from app.modules.intelligent.schemas import CoordinateSystem
+from app.modules.order.models import RideOrder, TripSample
 from app.modules.order.ports import DriverEligibility, EligibilityRequest
 from app.modules.order.schemas import OrderStatus, PositionDTO
 
@@ -443,3 +448,124 @@ def hall(
             )
         )
     return Page[HallOrderSummary](items=items, page=page, page_size=page_size, total=total)
+
+
+# ---------------- C05 location receive and trusted observation hand-off ----------------
+
+LOCATION_CLOCK_SKEW = timedelta(seconds=5)
+
+
+def _load_trip_observations():
+    """D 的 TripObservationService（D04 合入后提供）；测试与无 D04 时用替身替换。"""
+    from app.modules.order.observation import trip_observations
+
+    return trip_observations
+
+
+_trip_observations = _load_trip_observations
+
+
+def _naive_utc(moment: datetime) -> datetime:
+    return moment.astimezone(UTC).replace(tzinfo=None) if moment.tzinfo else moment
+
+
+def record_location(
+    db: Session, principal: Principal, body: LocationUploadRequest
+) -> LocationAcceptedDTO:
+    """C05 位置接收：校验出车/履约关系与采样；IN_TRIP 时把载客观测转交 D。
+
+    锁序与 D 的履约命令一致：账户 → 司机 → 车辆 → 订单。位置逐点不推进订单版本。
+    """
+    now = utcnow()
+    sampled = _naive_utc(body.collected_at)
+    if sampled > now + LOCATION_CLOCK_SKEW:
+        raise BusinessError(422, "INVALID_OBSERVATION_TIME", "采样时间晚于服务器时间")
+    if sampled < now - LOCATION_FRESH:
+        raise BusinessError(422, "INVALID_OBSERVATION_TIME", "采样时间过早，请上报最新位置")
+    if body.coord_system != CoordinateSystem.GCJ02.value:
+        raise BusinessError(422, "INVALID_COORDINATE", "位置须使用约定显示坐标系 GCJ02")
+    if body.source == "SIMULATED" and settings.app_env == "production":
+        raise BusinessError(422, "INVALID_OBSERVATION_SOURCE", "生产环境不接受模拟位置")
+
+    account = db.get(UserAccount, principal.account.id, populate_existing=True, with_for_update=True)
+    profile = db.scalar(select(DriverProfile).filter_by(account_id=account.id).with_for_update())
+    if profile is None:
+        raise BusinessError(404, "RESOURCE_NOT_FOUND", "暂无司机档案")
+    if not profile.online and profile.busy_order_id is None:
+        raise BusinessError(409, "DRIVER_OFFLINE", "未出车，不能上传位置")
+    if profile.active_vehicle_id is not None:
+        db.get(Vehicle, profile.active_vehicle_id, with_for_update=True)
+    order = None
+    if profile.busy_order_id is not None:
+        order = db.get(RideOrder, profile.busy_order_id, with_for_update=True)
+        if order is not None and order.driver_id != profile.id:
+            raise BusinessError(409, "STATE_CONFLICT", "履约关系不一致，请刷新后重试")
+
+    existing = db.get(DriverLocation, profile.id)
+    duplicate = False
+    if existing is not None:
+        if sampled < existing.collected_at:
+            raise BusinessError(422, "INVALID_OBSERVATION_TIME", "采样时间早于已接收的最新位置")
+        if sampled == existing.collected_at:
+            same = (
+                float(existing.longitude) == body.longitude
+                and float(existing.latitude) == body.latitude
+                and existing.coord_system == body.coord_system.value
+                and existing.source == body.source.value
+            )
+            if not same:
+                raise BusinessError(409, "OBSERVATION_CONFLICT", "同一采样时间不能对应不同位置")
+            duplicate = True
+
+    status = LocationStatus.ACCEPTED
+    if order is not None and order.status == OrderStatus.IN_TRIP.value:
+        last = db.scalar(
+            select(TripSample).filter_by(order_id=order.id).order_by(TripSample.seq_no.desc()).limit(1)
+        )
+        if (
+            last is not None
+            and last.sampled_at == sampled
+            and float(last.longitude) == body.longitude
+            and float(last.latitude) == body.latitude
+            and last.source == body.source.value
+        ):
+            seq_no = last.seq_no
+        else:
+            seq_no = last.seq_no + 1 if last is not None else 0
+        position = PositionDTO(
+            longitude=body.longitude,
+            latitude=body.latitude,
+            coord_system=body.coord_system,
+            source=body.source,
+            collected_at=body.collected_at,
+            received_at=aware(now),
+        )
+        receipt = _trip_observations().record(db, str(order.id), str(profile.id), seq_no, position)
+        if getattr(receipt, "quality", "VALID") != "VALID":
+            status = LocationStatus.SUSPECT
+
+    if not duplicate:
+        if existing is None:
+            db.add(
+                DriverLocation(
+                    driver_id=profile.id,
+                    longitude=body.longitude,
+                    latitude=body.latitude,
+                    coord_system=body.coord_system.value,
+                    collected_at=sampled,
+                    received_at=now,
+                    source=body.source.value,
+                )
+            )
+        else:
+            existing.longitude = body.longitude
+            existing.latitude = body.latitude
+            existing.coord_system = body.coord_system.value
+            existing.collected_at = sampled
+            existing.received_at = now
+            existing.source = body.source.value
+    db.commit()
+    return LocationAcceptedDTO(
+        received_at=aware(existing.received_at) if duplicate and existing else aware(now),
+        status=status,
+    )
