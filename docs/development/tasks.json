@@ -1133,9 +1133,11 @@
         "FR-33",
         "FR-34"
       ],
-      "status": "planned",
-      "pr": null,
-      "uses": []
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/45",
+      "uses": [],
+      "delivery": "docs/development/d90-core-acceptance.md",
+      "review_note": "D90已交付并提PR #45：AC-01至AC-16自动证据映射、核心竞态和规模性能；615后端/163前端/39MySQL通过。均衡算法目标、真实供应商及A90/B90/C90联合发布验收仍待完成，未发布main。"
     }
   ]
 }

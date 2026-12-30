@@ -1,0 +1,335 @@
+{
+  "format": "d90-acceptance-v1",
+  "cases": [
+    {
+      "id": "AC-01",
+      "scope": "短信/注册正确、错误、过期、重用、频率",
+      "remaining": "真实短信供应商联调与A90发布环境验收",
+      "evidence": [
+        {
+          "suite": "backend",
+          "test": "test_a02_registration.test_sms_limits_and_binding"
+        },
+        {
+          "suite": "backend",
+          "test": "test_a02_registration.test_competing_sends_and_registrations"
+        },
+        {
+          "suite": "backend",
+          "test": "test_a04_auth.test_real_adapter_through_http"
+        }
+      ]
+    },
+    {
+      "id": "AC-02",
+      "scope": "即时订单、履约、支付、评价与日志后端回归",
+      "remaining": "B90/C90实际浏览器全链路与人工交叉复核",
+      "evidence": [
+        {
+          "suite": "backend",
+          "test": "test_d04_trip.test_trip_end_freezes_locked_bill_releases_driver_and_replays"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d05_payment.test_success_replay_notifications_and_unique_income"
+        },
+        {
+          "suite": "backend",
+          "test": "test_b07_reviews.test_ownership_once_replay_and_private_fields"
+        }
+      ]
+    },
+    {
+      "id": "AC-03",
+      "scope": "预约触发幂等、取消竞争、时间冲突与本机触发延时",
+      "remaining": null,
+      "evidence": [
+        {
+          "suite": "mysql",
+          "test": "test_d06_scheduling.test_fifty_workers_one_trigger_and_one_offer"
+        },
+        {
+          "suite": "mysql",
+          "test": "test_d06_scheduling.test_parallel_overlapping_reservations_one_creation_and_millisecond_quote"
+        },
+        {
+          "suite": "mysql",
+          "test": "test_d90_acceptance.test_cancel_races_due_reservation_trigger_and_never_reopens"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d90_runtime.test_live_worker_reservation_trigger_delay"
+        }
+      ]
+    },
+    {
+      "id": "AC-04",
+      "scope": "MySQL同单50司机、一司机两单、取消接单竞争",
+      "remaining": null,
+      "evidence": [
+        {
+          "suite": "mysql",
+          "test": "test_d03_concurrency.test_fifty_drivers_one_order_exactly_one_winner"
+        },
+        {
+          "suite": "mysql",
+          "test": "test_d03_concurrency.test_one_driver_two_orders_only_one_occupied"
+        },
+        {
+          "suite": "mysql",
+          "test": "test_d03_concurrency.test_cancel_accept_race_only_one_transition_for_expected_version"
+        }
+      ]
+    },
+    {
+      "id": "AC-05",
+      "scope": "拒单/超时改派、最终无人接取消及提交竞态",
+      "remaining": null,
+      "evidence": [
+        {
+          "suite": "mysql",
+          "test": "test_d06_scheduling.test_timeout_races_http_command_without_double_transition"
+        },
+        {
+          "suite": "mysql",
+          "test": "test_d09_matching.test_competing_for_single_transition"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d06_scheduling.test_rejection_rematches_another_driver_preserving_history"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d06_scheduling.test_late_reservation_scan_triggers_then_cancels_once"
+        }
+      ]
+    },
+    {
+      "id": "AC-06",
+      "scope": "可信测试渠道50并发回调、金额不符拒绝、唯一入账",
+      "remaining": "真实支付渠道仍未接入，不能视为正式支付验收",
+      "evidence": [
+        {
+          "suite": "mysql",
+          "test": "test_d05_settlement.test_fifty_different_keys_share_one_unknown_and_do_not_double_charge"
+        },
+        {
+          "suite": "mysql",
+          "test": "test_d90_acceptance.test_failed_payment_retry_callbacks_and_refund_preserve_ledger_and_quota"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d05_payment.test_mismatched_trusted_provider_result_never_confirms"
+        }
+      ]
+    },
+    {
+      "id": "AC-07",
+      "scope": "账户/材料授权、资格检查与出车保护",
+      "remaining": "A90/C90人工交叉复核及真实材料操作",
+      "evidence": [
+        {
+          "suite": "backend",
+          "test": "test_a03_profile.test_private_files"
+        },
+        {
+          "suite": "backend",
+          "test": "test_c03_qualification.test_driver_eligibility_inspect_uses_current_state"
+        },
+        {
+          "suite": "backend",
+          "test": "test_a04_auth.test_disable_reenable_file_permissions_and_audit"
+        }
+      ]
+    },
+    {
+      "id": "AC-08",
+      "scope": "计价版本锁定、结算/退款流水和报表核算",
+      "remaining": "C90后台实操交叉复核",
+      "evidence": [
+        {
+          "suite": "backend",
+          "test": "test_d04_trip.test_trip_end_freezes_locked_bill_releases_driver_and_replays"
+        },
+        {
+          "suite": "backend",
+          "test": "test_c09_monitor.test_admin_report_orders_payments_settlements_and_daily"
+        },
+        {
+          "suite": "mysql",
+          "test": "test_d90_acceptance.test_failed_payment_retry_callbacks_and_refund_preserve_ledger_and_quota"
+        }
+      ]
+    },
+    {
+      "id": "AC-09",
+      "scope": "分享撤销过期、本人CSV/PDF导出、脱敏和公式防护",
+      "remaining": "B90真实浏览器下载/分享及1000条导出性能",
+      "evidence": [
+        {
+          "suite": "backend",
+          "test": "test_b08_sharing.test_replay_lifetime_and_ticket_redaction"
+        },
+        {
+          "suite": "backend",
+          "test": "test_b08_sharing.test_manage_only_own_links_and_revoke_after_reload"
+        },
+        {
+          "suite": "backend",
+          "test": "test_b08_sharing.test_export_bound_pdf_and_formula_cells"
+        }
+      ]
+    },
+    {
+      "id": "AC-10",
+      "scope": "三场景各10种子、同输入策略对比及200×200完整轮耗时",
+      "remaining": "均衡等待降低5%目标未达；真实行为与线上并发效果未验收",
+      "evidence": [
+        {
+          "suite": "backend",
+          "test": "test_d12_experiments.test_common_random_inputs_reproducible_and_metrics_reconcile"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d12_experiments.test_full_worker_includes_full_round_performance"
+        },
+        {
+          "suite": "mysql",
+          "test": "test_d12_queue.test_simultaneous_workers_execute_once"
+        }
+      ]
+    },
+    {
+      "id": "AC-11",
+      "scope": "1000节点5000边100组路径独立对照、RF独立测试与历史基准",
+      "remaining": "真实道路精度未验收；RF MAE仍略高于历史基准",
+      "evidence": [
+        {
+          "suite": "backend",
+          "test": "test_d02_routing.test_all_pairs_against_independent_floyd_warshall"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d90_scale.test_generated_scale_exact_size_and_reproducible_topology"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d11_eta.test_full_training_manifest_metrics_and_splits"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d12_experiments.test_eta_same_test_rows_baseline_zero_labels_fallback_and_no_training"
+        }
+      ]
+    },
+    {
+      "id": "AC-12",
+      "scope": "工单批准终止、退款冲正、原始记录保留",
+      "remaining": "C90工单与申诉页面人工验收",
+      "evidence": [
+        {
+          "suite": "backend",
+          "test": "test_d08_refunds.test_termination_freezes_actual_bill_ticket_audit_and_releases_driver"
+        },
+        {
+          "suite": "mysql",
+          "test": "test_d08_recovery.test_normal_end_races_approved_termination_only_one_bill"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d08_refunds.test_success_replay_new_key_same_ticket_and_originals_preserved"
+        }
+      ]
+    },
+    {
+      "id": "AC-13",
+      "scope": "超区/无路拒绝、地图供应商超时与恢复的自动化回归",
+      "remaining": "B90浏览器拒绝定位及真实高德服务验收",
+      "evidence": [
+        {
+          "suite": "backend",
+          "test": "test_d02_quote.test_quote_failure_has_no_partial_snapshot"
+        },
+        {
+          "suite": "backend",
+          "test": "test_b03_map.test_timeout_redirect_malformed_response_and_recovery"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d02_routing.test_snap_uses_metres_and_checks_explicit_node_and_coordinate_system"
+        }
+      ]
+    },
+    {
+      "id": "AC-14",
+      "scope": "08:00接驾6分钟/载客28分钟及模型失败/过期回退",
+      "remaining": "B90页面时间/回退来源显示实操复核",
+      "evidence": [
+        {
+          "suite": "backend",
+          "test": "test_d90_clock.test_six_minute_pickup_and_twenty_eight_minute_service"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d11_eta.test_missing_or_inapplicable_model_falls_back"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d11_eta.test_invalid_rf_output_uses_history"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d90_runtime.test_live_worker_status_visibility"
+        }
+      ]
+    },
+    {
+      "id": "AC-15",
+      "scope": "24.60/27.60计费例、实际观测及历史版本锁定",
+      "remaining": null,
+      "evidence": [
+        {
+          "suite": "backend",
+          "test": "test_d02_quote.test_fare_examples"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d04_trip.test_course_13km_32min_discount_example_and_pickup_independence"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d04_trip.test_trip_end_freezes_locked_bill_releases_driver_and_replays"
+        }
+      ]
+    },
+    {
+      "id": "AC-16",
+      "scope": "优惠最后名额争用、释放重用、失败重试与回调唯一核销",
+      "remaining": null,
+      "evidence": [
+        {
+          "suite": "mysql",
+          "test": "test_d07_promotions.test_last_slot_has_one_winner_and_can_be_rebooked_after_cancel"
+        },
+        {
+          "suite": "mysql",
+          "test": "test_d05_settlement.test_fifty_success_notifications_consume_quota_once"
+        },
+        {
+          "suite": "mysql",
+          "test": "test_d90_acceptance.test_failed_payment_retry_callbacks_and_refund_preserve_ledger_and_quota"
+        },
+        {
+          "suite": "backend",
+          "test": "test_d07_promotions.test_end_and_payment_reconcile_locked_discount"
+        }
+      ]
+    }
+  ],
+  "release_blockers": [
+    "A90/B90/C90及组员交叉复核未完成，D90 PR只面向dev，不自动发布main。",
+    "真实短信/支付和高德供应商最终验收未完成，当前渠道验证包含测试替身。",
+    "三场景对照的均衡等待改善仍未达到5%目标；RF MAE略高于历史基准。",
+    "本机小样本时延及合成算法性能不替代正式并发负载、浏览器端到端或真实道路验收。"
+  ]
+}
