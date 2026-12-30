@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
 import type { Types } from "../../api/http";
 import { driverInfo, hall, setOnline } from "../../api/driver";
 import { acceptOrder } from "../../api/order";
 
+const router = useRouter();
 const info = ref<Types["DriverProfileDTO"]>();
 const board = ref<Types["Page_HallOrderSummary_"]>();
 const vehicle = ref("");
@@ -61,8 +63,7 @@ async function grab(order: Types["HallOrderSummary"]) {
       { expected_version: order.version },
       crypto.randomUUID(),
     );
-    message.value = "接单成功";
-    await load();
+    await router.push("/driver/trip");
   } catch {
     message.value = "接单未成功，已刷新最新状态";
     await load();
@@ -99,6 +100,9 @@ onMounted(load);
         </button>
       </p>
       <p v-if="message">{{ message }}</p>
+      <p>
+        <RouterLink class="link" to="/driver/trip">进行中的行程</RouterLink>
+      </p>
     </section>
     <section class="panel">
       <h2>我的车辆</h2>
