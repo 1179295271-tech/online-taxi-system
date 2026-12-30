@@ -68,4 +68,4 @@ cd .. && python scripts/dev.py --check
 - Idempotency-Key 统一接入（C03 遗留）待后续任务。
 - 后台页面（views/admin）仍按计划在 C09/C11/C90 推进，本任务仅后端接口与生成类型。
 
-评审见 PR 链接（创建后补）。
+评审见 [PR #22](https://github.com/1179295271-tech/online-taxi-system/pull/22)，D07/D02 确认后把 C08 状态更新为 done。
