@@ -5,9 +5,9 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
-from app.common.contracts import ContractModel, Identifier
-from app.modules.intelligent.schemas import PointDTO
-from app.modules.order.schemas import PositionSource
+from app.common.contracts import ContractModel, Identifier, Money, Version
+from app.modules.intelligent.schemas import PlaceDTO, PointDTO
+from app.modules.order.schemas import OrderStatus, PositionSource
 
 
 class MaterialType(StrEnum):
@@ -163,3 +163,19 @@ class LocationStatus(StrEnum):
 class LocationAcceptedDTO(ContractModel):
     received_at: AwareDatetime
     status: LocationStatus
+
+
+class HallOrderSummary(ContractModel):
+    """可抢订单摘要：待派单且车型匹配当前司机出车车辆，接单命令使用 id 与 version。"""
+
+    id: Identifier
+    order_no: str = Field(min_length=1, max_length=32)
+    status: OrderStatus
+    version: Version
+    vehicle_type_id: Identifier
+    origin: PlaceDTO
+    destination: PlaceDTO
+    appointment_at: AwareDatetime | None
+    accept_deadline: AwareDatetime
+    created_at: AwareDatetime
+    estimated_fare: Money | None = None
