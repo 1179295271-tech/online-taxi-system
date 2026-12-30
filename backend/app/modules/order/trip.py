@@ -130,7 +130,7 @@ def command(
                 basis = HistoricalBasis.model_validate(raw) if raw else None
             except ValidationError:
                 basis = None
-            eta = EtaService(route.network_version, basis).predict(
+            eta = EtaService.from_db(db, route.network_version, basis).predict(
                 route, aware(now), SegmentType.SERVICE
             )
             order.service_eta_json = eta.model_dump(mode="json")

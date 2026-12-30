@@ -39,9 +39,8 @@ def create_quote(db: Session, account_id: int, command: QuoteRequest) -> QuoteDT
         basis = None
     if basis and basis.synthetic and settings.app_env == "production":
         basis = None
-    eta = EtaService(network.version_tag, basis).predict(
-        route, command.departure_at, SegmentType.SERVICE
-    )
+    eta_service = EtaService.from_db(db, network.version_tag, basis)
+    eta = eta_service.predict(route, command.departure_at, SegmentType.SERVICE)
     if eta.method == EtaMethod.UNAVAILABLE:
         raise BusinessError(503, "ETA_UNAVAILABLE", "缺少有效历史速度，暂不能生成费用报价")
     distance, duration = Decimal(str(route.distance_m)), Decimal(str(eta.duration_s))
@@ -60,6 +59,7 @@ def create_quote(db: Session, account_id: int, command: QuoteRequest) -> QuoteDT
     now = datetime.now(UTC)
     expires = now + timedelta(minutes=2)
     simulated = network.region_json.get("synthetic", False) or bool(basis and basis.synthetic)
+    simulated = simulated or eta_service.model_synthetic
     snapshot = RouteQuote(
         account_id=account_id,
         network_id=network.id,
@@ -86,7 +86,7 @@ def create_quote(db: Session, account_id: int, command: QuoteRequest) -> QuoteDT
         departure_at=command.departure_at.astimezone(UTC).replace(tzinfo=None),
         duration_s=Decimal(str(eta.duration_s)),
         eta_method=eta.method.value,
-        model_version=None,
+        model_version=eta.model_version,
         pricing_rule_id=int(pricing.id),
         promotion_version_id=int(version.id) if version else None,
         fare_json=fare.model_dump(mode="json"),
