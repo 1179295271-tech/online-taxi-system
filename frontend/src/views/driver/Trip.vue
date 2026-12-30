@@ -14,6 +14,7 @@ const {
   notice,
   denied,
   polling,
+  streamConnected,
   canArrive,
   canStart,
   canEnd,
@@ -76,7 +77,8 @@ const observationSource = computed(() => {
           刷新状态
         </button>
       </div>
-      <small v-if="polling">等待期间每 3 秒自动刷新</small>
+      <small v-if="streamConnected">实时推送已连接</small>
+      <small v-else-if="polling">等待期间每 3 秒自动刷新</small>
       <p v-if="order.simulated" class="simulation">含教学模拟数据</p>
       <p
         v-if="order.billing_status === 'REVIEW_REQUIRED'"

@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { Refresh } from "@element-plus/icons-vue";
 import TripMap from "../../components/TripMap.vue";
 import { useAuth } from "../../stores/auth";
 import { sampleOrder } from "./fixtures";
 import { historyQuery, historySearch } from "./historyFilters";
-import { businessTime, etaDisplay, orderLabels, pageNumber } from "./trip";
+import {
+  businessTime,
+  etaDisplay,
+  orderLabels,
+  pageNumber,
+  positionFreshness,
+} from "./trip";
 import { useOrderDetail } from "./useOrderDetail";
 import SharePanel from "./SharePanel.vue";
 import OrderBill from "./OrderBill.vue";
@@ -28,6 +34,7 @@ const {
   notice,
   refresh,
   polling,
+  streamConnected,
   canCancel,
   cancelling,
   confirming,
@@ -42,6 +49,25 @@ const data = computed(() => (sample.value ? sampleOrder : order.value));
 const pickup = computed(() => etaDisplay(data.value?.pickup_eta ?? null));
 const service = computed(() => etaDisplay(data.value?.service_eta ?? null));
 const time = (value: string) => businessTime.format(new Date(value));
+// 位置 15 秒过期标旧：每秒推进时钟，按 position_updated_at 判断新鲜度。
+const now = ref(Date.now());
+let clock: ReturnType<typeof setInterval> | undefined;
+onMounted(() => {
+  now.value = Date.now();
+  clock = setInterval(() => {
+    now.value = Date.now();
+  }, 1000);
+});
+onUnmounted(() => clearInterval(clock));
+const freshness = computed(() =>
+  positionFreshness(data.value?.position_updated_at, now.value),
+);
+const positionStale = computed(() => freshness.value?.stale === true);
+const positionAgeText = computed(() => {
+  if (!freshness.value) return "";
+  const seconds = Math.floor(freshness.value.ageMs / 1000);
+  return seconds < 1 ? "刚刚" : `${seconds} 秒前`;
+});
 </script>
 <template>
   <h1>订单详情</h1>
@@ -67,7 +93,8 @@ const time = (value: string) => businessTime.format(new Date(value));
           <Refresh /> 刷新状态
         </button>
       </div>
-      <small v-if="polling">每 3 秒自动刷新行程状态</small>
+      <small v-if="streamConnected">实时推送已连接</small>
+      <small v-else-if="polling">每 3 秒自动刷新行程状态</small>
       <p v-if="sample">固定示例，以下均为模拟数据，不会生成真实行程。</p>
       <p v-else-if="data.simulated" class="simulation">含教学模拟数据</p>
       <small v-if="data.status === 'SCHEDULED'">
@@ -139,7 +166,9 @@ const time = (value: string) => businessTime.format(new Date(value));
           <dt>位置更新</dt>
           <dd v-if="data.position_updated_at && data.position_source">
             {{ data.position_source === "SIMULATED" ? "模拟位置" : "设备定位" }}
-            · 非实时<br />{{ time(data.position_updated_at) }}
+            ·
+            {{ positionStale ? "位置已过期（超过 15 秒未更新）" : "位置有效" }}
+            · {{ positionAgeText }}<br />{{ time(data.position_updated_at) }}
           </dd>
           <dd v-else>暂无位置</dd>
         </template>
