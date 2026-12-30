@@ -36,7 +36,8 @@ http.interceptors.response.use(
       !url.startsWith("/map/") &&
       url !== "/quotes" &&
       url !== "/drivers/me/income" &&
-      !/^\/orders\/\d+(\/cancel)?$/.test(url) &&
+      !/^\/orders\/\d+(\/(cancel|payments))?$/.test(url) &&
+      !/^\/payments\/\d+$/.test(url) &&
       !(url === "/orders" && err.config?.method === "post")
     )
       ElMessage.error(detail?.message || "无法连接服务，请检查后端是否启动");

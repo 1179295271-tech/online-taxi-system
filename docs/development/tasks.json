@@ -355,7 +355,7 @@
         "FR-12"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/20",
       "uses": [
         "POST /quotes",
         "POST /orders",
@@ -364,7 +364,7 @@
         "POST /orders/{id}/cancel"
       ],
       "delivery": "docs/development/B04-passenger-orders.md",
-      "review_note": "已接入 D03 即时订单接口，完成乘客下单、详情、取消、筛选与 C04 本地联调，待组员评审。"
+      "review_note": "已接入 D03 即时订单接口，完成乘客下单、详情、取消、筛选与 C04 本地联调，PR #20 已合入 dev。"
     },
     {
       "id": "C05",
@@ -537,13 +537,15 @@
         "FR-09",
         "FR-18"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "GET /orders/{id}",
         "POST /orders/{id}/payments",
         "GET /payments/{id}"
-      ]
+      ],
+      "delivery": "docs/development/B05-passenger-payment.md",
+      "review_note": "乘客账单、测试支付与结果查询已接通 D05，核对 C06 收入流水。待组员评审，提交评价由 B07 接入。"
     },
     {
       "id": "D06",
@@ -589,15 +591,17 @@
         "FR-08",
         "FR-12"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/31",
       "uses": [
         "POST /quotes",
         "POST /orders",
         "GET /orders",
         "GET /orders/{id}",
         "POST /orders/{id}/cancel"
-      ]
+      ],
+      "delivery": "docs/development/b06-passenger-reservation.md",
+      "review_note": "B06按组长安排由C代做：预约报价确认后提交RESERVATION建单（appointment_at一致）、未决请求记录含类型与预约时刻并同键重试（断线重查不重复下单）、QUOTE_CHANGED按原预约时刻重询、详情展示预约出发/开始派单/最晚接单并对待触发SCHEDULED轮询与取消、历史支持预约类型筛选；消费D06（PR #29）。"
     },
     {
       "id": "B07",

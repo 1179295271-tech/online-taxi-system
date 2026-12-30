@@ -60,6 +60,14 @@ async function apply(clear = false) {
         </select>
       </label>
       <label
+        >用车类型
+        <select v-model="form.type">
+          <option value="">全部类型</option>
+          <option value="IMMEDIATE">即时</option>
+          <option value="RESERVATION">预约</option>
+        </select>
+      </label>
+      <label
         >开始日期<input
           v-model="form.start"
           type="date"
@@ -89,7 +97,7 @@ async function apply(clear = false) {
         {{
           page.page > 1
             ? "本页暂无记录"
-            : applied.status || applied.start || applied.end
+            : applied.status || applied.start || applied.end || applied.type
               ? "没有符合条件的行程"
               : "暂无行程记录"
         }}
@@ -140,7 +148,7 @@ async function apply(clear = false) {
 <style scoped>
 form {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   gap: 14px;
   align-items: end;
   margin: 16px 0 8px;
