@@ -34,6 +34,7 @@ for module in (passenger, driver, admin, order):
     app.include_router(module.router, prefix="/api/v1", responses=error_responses(401, 403))
 app.include_router(admin.catalog_router, prefix="/api/v1", responses=error_responses(401, 403))
 app.include_router(admin.promotion_router, prefix="/api/v1", responses=error_responses(401, 403))
+app.include_router(admin.ticket_router, prefix="/api/v1", responses=error_responses(401, 403))
 if settings.app_env != "production":
     app.include_router(intelligent.router, prefix="/api/v1", responses=error_responses(401, 403, 422))
 

@@ -13,3 +13,6 @@ export type IncomeFilters = {
 };
 export const driverIncome = (filters: IncomeFilters = {}) =>
   get<Types["DriverIncomeDTO"]>("/drivers/me/income", filters);
+
+export const driverReviews = (page = 1) =>
+  get<Types["DriverReviews"]>("/drivers/me/reviews", { page });

@@ -1,6 +1,6 @@
 # C06 履约导航、司机评价与收入页
 
-任务 C06（负责人 C，前置 C04、D04）。对应 FR-07、FR-17、FR-18、FR-19。分两部分交付：**履约页**（PR #27 已合入）与**司机收入**（消费 D05 结算事实，本 PR）。评价查询（`GET /drivers/me/reviews`，API-021 由 B07 提供）待 B07 合入后接司机评价页。
+任务 C06（负责人 C，前置 C04、D04）。对应 FR-07、FR-17、FR-18、FR-19。履约页见 PR #27，司机收入见 PR #28，司机评价由 [B07](B07-order-reviews.md) 接入。
 
 ## 一、履约页（PR #27 已合入）
 
@@ -45,9 +45,12 @@
 - 汇总卡片显示期间收入 / 退款冲正 / 净收入 / 流水条数；流水列表显示订单号、类型（行程收入 / 退款冲正）、有符号金额与北京时间；支持上一页/下一页。
 - `useIncome` 只采用最新一次请求的响应，失败保留上次快照并页内提示；`/drivers/me/income` 错误已加入全局弹窗排除名单（同名页内提示避免反复弹窗）。
 
+## 三、司机评价（B07）
+
+司机主页进入“我的评价”（`/driver/reviews`）。页面通过 `GET /drivers/me/reviews`（API-021）读取本人收到的评分和文字，按时间倒序展示。刷新回到第一页，平均评分按全部评价计算。未收到评价时显示“暂无评分”。统计规则、权限与联调步骤见 [B07](B07-order-reviews.md)。
+
 ## 未完成（待提供方任务）
 
-- 评价查询：`GET /drivers/me/reviews`（API-021，B07 提供）合入后接司机评价页。
 - 司机端位置上报（C05 的 `POST /drivers/me/locations` 已有接口）与导航提示可在收尾时接入。
 
 ## 验证
@@ -64,4 +67,4 @@ python scripts/check_team_plan.py
 - `c06.test.ts` 现有 10 项（履约 8 + 收入 2）：收入日期筛选整日换算、收入加载最新响应覆盖与失败保留快照；`access.test.ts` `/driver/trip` 与 `/driver/income` 仅 DRIVER。
 - 无迁移（settlement_entry 为既有表）。
 
-评审见履约页 [PR #27](https://github.com/1179295271-tech/online-taxi-system/pull/27) 与司机收入 [PR #28](https://github.com/1179295271-tech/online-taxi-system/pull/28)；D04/B05 确认后把 C06 状态更新为 done（评价部分待 B07）。
+评审见履约页 [PR #27](https://github.com/1179295271-tech/online-taxi-system/pull/27) 与司机收入 [PR #28](https://github.com/1179295271-tech/online-taxi-system/pull/28)。评价页随 B07 送审，待 C 确认。

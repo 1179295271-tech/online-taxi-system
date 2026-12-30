@@ -18,3 +18,14 @@ export function availableCoupons(params: {
 }) {
   return get<Types["AvailablePromotionDTO"][]>("/promotions", params);
 }
+
+export const submitReview = (
+  orderId: string,
+  body: Types["ReviewInput"],
+  key: string,
+) =>
+  post<Types["ReviewReceipt"]>(
+    `/orders/${encodeURIComponent(orderId)}/reviews`,
+    body,
+    key,
+  );
