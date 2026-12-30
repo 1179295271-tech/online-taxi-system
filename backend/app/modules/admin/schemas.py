@@ -4,12 +4,13 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import AwareDatetime, Field, model_validator
+from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
-from app.common.contracts import ContractModel, Identifier, Money
+from app.common.contracts import ContractModel, Identifier, Money, NonNegativeNumber
 from app.modules.auth.schemas import Role
 from app.modules.driver.schemas import (
     MaterialType,
+    PlateNo,
     QualificationSubmissionDTO,
     ReviewStatus,
     VersionNo,
@@ -213,3 +214,212 @@ class AccountStatusChangeResult(ContractModel):
     account_id: Identifier
     status: AccountStatus
     audit_id: Identifier
+
+
+# ---------------- C08 admin configuration: vehicles, pricing versions and promotions ----------------
+
+CatalogCode = Annotated[
+    str,
+    StringConstraints(strict=True, min_length=1, max_length=32, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$"),
+]
+DistanceKm = Annotated[str, StringConstraints(strict=True, pattern=r"^(0|[1-9][0-9]*)\.[0-9]{3}$")]
+DurationMin = Annotated[str, StringConstraints(strict=True, pattern=r"^(0|[1-9][0-9]*)\.[0-9]{3}$")]
+UnitPrice = Annotated[str, StringConstraints(strict=True, pattern=r"^(0|[1-9][0-9]*)\.[0-9]{4}$")]
+
+_MONEY_MAX = Decimal("99999999.99")
+_SCALE3_MAX = Decimal("99999.999")
+_SCALE4_MAX = Decimal("999999.9999")
+
+
+class VehicleTypeCreateRequest(ContractModel):
+    code: CatalogCode
+    name: str = Field(min_length=1, max_length=32)
+
+
+class VehicleTypeUpdateRequest(ContractModel):
+    name: str | None = Field(default=None, min_length=1, max_length=32)
+    enabled: bool | None = None
+    reason: str = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def something_to_change(self):
+        if self.name is None and self.enabled is None:
+            raise ValueError("name or enabled is required")
+        return self
+
+
+class VehicleTypeChangeResult(ContractModel):
+    vehicle_type: VehicleTypeDTO
+    audit_id: Identifier
+
+
+class AdminVehicleDTO(ContractModel):
+    id: Identifier
+    driver_id: Identifier
+    driver_name: str
+    vehicle_type_id: Identifier
+    vehicle_type_code: str
+    vehicle_type_name: str
+    plate_no: PlateNo
+    approval_status: ReviewStatus
+    enabled: bool
+    created_at: AwareDatetime
+
+
+class VehicleRegisterRequest(ContractModel):
+    """Admin registers a vehicle for a driver; it still goes through material review."""
+
+    driver_id: Identifier
+    vehicle_type_id: Identifier
+    plate_no: PlateNo
+    file_id: Identifier
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class VehicleRegisterResult(ContractModel):
+    vehicle: AdminVehicleDTO
+    submission_id: Identifier
+
+
+class VehicleUpdateRequest(ContractModel):
+    plate_no: PlateNo | None = None
+    vehicle_type_id: Identifier | None = None
+    enabled: bool | None = None
+    reason: str = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def something_to_change(self):
+        if self.plate_no is None and self.vehicle_type_id is None and self.enabled is None:
+            raise ValueError("plate_no, vehicle_type_id or enabled is required")
+        return self
+
+
+class VehicleChangeResult(ContractModel):
+    vehicle: AdminVehicleDTO
+    audit_id: Identifier
+
+
+class PricingAmounts(ContractModel):
+    """Shared fee inputs for publishing a pricing version and for trial calculation."""
+
+    base_fare: Money
+    base_distance_km: DistanceKm
+    base_duration_min: DurationMin
+    price_per_km: UnitPrice
+    price_per_min: UnitPrice
+
+    @model_validator(mode="after")
+    def amount_limits(self):
+        if Decimal(self.base_fare) > _MONEY_MAX:
+            raise ValueError("base_fare exceeds the stored range")
+        if Decimal(self.base_distance_km) > _SCALE3_MAX or Decimal(self.base_duration_min) > _SCALE3_MAX:
+            raise ValueError("included distance or duration exceeds the stored range")
+        if Decimal(self.price_per_km) > _SCALE4_MAX or Decimal(self.price_per_min) > _SCALE4_MAX:
+            raise ValueError("unit price exceeds the stored range")
+        return self
+
+
+class PricingVersionCreateRequest(PricingAmounts):
+    vehicle_type_id: Identifier
+    effective_at: AwareDatetime
+    expires_at: AwareDatetime | None = None
+    reason: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def effective_window(self):
+        if self.expires_at is not None and self.expires_at <= self.effective_at:
+            raise ValueError("expires_at must be after effective_at")
+        return self
+
+
+class PricingVersionDTO(ContractModel):
+    id: Identifier
+    vehicle_type_id: Identifier
+    version_no: VersionNo
+    base_fare: Money
+    base_distance_km: DistanceKm
+    base_duration_min: DurationMin
+    price_per_km: UnitPrice
+    price_per_min: UnitPrice
+    effective_at: AwareDatetime
+    expires_at: AwareDatetime | None
+    created_at: AwareDatetime
+
+
+class PricingTrialRequest(PricingAmounts):
+    """Admin trial before publishing: same FareService as quotes and settlement."""
+
+    distance_m: NonNegativeNumber
+    duration_s: NonNegativeNumber
+    discount: Money = "0.00"
+
+
+class PromotionVersionDTO(ContractModel):
+    id: Identifier
+    promotion_id: Identifier
+    version_no: VersionNo
+    min_fare: Money
+    discount_amount: Money
+    per_user_limit: Annotated[int, Field(ge=1, strict=True)]
+    vehicle_type_id: Identifier | None
+    valid_from: AwareDatetime
+    valid_until: AwareDatetime
+
+
+class PromotionAdminDTO(ContractModel):
+    id: Identifier
+    code: CatalogCode
+    name: str = Field(min_length=1, max_length=64)
+    total_quota: Annotated[int, Field(ge=1, strict=True)]
+    reserved_count: Annotated[int, Field(ge=0, strict=True)]
+    used_count: Annotated[int, Field(ge=0, strict=True)]
+    remaining_quota: Annotated[int, Field(ge=0, strict=True)]
+    enabled: bool
+    created_at: AwareDatetime
+    versions: list[PromotionVersionDTO]
+
+
+class PromotionPublishRequest(ContractModel):
+    """Create a promotion (promotion_id omitted) or add a version to an existing one."""
+
+    promotion_id: Identifier | None = None
+    code: CatalogCode | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=64)
+    total_quota: Annotated[int, Field(ge=1, strict=True)] | None = None
+    min_fare: Money = "0.00"
+    discount_amount: Money
+    per_user_limit: Annotated[int, Field(ge=1, strict=True)] = 1
+    vehicle_type_id: Identifier | None = None
+    valid_from: AwareDatetime
+    valid_until: AwareDatetime
+    enabled: bool | None = None
+    reason: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def publish_shape(self):
+        if self.valid_until <= self.valid_from:
+            raise ValueError("valid_until must be after valid_from")
+        if Decimal(self.discount_amount) <= 0:
+            raise ValueError("discount_amount must be positive")
+        if self.promotion_id is None:
+            if self.code is None or self.name is None or self.total_quota is None:
+                raise ValueError("A new promotion requires code, name and total_quota")
+        elif self.code is not None:
+            raise ValueError("Promotion code cannot be changed; omit code when adding a version")
+        return self
+
+
+class AvailablePromotionDTO(ContractModel):
+    """Read-only catalog view for passengers; D07 still re-checks and reserves quota."""
+
+    promotion_version_id: Identifier
+    promotion_id: Identifier
+    code: CatalogCode
+    name: str = Field(min_length=1, max_length=64)
+    discount_amount: Money
+    min_fare: Money
+    per_user_limit: Annotated[int, Field(ge=1, strict=True)]
+    remaining_uses: Annotated[int, Field(ge=1, strict=True)]
+    vehicle_type_id: Identifier | None
+    valid_from: AwareDatetime
+    valid_until: AwareDatetime
