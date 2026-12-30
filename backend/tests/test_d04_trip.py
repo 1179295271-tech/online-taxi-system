@@ -377,3 +377,53 @@ def test_pickup_position_is_not_retimed_as_service_baseline(actors, clock):
     finally:
         with SessionLocal.begin() as db:
             db.execute(delete(DriverLocation).filter_by(driver_id=actors["ids"][2]))
+
+
+def test_c05_http_upload_uses_real_d04_observations_and_freezes_bill(actors, clock, monkeypatch):
+    """Merged C05 must call the real service, including retry/sequence semantics."""
+    from sqlalchemy import delete
+
+    from app.modules.driver import service as driver_service
+    from app.modules.driver.models import DriverLocation
+
+    monkeypatch.setattr(driver_service, "utcnow", lambda: clock[0])
+    assert driver_service._trip_observations() is trip_observations
+    order = started(actors)
+
+    def upload(longitude):
+        return client.post(
+            API + "/drivers/me/locations",
+            headers=actors["DRIVER"],
+            json={
+                "longitude": longitude,
+                "latitude": 39.1,
+                "coord_system": "GCJ02",
+                "source": "SIMULATED",
+                "collected_at": clock[0].replace(tzinfo=UTC).isoformat(),
+            },
+        )
+
+    try:
+        first = upload(117.1)
+        assert first.status_code == 200, first.text
+        assert first.json()["data"]["status"] == "ACCEPTED"
+        clock[0] += timedelta(seconds=15)
+        second = upload(117.101)
+        assert second.status_code == 200, second.text
+        repeated = upload(117.101)
+        assert repeated.status_code == 200 and repeated.json()["data"] == second.json()["data"]
+        with SessionLocal() as db:
+            samples = db.scalars(
+                select(TripSample).filter_by(order_id=int(order["id"])).order_by(TripSample.seq_no)
+            ).all()
+            assert [sample.seq_no for sample in samples] == [0, 1]
+            assert all(sample.input_digest and sample.received_at for sample in samples)
+            assert Decimal(85) < samples[-1].cumulative_m < Decimal(88)
+        ended = step(actors, order, "end")
+        assert ended.status_code == 200, ended.text
+        bill = ended.json()["data"]
+        assert bill["status"] == "WAIT_PAYMENT" and bill["billing_status"] == "FROZEN"
+        assert bill["actual_duration_s"] == 15 and bill["actual_fare"] == "8.00"
+    finally:
+        with SessionLocal.begin() as db:
+            db.execute(delete(DriverLocation).filter_by(driver_id=actors["ids"][2]))

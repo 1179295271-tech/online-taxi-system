@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 import { ArrowRight, Switch } from "@element-plus/icons-vue";
 import { contacts, vehicleTypes } from "../../api/passenger";
 import { presets, samePoint } from "../../components/mapGeometry";
@@ -9,6 +10,7 @@ import MapPicker from "./MapPicker.vue";
 import QuoteCard from "./QuoteCard.vue";
 import { businessTime, reservationMessage } from "./trip";
 import { useQuery } from "./useQuery";
+import { useBooking } from "./useBooking";
 import { useQuote, quoteBody } from "./useQuote";
 
 const props = defineProps<{ reservation?: boolean }>();
@@ -35,6 +37,7 @@ const {
   failed: contactFailed,
   load: loadContacts,
 } = useQuery(contacts);
+const quote = useQuote();
 const {
   offer,
   loading,
@@ -46,7 +49,16 @@ const {
   load,
   reset,
   confirm,
-} = useQuote();
+} = quote;
+const router = useRouter();
+const { submit, busy, pending, message, locked } = useBooking(quote, () =>
+  auth.user?.role === "PASSENGER" ? auth.user.id : undefined,
+);
+async function book() {
+  if (props.reservation) return;
+  const id = await submit();
+  if (id) await router.push("/passenger/orders/" + id);
+}
 let clock: number;
 onMounted(() => {
   void loadVehicles();
@@ -68,6 +80,7 @@ watch(
 );
 function query() {
   if (
+    locked.value ||
     loading.value ||
     !origin.value ||
     !destination.value ||
@@ -92,6 +105,7 @@ function swap() {
   [origin.value, destination.value] = [destination.value, origin.value];
 }
 function pick(target: "起点" | "终点", place: MapStop) {
+  if (locked.value) return;
   if (target === "起点") origin.value = place;
   else destination.value = place;
 }
@@ -114,115 +128,166 @@ function source(place: MapStop) {
         <RouterLink to="/passenger">现在出发</RouterLink>
         <RouterLink to="/passenger/reservation">预约用车</RouterLink>
       </div>
-      <h2>行程报价</h2>
-      <div class="stops">
-        <label
-          >起点<select aria-label="起点" v-model="origin">
-            <option v-if="!origin" disabled :value="undefined">请选点</option>
-            <option v-if="origin && origin.source !== 'PRESET'" :value="origin">
-              {{ origin.name }}
-            </option>
-            <option v-for="p in stops" :key="p.name" :value="p">
-              {{ p.name }}
-            </option>
-          </select></label
+      <div v-show="!pending || offer" :inert="locked">
+        <h2>行程报价</h2>
+        <div class="stops">
+          <label
+            >起点<select aria-label="起点" v-model="origin">
+              <option v-if="!origin" disabled :value="undefined">请选点</option>
+              <option
+                v-if="origin && origin.source !== 'PRESET'"
+                :value="origin"
+              >
+                {{ origin.name }}
+              </option>
+              <option v-for="p in stops" :key="p.name" :value="p">
+                {{ p.name }}
+              </option>
+            </select></label
+          >
+          <button
+            class="link"
+            aria-label="交换地点"
+            :disabled="!origin && !destination"
+            @click="swap"
+          >
+            <Switch />
+          </button>
+          <label
+            >终点<select aria-label="终点" v-model="destination">
+              <option v-if="!destination" disabled :value="undefined">
+                请选点
+              </option>
+              <option
+                v-if="destination && destination.source !== 'PRESET'"
+                :value="destination"
+              >
+                {{ destination.name }}
+              </option>
+              <option v-for="p in stops" :key="p.name" :value="p">
+                {{ p.name }}
+              </option>
+            </select></label
+          >
+        </div>
+        <small v-if="origin" class="source"
+          >起 · {{ origin.name }} · {{ source(origin)
+          }}<span v-if="origin.source !== 'PRESET'">
+            ({{ origin.longitude }}, {{ origin.latitude }})</span
+          ></small
         >
+        <small v-if="destination" class="source"
+          >终 · {{ destination.name }} · {{ source(destination)
+          }}<span v-if="destination.source !== 'PRESET'">
+            ({{ destination.longitude }}, {{ destination.latitude }})</span
+          ></small
+        >
+        <label v-if="reservation" class="time"
+          >出发时间（北京时间）
+          <input
+            v-model="departure"
+            type="datetime-local"
+            :aria-invalid="!!validation"
+            aria-describedby="time-note"
+          />
+          <span id="time-note" aria-live="polite">{{
+            validation || "可选 30 分钟后至 7 天内的时间"
+          }}</span>
+        </label>
+        <p v-if="vehicleLoading" role="status">正在获取车型…</p>
+        <p v-else-if="vehicleFailed || !vehicles?.length" role="alert">
+          {{ vehicleFailed ? "车型加载失败。" : "暂无可用车型。" }}
+          <button class="link" @click="loadVehicles">重试车型</button>
+        </p>
+        <div v-else class="stops">
+          <label
+            >可用车型<select aria-label="可用车型" v-model="vehicle">
+              <option v-for="v in vehicles" :key="v.id" :value="v.id">
+                {{ v.name }}
+              </option>
+            </select></label
+          >
+        </div>
         <button
-          class="link"
-          aria-label="交换地点"
-          :disabled="!origin && !destination"
-          @click="swap"
+          class="primary"
+          :disabled="loading || sameStop || !origin || !destination || !vehicle"
+          @click="query"
         >
-          <Switch />
+          {{
+            !origin || !destination
+              ? "请先选择起终点"
+              : sameStop
+                ? "请选择不同的地点"
+                : loading
+                  ? "正在获取报价…"
+                  : error
+                    ? "重试报价"
+                    : offer
+                      ? "重新获取报价"
+                      : "获取正式报价"
+          }}
         </button>
-        <label
-          >终点<select aria-label="终点" v-model="destination">
-            <option v-if="!destination" disabled :value="undefined">
-              请选点
-            </option>
-            <option
-              v-if="destination && destination.source !== 'PRESET'"
-              :value="destination"
-            >
-              {{ destination.name }}
-            </option>
-            <option v-for="p in stops" :key="p.name" :value="p">
-              {{ p.name }}
-            </option>
-          </select></label
-        >
-      </div>
-      <small v-if="origin" class="source"
-        >起 · {{ origin.name }} · {{ source(origin)
-        }}<span v-if="origin.source !== 'PRESET'">
-          ({{ origin.longitude }}, {{ origin.latitude }})</span
-        ></small
-      >
-      <small v-if="destination" class="source"
-        >终 · {{ destination.name }} · {{ source(destination)
-        }}<span v-if="destination.source !== 'PRESET'">
-          ({{ destination.longitude }}, {{ destination.latitude }})</span
-        ></small
-      >
-      <label v-if="reservation" class="time"
-        >出发时间（北京时间）
-        <input
-          v-model="departure"
-          type="datetime-local"
-          :aria-invalid="!!validation"
-          aria-describedby="time-note"
+        <p v-if="error" role="alert" class="error">
+          {{ error }}
+          <button class="link" @click="loadVehicles">刷新车型</button>
+        </p>
+        <QuoteCard
+          v-if="offer"
+          :offer="offer"
+          :confirmed="confirmed"
+          :pending="!!pending"
+          :expired="expired"
+          :change="change"
+          @confirm="confirm"
         />
-        <span id="time-note" aria-live="polite">{{
-          validation || "可选 30 分钟后至 7 天内的时间"
-        }}</span>
-      </label>
-      <p v-if="vehicleLoading" role="status">正在获取车型…</p>
-      <p v-else-if="vehicleFailed || !vehicles?.length" role="alert">
-        {{ vehicleFailed ? "车型加载失败。" : "暂无可用车型。" }}
-        <button class="link" @click="loadVehicles">重试车型</button>
-      </p>
-      <div v-else class="stops">
-        <label
-          >可用车型<select aria-label="可用车型" v-model="vehicle">
-            <option v-for="v in vehicles" :key="v.id" :value="v.id">
-              {{ v.name }}
-            </option>
-          </select></label
-        >
       </div>
-      <button
-        class="primary"
-        :disabled="loading || sameStop || !origin || !destination || !vehicle"
-        @click="query"
-      >
-        {{
-          !origin || !destination
-            ? "请先选择起终点"
-            : sameStop
-              ? "请选择不同的地点"
-              : loading
-                ? "正在获取报价…"
-                : error
-                  ? "重试报价"
-                  : offer
-                    ? "重新获取报价"
-                    : "获取正式报价"
-        }}
-      </button>
-      <p v-if="error" role="alert" class="error">
-        {{ error }} <button class="link" @click="loadVehicles">刷新车型</button>
+      <div v-if="pending" class="notice" role="status">
+        <template v-if="busy">正在提交叫车请求…</template>
+        <template v-else>
+          上一次叫车结果尚未确认（报价 {{ pending.id }}）。请先
+          <RouterLink class="link" to="/passenger/history"
+            >查看本人订单</RouterLink
+          >，或用原请求重试。
+          <button v-if="!reservation" class="primary" @click="book">
+            重试原请求
+          </button>
+          <RouterLink v-else class="link" to="/passenger"
+            >返回即时用车</RouterLink
+          >
+        </template>
+      </div>
+      <p v-if="message" class="error" role="alert">
+        {{ message }}
+        <RouterLink class="link" to="/passenger/history"
+          >查看本人订单</RouterLink
+        >
       </p>
-      <QuoteCard
-        v-if="offer"
-        :offer="offer"
-        :confirmed="confirmed"
-        :expired="expired"
-        :change="change"
-        @confirm="confirm"
-      />
-      <small class="note">确认报价不会发起叫车或提交预约。</small>
+      <template v-if="!reservation">
+        <button
+          v-if="confirmed && !pending"
+          class="primary"
+          :disabled="locked"
+          @click="book"
+        >
+          立即叫车
+        </button>
+        <small v-if="!pending" class="note">
+          {{
+            confirmed
+              ? "点击立即叫车后将创建即时订单。"
+              : "确认报价后，可选择立即叫车。"
+          }}
+          <template v-if="auth.user?.identity_status !== 'APPROVED'"
+            >无需实名即可用车。</template
+          >
+        </small>
+      </template>
+      <small v-else-if="!pending" class="note"
+        >当前仅支持预约报价，暂未开放预约下单。</small
+      >
     </section>
     <MapPicker
+      :inert="locked"
       :origin="origin"
       :destination="destination"
       :stops="stops"
@@ -334,6 +399,14 @@ small {
   display: block;
   font-size: 13px;
   margin-top: 4px;
+}
+.notice {
+  margin: 12px 0;
+  padding: 12px;
+  background: #fff5df;
+  border-radius: 12px;
+  color: #754417;
+  overflow-wrap: anywhere;
 }
 .primary {
   margin-top: 15px;

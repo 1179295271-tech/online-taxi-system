@@ -39,6 +39,7 @@ def test_published_api_keeps_quote_review_driver_and_trip_contracts():
         ("/api/v1/admin/accounts/{id}", "patch"),
         ("/api/v1/drivers/me/online", "post"),
         ("/api/v1/drivers/me/hall", "get"),
+        ("/api/v1/drivers/me/locations", "post"),
         ("/api/v1/orders/{id}/arrive", "post"),
         ("/api/v1/orders/{id}/start", "post"),
         ("/api/v1/orders/{id}/end", "post"),
@@ -52,6 +53,7 @@ def test_published_api_keeps_quote_review_driver_and_trip_contracts():
     for path in (
         "/api/v1/drivers/me/online",
         "/api/v1/drivers/me/hall",
+        "/api/v1/drivers/me/locations",
         "/api/v1/orders/{id}/arrive",
         "/api/v1/orders/{id}/start",
         "/api/v1/orders/{id}/end",

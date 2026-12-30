@@ -3,10 +3,10 @@ import type { EtaDTO } from "../../types/passenger";
 
 export const orderLabels: Record<Types["OrderStatus"], string> = {
   SCHEDULED: "预约待触发",
-  DISPATCHING: "待派单",
-  OFFERED: "待接单",
-  ACCEPTED: "已接单",
-  ARRIVED: "已到达",
+  DISPATCHING: "等待接单",
+  OFFERED: "等待司机应答",
+  ACCEPTED: "司机已接单",
+  ARRIVED: "司机已到达",
   IN_TRIP: "行程中",
   WAIT_PAYMENT: "待支付",
   COMPLETED: "已完成",

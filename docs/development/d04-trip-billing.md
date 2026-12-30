@@ -1,8 +1,8 @@
 # D04 到达、开始、结束和冻结账单
 
-分支 `feature/D04-trip-billing` 从最新 `origin/dev a082756` 创建，复用已合入的 D03 幂等/事务、A 会话/实名、C 资格和 D02 计价服务。对应 FR-09/17/18/28/33、BR-07/08/09/12/13/15。当前 D04 实现和本地验证已交付，C05 上传接口尚未合入，位置真实联调及 C06/B05 评审待完成，任务保持 `in_progress`。
+分支 `feature/D04-trip-billing` 从最新 `origin/dev a082756` 创建，复用已合入的 D03 幂等/事务、A 会话/实名、C 资格和 D02 计价服务。对应 FR-09/17/18/28/33、BR-07/08/09/12/13/15。当前 D04 实现和本地验证已交付，已同步 C05 并通过真实位置上传 HTTP 到冻结账单的数据库联调；C06/B05 页面与消费方评审待完成，任务保持 `in_progress`。
 
-冲突修复：已合入 `origin/dev a16018d`（C04），从合并后的源码重生成 OpenAPI 与前端类型，并补充 C04/D04 接口同时存在的回归校验。
+冲突修复：已先后同步 C04 和最新 `origin/dev afa45f2`（含 C05、B04、C10），保留各模块实现并重生成公共契约。新增回归校验覆盖 C04/C05/D04 接口同时存在，以及 C05 HTTP 位置上传使用真实 D04 观测服务、重传去重和账单冻结。
 
 评审入口：[PR #17](https://github.com/1179295271-tech/online-taxi-system/pull/17)，目标分支 `dev`。
 
@@ -24,7 +24,7 @@
 
 ## C05 内部观测交接
 
-实现入口为 `app.modules.order.observation.trip_observations`，类型边界为 `order.ports.TripObservationPort`。C05 当前未合入，此 PR 不注册假的 `/drivers/me/locations` 接口。D04 测试使用该服务和真实数据库注入位置，未宣称浏览器位置到计费全链路已验收。
+实现入口为 `app.modules.order.observation.trip_observations`，类型边界为 `order.ports.TripObservationPort`。最新 dev 已合入 C05 的 `/drivers/me/locations` 接口，现已验证该 HTTP 接口调用真实 D04 服务（未注入替身），包括序号分配、同点重传、接收元数据、真实坐标累计和结束冻结。测试使用合成位置与真实数据库；浏览器定位、导航和支付完整页面流程仍待后续验收。
 
 ```python
 receipt = trip_observations.record(
@@ -66,6 +66,6 @@ cd backend
 .venv/Scripts/python.exe -m pytest mysql_tests -q
 ```
 
-Linux 使用 `.venv/bin/python`。合入最新 C04 后默认检查已通过后端 378 项、前端 37 项，包括 D04 21 项 HTTP/服务测试，Ruff、Prettier、TypeScript 与生产构建。MySQL 8.4.0 共 8 项并发测试通过，其中 D04 覆盖 50 个同键结束重放一份账单/一次事件、10 个不同键结束仅一次冻结、重复样本不重复累计、观测/结束竞态保持账单与样本一致。SQLite/MySQL 均验证 upgrade、Alembic check、回退及再升级；CI 增加 D04 迁移单步往返。测试仅使用合成数据和独立临时数据库。
+Linux 使用 `.venv/bin/python`。同步最新 C05/B04/C10 后默认检查已通过后端 386 项、前端 51 项，包括 D04 22 项 HTTP/服务测试，Ruff、Prettier、TypeScript 与生产构建。MySQL 8.4.0 共 8 项并发测试通过，其中 D04 覆盖 50 个同键结束重放一份账单/一次事件、10 个不同键结束仅一次冻结、重复样本不重复累计、观测/结束竞态保持账单与样本一致。SQLite/MySQL 均验证 upgrade、Alembic check、回退及再升级；CI 增加 D04 迁移单步往返。测试仅使用合成数据和独立临时数据库。
 
-未完成：C05 位置上传和真实联调、C06/B05 页面接入、异常工单核查完成入口（D08）、优惠结束复核（D07）、支付（D05）。这些依赖保持原任务归属，D04 不将其标记已验收。
+未完成：浏览器定位/导航完整流程、C06/B05 页面接入、异常工单核查完成入口（D08）、优惠结束复核（D07）、支付（D05）。这些依赖保持原任务归属，D04 不将其标记已验收。

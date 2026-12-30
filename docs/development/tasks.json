@@ -266,7 +266,7 @@
         "FR-33"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/15",
       "uses": [
         "GET /map/search",
         "GET /map/reverse-geocode",
@@ -354,7 +354,7 @@
         "FR-08",
         "FR-12"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /quotes",
@@ -362,7 +362,9 @@
         "GET /orders",
         "GET /orders/{id}",
         "POST /orders/{id}/cancel"
-      ]
+      ],
+      "delivery": "docs/development/B04-passenger-orders.md",
+      "review_note": "已接入 D03 即时订单接口，完成乘客下单、详情、取消、筛选与 C04 本地联调，待组员评审。"
     },
     {
       "id": "C05",
@@ -381,11 +383,13 @@
         "FR-17",
         "FR-33"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/19",
       "uses": [
         "POST /drivers/me/locations"
-      ]
+      ],
+      "delivery": "docs/development/c05-location-observation.md",
+      "review_note": "C05位置接收与模拟器已交付，D04的TripObservationService按接口测试替身验证；待D04合入后切真实服务并联合调测。"
     },
     {
       "id": "D04",
@@ -413,7 +417,7 @@
         "POST /orders/{id}/start",
         "POST /orders/{id}/end"
       ],
-      "review_note": "D04 行程三命令、实际观测及冻结账单、MySQL 并发验证已交付；C05 上传接口尚未合入，待位置真实联调及 C06/B05 消费方评审。见 docs/development/d04-trip-billing.md。"
+      "review_note": "D04 三命令、实际观测、冻结账单和 MySQL 并发验证已交付；已同步最新 C05/B04/C10，通过 C05 位置上传 HTTP 调用真实 D04 服务的联调，待 C06/B05 页面及消费方评审。见 docs/development/d04-trip-billing.md。"
     },
     {
       "id": "C06",
@@ -805,9 +809,11 @@
         "FR-32",
         "FR-34"
       ],
-      "status": "planned",
-      "pr": null,
-      "uses": []
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/21",
+      "uses": [],
+      "delivery": "docs/development/c10-simulation.md",
+      "review_note": "C10仿真数据生成器与60条小样例已交付，可复现且批次不跨集合；5000条全量按计划用同一CLI扩充。"
     },
     {
       "id": "D09",

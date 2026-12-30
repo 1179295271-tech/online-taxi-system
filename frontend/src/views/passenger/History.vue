@@ -1,33 +1,98 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
-import { useRoute } from "vue-router";
-import { orders } from "../../api/order";
+import { computed, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { listOrders } from "../../api/order";
 import { useAuth } from "../../stores/auth";
-import { orderLabels, pageNumber } from "./trip";
+import { orderLabels } from "./trip";
+import { historyFilters, historyQuery, historySearch } from "./historyFilters";
 import { useQuery } from "./useQuery";
 
 const route = useRoute();
+const router = useRouter();
 const auth = useAuth();
-const current = computed(() => pageNumber(route.query.page));
+const applied = computed(() => historySearch(route.query));
+const form = ref({ ...applied.value });
+const invalid = computed(
+  () => !!form.value.end && form.value.start > form.value.end,
+);
 const {
   data: page,
   loading,
   failed,
   load,
-} = useQuery(() => orders(current.value));
-watch(current, load, { immediate: true });
+  reset,
+} = useQuery(() => listOrders(historyFilters(route.query)));
+
+watch(
+  () => route.query,
+  () => {
+    form.value = { ...applied.value };
+    if (invalid.value) reset();
+    else void load();
+  },
+  { immediate: true },
+);
+
+async function apply(clear = false) {
+  if (clear) form.value = historySearch({});
+  if (invalid.value) return;
+  const target = { query: historyQuery(form.value) };
+  if (router.resolve(target).fullPath === route.fullPath) await load();
+  else await router.push(target);
+}
 </script>
 <template>
   <h1>历史行程</h1>
   <section class="panel">
     <h2>本人订单</h2>
+    <form @submit.prevent="apply()">
+      <label
+        >订单状态
+        <select v-model="form.status">
+          <option value="">全部状态</option>
+          <option
+            v-for="(label, status) in orderLabels"
+            :key="status"
+            :value="status"
+          >
+            {{ label }}
+          </option>
+        </select>
+      </label>
+      <label
+        >开始日期<input
+          v-model="form.start"
+          type="date"
+          min="0001-01-02"
+          max="9999-12-31"
+      /></label>
+      <label
+        >结束日期<input
+          v-model="form.end"
+          type="date"
+          min="0001-01-02"
+          max="9999-12-31"
+      /></label>
+      <div class="actions">
+        <button class="primary" :disabled="invalid">筛选</button>
+        <button class="link" type="button" @click="apply(true)">重置</button>
+      </div>
+    </form>
+    <p v-if="invalid" role="alert">开始日期不能晚于结束日期。</p>
+    <small v-else>按北京时间的下单日期筛选，包含结束当天。</small>
     <p v-if="loading" role="status">正在加载行程…</p>
     <p v-else-if="failed" role="alert">
       行程加载失败。 <button class="link" @click="load">重新加载</button>
     </p>
     <template v-else-if="page">
       <p v-if="!page.items.length">
-        {{ page.page === 1 ? "暂无行程记录" : "本页暂无记录" }}
+        {{
+          page.page > 1
+            ? "本页暂无记录"
+            : applied.status || applied.start || applied.end
+              ? "没有符合条件的行程"
+              : "暂无行程记录"
+        }}
       </p>
       <RouterLink
         v-for="order in page.items"
@@ -35,31 +100,30 @@ watch(current, load, { immediate: true });
         class="ride"
         :to="{
           path: '/passenger/orders/' + encodeURIComponent(order.id),
-          query: { page: page.page },
+          query: historyQuery(applied, page.page),
         }"
       >
-        <span
-          >{{ order.order_no
-          }}<small>{{ orderLabels[order.status] }}</small></span
-        >
+        <span class="status">{{ orderLabels[order.status] }}</span>
         <span
           >{{
             order.actual_fare === null ? "查看详情" : "¥" + order.actual_fare
           }}
           ›</span
         >
+        <small class="number">{{ order.order_no }}</small>
       </RouterLink>
       <div class="paging">
         <RouterLink
           v-if="page.page > 1"
           class="link"
-          :to="{ query: { page: page.page - 1 } }"
+          :to="{ query: historyQuery(applied, page.page - 1) }"
           >上一页</RouterLink
         >
+        <small>第 {{ page.page }} 页 · 共 {{ page.total }} 条</small>
         <RouterLink
           v-if="page.page * page.page_size < page.total"
           class="link"
-          :to="{ query: { page: page.page + 1 } }"
+          :to="{ query: historyQuery(applied, page.page + 1) }"
           >下一页</RouterLink
         >
       </div>
@@ -74,13 +138,51 @@ watch(current, load, { immediate: true });
   </p>
 </template>
 <style scoped>
+form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 14px;
+  align-items: end;
+  margin: 16px 0 8px;
+}
+label,
+small {
+  display: block;
+  font-size: 13px;
+  color: #536a64;
+}
+input,
+select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  border: 1px solid #d2dbd7;
+  border-radius: 10px;
+  padding: 0 10px;
+  height: 44px;
+  background: white;
+  color: #1d4b40;
+  font-size: 15px;
+}
+.actions,
 .ride,
 .paging {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
-  margin: 12px 0;
+  gap: 14px;
+}
+.actions .primary {
+  height: 44px;
+  width: auto;
+  padding: 0 28px;
+  margin: 0;
+}
+.ride,
+.paging {
+  margin: 14px 0;
+  flex-wrap: wrap;
 }
 .ride {
   border-bottom: 1px solid #e1e9e7;
@@ -89,11 +191,44 @@ watch(current, load, { immediate: true });
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.ride span:last-child {
-  flex-shrink: 0;
+.status {
+  font-weight: 600;
 }
-small {
-  display: block;
-  color: #536a64;
+.number {
+  order: 1;
+  flex: 1;
+}
+.ride span:last-of-type {
+  order: 2;
+}
+@media (max-width: 540px) {
+  .ride {
+    row-gap: 3px;
+  }
+  .number {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+.panel [role="alert"] {
+  color: #aa3928;
+}
+@media (max-width: 760px) {
+  form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  label:first-child,
+  .actions {
+    grid-column: 1/-1;
+  }
+  .actions .primary {
+    flex: 1;
+  }
+}
+@media (max-width: 410px) {
+  form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
 }
 </style>

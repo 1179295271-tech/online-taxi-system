@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { orders } from "../../api/order";
-import { passengerSummary } from "../../api/passenger";
 import { locate, locationError } from "../../components/location";
 import { redirect } from "../../router/access";
 import { passengerRoutes } from "../../router/passenger";
@@ -21,7 +19,6 @@ import { etaDisplay, pageNumber, reservationMessage } from "./trip";
 import { useQuery } from "./useQuery";
 
 vi.mock("../../api/http", () => ({ get: vi.fn() }));
-vi.mock("../../api/order", () => ({ orders: vi.fn() }));
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.resetAllMocks();
@@ -115,18 +112,6 @@ describe("B01 乘客页面", () => {
     finish("旧预估");
     await old;
     expect(query.data.value).toBe("新预估");
-  });
-  it("订单 ID 保持为字符串，不给未命中的订单填充样例", async () => {
-    vi.mocked(orders).mockResolvedValue({
-      ...emptyHistory,
-      total: 1,
-      items: [sampleOrder],
-    });
-    expect(await passengerSummary("9007199254740993", 1)).toBe(sampleOrder);
-    expect(await passengerSummary("9007199254740992", 1)).toBeUndefined();
-    expect(await passengerSummary("example", 1)).toBeUndefined();
-    expect(orders).toHaveBeenCalledTimes(2);
-    expect(orders).toHaveBeenCalledWith(1);
   });
   it("分页参数不合法时回到第一页", () => {
     expect(pageNumber("2")).toBe(2);

@@ -7,6 +7,7 @@ const props = defineProps<{
   change: string;
   expired: boolean;
   confirmed: boolean;
+  pending: boolean;
 }>();
 defineEmits<{ confirm: [] }>();
 const eta = computed(() => etaDisplay(props.offer.service_eta));
@@ -53,9 +54,11 @@ const duration = computed(() => {
         >历史依据 {{ offer.historical_basis_version }}</small
       >
     </details>
-    <p v-if="change && !confirmed" class="warning" role="alert">{{ change }}</p>
-    <p v-if="expired" class="warning">报价已过期，请重新获取。</p>
-    <template v-else>
+    <p v-if="change && !confirmed && !pending" class="warning" role="alert">
+      {{ change }}
+    </p>
+    <p v-if="!pending && expired" class="warning">报价已过期，请重新获取。</p>
+    <template v-else-if="!pending">
       <small
         >有效至北京时间
         {{ businessTime.format(new Date(offer.expires_at)) }}</small
