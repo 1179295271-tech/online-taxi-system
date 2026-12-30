@@ -627,8 +627,8 @@
 
 - 操作为`GET /admin/orders`，后端负责人C，调用方C。
 - 权限要求为ADMIN。
-- 请求要点为from/to（created_at 左闭右开）、status、order_type、order_no、abnormal、分页。
-- 返回要点为订单监控分页（AdminOrderDTO：订单摘要、异常标记 open_tickets/billing_status、全流程 status_history）。
+- 请求要点为from/to（created_at 左闭右开）、status、order_type、order_no、order_id、abnormal、分页。
+- 返回要点为订单监控分页（AdminOrderDTO：订单摘要、异常标记 open_tickets/billing_status、payment_id/payment_status、全流程 status_history）。
 - 主要异常为区间非法/筛选值非法/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C09](../development/roadmap.md#c09)，当前已有能力，来源为设计已有。

@@ -105,6 +105,7 @@ def _admin_order_dto(db: Session, order: RideOrder) -> AdminOrderDTO:
         billing_status=BillingStatus(order.billing_status),
         billing_review_reason=order.billing_review_reason,
         payment_status=PaymentStatus(payment.status) if payment is not None else None,
+        payment_id=str(payment.id) if payment is not None else None,
         open_tickets=open_tickets,
         status_history=[
             AdminOrderLogDTO(
@@ -128,6 +129,7 @@ def list_admin_orders(
     status: OrderStatus | None = None,
     order_type: OrderType | None = None,
     order_no: str | None = None,
+    order_id: str | None = None,
     abnormal: bool | None = None,
     page: int = 1,
     page_size: int = 20,
@@ -145,6 +147,11 @@ def list_admin_orders(
         stmt = stmt.where(RideOrder.order_type == order_type.value)
     if order_no:
         stmt = stmt.where(RideOrder.order_no == order_no)
+    if order_id is not None:
+        numeric = str(order_id)
+        if not (numeric.isascii() and numeric.isdigit() and int(numeric) > 0):
+            return Page[AdminOrderDTO](items=[], page=page, page_size=page_size, total=0)
+        stmt = stmt.where(RideOrder.id == int(numeric))
     if abnormal is not None:
         open_ticket = select(ServiceTicket.order_id).where(
             ServiceTicket.status.in_(OPEN_TICKET_STATUSES)

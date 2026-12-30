@@ -52,7 +52,8 @@ def test_admin_order_monitoring_filters_history_and_abnormal(actors, clock, clea
     assert item["vehicle_plate"] and item["vehicle_type_id"]
     assert item["estimated_fare"] == order["estimated_fare"]
     assert item["actual_fare"] is None and item["billing_status"] == "OBSERVING"
-    assert item["payment_status"] is None and item["open_tickets"] == 0
+    assert item["payment_status"] is None and item["payment_id"] is None
+    assert item["open_tickets"] == 0
     assert [log["event"] for log in item["status_history"]] == [
         "CREATE",
         "ACCEPT",
@@ -83,6 +84,14 @@ def test_admin_order_monitoring_filters_history_and_abnormal(actors, clock, clea
         API + "/admin/orders", headers=actors["ADMIN"], params={"order_no": "NOPE"}
     ).json()["data"]
     assert none["total"] == 0
+    by_id = client.get(
+        API + "/admin/orders", headers=actors["ADMIN"], params={"order_id": order["id"]}
+    ).json()["data"]
+    assert [row["id"] for row in by_id["items"]] == [order["id"]]
+    bad_id = client.get(
+        API + "/admin/orders", headers=actors["ADMIN"], params={"order_id": "bad"}
+    ).json()["data"]
+    assert bad_id["total"] == 0
     in_range = client.get(API + "/admin/orders", headers=actors["ADMIN"], params=report_range()).json()[
         "data"
     ]
@@ -176,6 +185,11 @@ def test_admin_report_orders_payments_settlements_and_daily(actors, clock, chann
     assert paid.status_code == 201, paid.text
     payment = paid.json()["data"]
     assert payment["status"] == "SUCCEEDED"
+    order_row = client.get(
+        API + "/admin/orders", headers=actors["ADMIN"], params={"order_id": frozen["id"]}
+    ).json()["data"]["items"][0]
+    assert order_row["payment_id"] == payment["id"]
+    assert order_row["payment_status"] == "SUCCEEDED"
     data = client.get(API + "/admin/reports", headers=actors["ADMIN"], params=params).json()["data"]
     assert data["orders"]["completed"] == 1
     assert data["payments"] == {

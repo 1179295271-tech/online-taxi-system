@@ -7,6 +7,7 @@ export type AdminOrderFilters = {
   status?: Types["OrderStatus"];
   order_type?: Types["OrderType"];
   order_no?: string;
+  order_id?: string;
   abnormal?: boolean;
   page?: number;
   page_size?: number;
@@ -27,6 +28,18 @@ export const adminVehicleTypes = (page = 1, page_size = 100) =>
     page,
     page_size,
   });
+
+export type AdminTicketFilters = {
+  order_id?: string;
+  ticket_type?: Types["TicketType"];
+  status?: Types["TicketStatus"];
+  page?: number;
+  page_size?: number;
+};
+export const adminTickets = (filters: AdminTicketFilters = {}) =>
+  get<Types["Page_TicketDTO_"]>("/admin/tickets", filters);
+export const ticketDetail = (id: string) =>
+  get<Types["TicketDTO"]>(`/tickets/${encodeURIComponent(id)}`);
 
 // Persist the operation key through unknown outcomes; query the original refund ID.
 export const createRefund = (body: Types["RefundRequest"], key: string) =>
