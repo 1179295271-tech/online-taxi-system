@@ -741,7 +741,7 @@
         "FR-24"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/35",
       "uses": [
         "POST /admin/refunds",
         "GET /admin/refunds/{id}",
