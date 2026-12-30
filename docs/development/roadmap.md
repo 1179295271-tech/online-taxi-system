@@ -231,7 +231,7 @@
 - 服务交接为给 D04 提供可信观测；消费 D TripObservationService，地图复用 B。
 - 验收条件为每5秒采样可去重；异常跳点标记；IN_TRIP外不累加载客里程；禁止客户端任意总里程入账。
 - 对应需求为FR-07、FR-17、FR-33。
-- 当前进行中，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/19。
 
 <a id="a04"></a>
 
