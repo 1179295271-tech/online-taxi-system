@@ -911,8 +911,8 @@
         "FR-28",
         "FR-29"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/41",
       "uses": [
         "POST /internal/events"
       ]
