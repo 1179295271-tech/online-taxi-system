@@ -37,6 +37,7 @@ from app.modules.driver.schemas import (
 from app.modules.intelligent.models import RouteQuote
 from app.modules.intelligent.schemas import CoordinateSystem
 from app.modules.order.models import RideOrder, TripSample
+from app.modules.order.observation import trip_observations
 from app.modules.order.ports import DriverEligibility, EligibilityRequest
 from app.modules.order.schemas import OrderStatus, PositionDTO
 
@@ -455,14 +456,9 @@ def hall(
 LOCATION_CLOCK_SKEW = timedelta(seconds=5)
 
 
-def _load_trip_observations():
-    """D 的 TripObservationService（D04 合入后提供）；测试与无 D04 时用替身替换。"""
-    from app.modules.order.observation import trip_observations
-
+def _trip_observations():
+    """C05 的观测转交入口：D04 已合入，直接返回真实 TripObservationService。"""
     return trip_observations
-
-
-_trip_observations = _load_trip_observations
 
 
 def _naive_utc(moment: datetime) -> datetime:
