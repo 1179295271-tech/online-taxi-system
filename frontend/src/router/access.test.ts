@@ -34,3 +34,10 @@ it("allows guests to register and sends authenticated users home", () => {
   expect(redirect(undefined, "/register")).toBe(true);
   expect(redirect("DRIVER", "/register")).toBe("/driver");
 });
+it("allows only admins to open algorithm runs", () => {
+  const path = "/admin/algorithm-runs";
+  expect(redirect("ADMIN", path)).toBe(true);
+  expect(redirect("DRIVER", path)).toBe("/driver");
+  expect(redirect("PASSENGER", path)).toBe("/passenger");
+  expect(redirect(undefined, path)).toBe("/login");
+});

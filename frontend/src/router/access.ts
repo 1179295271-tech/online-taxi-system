@@ -18,7 +18,12 @@ export function redirect(
     (role === "DRIVER" &&
       ["/driver/trip", "/driver/income", "/driver/reviews"].includes(path)) ||
     (role === "ADMIN" &&
-      ["/admin/orders", "/admin/reports", "/admin/refunds"].includes(path)) ||
+      [
+        "/admin/orders",
+        "/admin/reports",
+        "/admin/refunds",
+        "/admin/algorithm-runs",
+      ].includes(path)) ||
     path === "/profile" ||
     (path === "/orders" && role !== "ADMIN")
   )

@@ -31,6 +31,9 @@ onMounted(async () => {
       <RouterLink class="link" to="/admin/orders">订单监控</RouterLink>
       　<RouterLink class="link" to="/admin/reports">运营报表</RouterLink>
       　<RouterLink class="link" to="/admin/refunds">退款处理</RouterLink>
+      　<RouterLink class="link" to="/admin/algorithm-runs"
+        >算法实验</RouterLink
+      >
     </p>
   </section>
 </template>
