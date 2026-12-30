@@ -43,6 +43,9 @@ def test_published_api_keeps_quote_review_driver_and_trip_contracts():
         ("/api/v1/orders/{id}/arrive", "post"),
         ("/api/v1/orders/{id}/start", "post"),
         ("/api/v1/orders/{id}/end", "post"),
+        ("/api/v1/orders/{id}/payments", "post"),
+        ("/api/v1/payments/{id}", "get"),
+        ("/api/v1/payment-notifications/{provider}", "post"),
     ]:
         assert method in spec["paths"][path]
     quote = spec["components"]["schemas"]["QuoteDTO"]["properties"]
@@ -57,6 +60,9 @@ def test_published_api_keeps_quote_review_driver_and_trip_contracts():
         "/api/v1/orders/{id}/arrive",
         "/api/v1/orders/{id}/start",
         "/api/v1/orders/{id}/end",
+        "/api/v1/orders/{id}/payments",
+        "/api/v1/payments/{id}",
+        "/api/v1/payment-notifications/{provider}",
     ):
         assert f'"{path}"' in types
     assert {"billing_status", "billing_review_reason", "observation_source"} <= (

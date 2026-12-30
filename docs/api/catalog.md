@@ -39,9 +39,9 @@
 | API-029 | `POST /orders/{id}/arrive` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 设计已有 |
 | API-030 | `POST /orders/{id}/start` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 设计已有 |
 | API-031 | `POST /orders/{id}/end` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 设计已有 |
-| API-032 | `POST /orders/{id}/payments` | D | B | [D05](../development/roadmap.md#d05) | 待开发 | 设计已有 |
-| API-033 | `GET /payments/{id}` | D | B、C | [D05](../development/roadmap.md#d05) | 待开发 | 设计已有 |
-| API-034 | `POST /payment-notifications/{provider}` | D | 外部服务 | [D05](../development/roadmap.md#d05) | 待开发 | 设计已有 |
+| API-032 | `POST /orders/{id}/payments` | D | B | [D05](../development/roadmap.md#d05) | 已有能力 | 设计已有 |
+| API-033 | `GET /payments/{id}` | D | B、C | [D05](../development/roadmap.md#d05) | 已有能力 | 设计已有 |
+| API-034 | `POST /payment-notifications/{provider}` | D | 外部服务 | [D05](../development/roadmap.md#d05) | 已有能力 | 设计已有 |
 | API-035 | `POST /orders/{id}/reviews` | B | B | [B07](../development/roadmap.md#b07) | 待开发 | 设计已有 |
 | API-036 | `GET /orders/export` | B | B | [B08](../development/roadmap.md#b08) | 待开发 | 设计已有 |
 | API-037 | `POST /orders/{id}/shares` | B | B | [B08](../development/roadmap.md#b08) | 待开发 | 设计已有 |
@@ -405,31 +405,31 @@
 
 - 操作为`POST /orders/{id}/payments`，后端负责人D，调用方B。
 - 权限要求为本人乘客。
-- 请求要点为channel，金额来自服务端账单。
-- 返回要点为PaymentDTO/渠道参数。
-- 主要异常为已有在途/金额/状态。
+- 请求要点为channel=TEST；金额/应付单号取服务端冻结账单，Idempotency-Key 必填。
+- 返回要点为201 PaymentDTO；同键原结果重放，在途支付复用原记录，零元 INTERNAL 确认。
+- 主要异常为未冻结账单/幂等摘要冲突/金额不符/生产渠道未配置。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D05](../development/roadmap.md#d05)，当前待开发，来源为设计已有。
+- 交付任务[D05](../development/roadmap.md#d05)，当前已有能力，来源为设计已有。
 
 ### API-033 · 支付查询
 
 - 操作为`GET /payments/{id}`，后端负责人D，调用方B、C。
-- 权限要求为本人或管理员。
+- 权限要求为本订单乘客、履约司机或管理员。
 - 请求要点为path id。
-- 返回要点为核实后的PaymentDTO。
+- 返回要点为PaymentDTO；未决记录按原渠道键核实恢复，不创建新扣款请求键。
 - 主要异常为归属/渠道未知。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D05](../development/roadmap.md#d05)，当前待开发，来源为设计已有。
+- 交付任务[D05](../development/roadmap.md#d05)，当前已有能力，来源为设计已有。
 
 ### API-034 · 可信支付通知
 
 - 操作为`POST /payment-notifications/{provider}`，后端负责人D，调用方外部服务。
 - 权限要求为渠道来源验证，不用乘客Bearer。
-- 请求要点为渠道原始通知和来源信息。
-- 返回要点为渠道确认回执。
+- 请求要点为TEST 渠道原始正文（最多8192字节）和唯一 X-Test-Payment-Signature，调用 A05 校验。
+- 返回要点为Result[bool] 确认回执；重复通知不重复入账。
 - 主要异常为来源/金额/订单/交易号。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D05](../development/roadmap.md#d05)，当前待开发，来源为设计已有。
+- 交付任务[D05](../development/roadmap.md#d05)，当前已有能力，来源为设计已有。
 
 ### API-035 · 提交评价
 

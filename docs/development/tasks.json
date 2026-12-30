@@ -510,13 +510,14 @@
         "FR-18",
         "FR-28"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/26",
       "uses": [
         "POST /orders/{id}/payments",
         "GET /payments/{id}",
         "POST /payment-notifications/{provider}"
-      ]
+      ],
+      "review_note": "支付三接口、原渠道键恢复、内部零元确认、优惠预留唯一核销与收入事务已交付；B05/C06 页面及消费方评审待完成，见 docs/development/d05-payment-settlement.md。"
     },
     {
       "id": "B05",

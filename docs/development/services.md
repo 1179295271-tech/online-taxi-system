@@ -40,3 +40,7 @@ C 的退款页面 → POST /admin/refunds（D 提供）→ C 工单授权 → A 
 ## 无可用依赖时
 
 消费者使用任务中的 schema fixture 或依赖注入测试替身，写明 simulated/source/method。真实 HTTP 路由只在后端能力完成时注册。开发替身可以推进测试库的业务，但测试支付确认仍走服务端标准可信结果校验。路网与模型失败不能返回伪造零距离或零 ETA。生产配置禁用演示入口。
+
+## D05 支付交接
+
+支付后端见 [D05 说明](d05-payment-settlement.md)。B05 使用 createPayment/getPayment 和冻结账单；C06 从 settlement_entry 的 INCOME 事实读取收入，金额为本单实际实收，退款由 D08 独立冲正。D05 只核销 D07 已预留并结束复核的优惠，不承担优惠预留。A05 PaymentPort 调用在业务锁释放后执行；D05 用原渠道键查询恢复。A06 可消费带订单 version 的 payment_changed Outbox，发布扫描留 D10。

@@ -6,7 +6,9 @@ import {
   cancelOrder,
   createOrder,
   createQuote,
+  createPayment,
   getOrder,
+  getPayment,
   listOrders,
   startOrder,
   endOrder,
@@ -114,4 +116,31 @@ it("D03 详情和列表保留 ID、时区、筛选，状态冲突原样交给页
   await expect(
     acceptOrder("1", { expected_version: 1 }, "same-key"),
   ).rejects.toBe(error);
+});
+
+it("D05 发起支付保留操作键与 ID，未知结果查询不重新发起扣款", async () => {
+  const body = { channel: "TEST" };
+  const response = { id: "9007199254740995", status: "UNKNOWN" };
+  vi.mocked(post).mockResolvedValue(response);
+  expect(
+    await createPayment("9007199254740993", body, "payment-operation"),
+  ).toBe(response);
+  expect(post).toHaveBeenLastCalledWith(
+    "/orders/9007199254740993/payments",
+    body,
+    "payment-operation",
+  );
+  vi.mocked(get).mockResolvedValue({ ...response, status: "SUCCEEDED" });
+  const result = await getPayment(response.id);
+  expect(result.status).toBe("SUCCEEDED");
+  expect(get).toHaveBeenLastCalledWith("/payments/9007199254740995");
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+it("D05 支付错误交给调用方保留表单与原操作键", async () => {
+  const failure = { error: { code: "PAYMENT_MISMATCH" } };
+  vi.mocked(post).mockRejectedValue(failure);
+  await expect(
+    createPayment("1", { channel: "TEST" }, "original-key"),
+  ).rejects.toBe(failure);
 });
