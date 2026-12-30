@@ -48,3 +48,7 @@ C 的退款页面 → POST /admin/refunds（D 提供）→ C 工单授权 → A 
 ## D06 预约与指派交接
 
 B06/C04 调用方法与 worker 运行见 [D06 说明](d06-scheduling.md)。`order.schedule.scan` 每单提交，消费 C 资格服务；`propose` 在同一事务创建指派、占用司机、推进订单并写日志/Outbox。司机通过 `GET /drivers/me` 获取本人 `pending_offer`，接受需订单版本和 offer_id，拒绝需 offer_id、原因和幂等键。D09 可替换候选计算，必须保留提交时锁序、资格复核、唯一有效指派和超时排除规则。
+
+## D08 异常终止与退款交接
+
+C07 批准 TERMINATE 时在持工单锁前委托 `order.termination.resolve`，实际账单、司机释放、工单和审计原子提交。C09 通过 `POST /admin/refunds` 执行有效工单退款，`GET /admin/refunds/{id}` 按原键核实；`order.refund.reconcile_pending` 支持 worker 恢复。A05 渠道调用在持久意图提交、业务锁释放后执行；只有可信确认写独立负收入流水。接口、锁序和失败处理见 [D08 说明](d08-refund-recovery.md)。

@@ -9,11 +9,13 @@ from app.core.http import BusinessError
 from app.db.session import SessionLocal
 from app.integrations.payment.adapter import get_payment_port
 from app.modules.order.payment import reconcile_pending
+from app.modules.order.refund import reconcile_pending as reconcile_refunds
 from app.modules.order.schedule import scan
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="业务后台任务（单次扫描）")
     parser.add_argument("--reconcile-payments", action="store_true", help="按原渠道请求键恢复未决支付")
+    parser.add_argument("--reconcile-refunds", action="store_true", help="按原渠道请求键恢复未决退款")
     parser.add_argument("--limit", type=int, default=100)
     parser.add_argument("--scan-orders", action="store_true", help="扫描预约、指派超时和最终接单期限")
     parser.add_argument("--watch", action="store_true", help="每2秒重复订单扫描，Ctrl+C退出")
@@ -36,12 +38,18 @@ if __name__ == "__main__":
             pass
     with SessionLocal() as db:
         print("数据库版本", db.scalar(text("select version_num from alembic_version")))
-        if args.reconcile_payments:
+        if args.reconcile_payments or args.reconcile_refunds:
             try:
                 port = get_payment_port()
             except BusinessError:
                 port = None
-            for outcome in reconcile_pending(db, port, args.limit):
-                print("支付", outcome["payment_id"], outcome.get("status") or outcome["review_code"])
+            if args.reconcile_payments:
+                for outcome in reconcile_pending(db, port, args.limit):
+                    print("支付", outcome["payment_id"], outcome.get("status") or outcome["review_code"])
+            if args.reconcile_refunds:
+                for outcome in reconcile_refunds(db, port, args.limit):
+                    print("退款", outcome["refund_id"], outcome.get("status") or outcome["review_code"])
         elif not args.scan_orders:
-            print("使用 --reconcile-payments 恢复支付；--scan-orders [--watch] 扫描订单。")
+            print(
+                "使用 --reconcile-payments/--reconcile-refunds 恢复支付/退款；--scan-orders [--watch] 扫描订单。"
+            )

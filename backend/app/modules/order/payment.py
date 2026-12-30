@@ -55,7 +55,9 @@ def dto(row: PaymentRecord) -> PaymentDTO:
     )
 
 
-def locked_order(db: Session, order_id: int, principal: Principal | None = None) -> RideOrder:
+def locked_order(
+    db: Session, order_id: int, principal: Principal | None = None, *, actor_id: int | None = None
+) -> RideOrder:
     candidate = db.get(RideOrder, order_id)
     if candidate is None:
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "订单不存在")
@@ -64,6 +66,8 @@ def locked_order(db: Session, order_id: int, principal: Principal | None = None)
     accounts = [references[0]] + ([driver_account] if driver_account is not None else [])
     if principal:
         accounts.append(principal.account.id)
+    if actor_id is not None:
+        accounts.append(actor_id)
     for account_id in sorted(set(accounts)):
         lock(db, UserAccount, account_id)
     if principal:

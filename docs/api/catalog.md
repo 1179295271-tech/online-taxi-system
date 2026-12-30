@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共81项操作。每项仅一名后端负责人，页面调用方单列。
+共82项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -68,7 +68,7 @@
 | API-058 | `POST /admin/promotions` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 设计已有 |
 | API-059 | `GET /admin/promotions` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-060 | `GET /admin/reports` | C | C | [C09](../development/roadmap.md#c09) | 待开发 | 设计已有 |
-| API-061 | `POST /admin/refunds` | D | C | [D08](../development/roadmap.md#d08) | 待开发 | 设计已有 |
+| API-061 | `POST /admin/refunds` | D | C | [D08](../development/roadmap.md#d08) | 已有能力 | 设计已有 |
 | API-062 | `POST /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 设计已有 |
 | API-063 | `GET /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 设计已有 |
 | API-064 | `GET /admin/algorithm-runs/{id}` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 建议补全 |
@@ -89,6 +89,7 @@
 | API-079 | `GET /map/static-map` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
 | API-080 | `POST /admin/pricing-versions/trial` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-081 | `GET /orders/{id}/shares` | B | B | [B08](../development/roadmap.md#b08) | 已有能力 | 建议补全 |
+| API-082 | `GET /admin/refunds/{id}` | D | C | [D08](../development/roadmap.md#d08) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -637,7 +638,7 @@
 - 操作为`POST /admin/tickets/{id}/resolve`，后端负责人C，调用方C。
 - 权限要求为ADMIN。
 - 请求要点为decision/reason/expected_status。
-- 返回要点为工单结果（TicketDTO，含处置事件）与审计。
+- 返回要点为TicketDTO；TERMINATE批准调用D08冻结实际账单并释放司机，观测异常保留工单待核查。
 - 主要异常为非法处置/并发。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C07](../development/roadmap.md#c07)，当前已有能力，来源为设计已有。
@@ -696,11 +697,11 @@
 
 - 操作为`POST /admin/refunds`，后端负责人D，调用方C。
 - 权限要求为ADMIN且有效工单。
-- 请求要点为工单/支付/金额/原因。
-- 返回要点为退款记录/状态。
+- 请求要点为RefundRequest：已批准有效工单ticket_id、成功payment_id、正金额amount、reason；同工单仅一个退款意图。
+- 返回要点为RefundDTO；PENDING/UNKNOWN占用余额，CONFIRMED唯一收入冲正，失败保留历史。
 - 主要异常为超额/未知/未批准。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D08](../development/roadmap.md#d08)，当前待开发，来源为设计已有。
+- 交付任务[D08](../development/roadmap.md#d08)，当前已有能力，来源为设计已有。
 
 ### API-062 · 创建实验
 
@@ -901,3 +902,13 @@
 - 主要异常为权限/归属/页码。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[B08](../development/roadmap.md#b08)，当前已有能力，来源为建议补全。
+
+### API-082 · 查询与恢复原退款结果
+
+- 操作为`GET /admin/refunds/{id}`，后端负责人D，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为退款ID。
+- 返回要点为RefundDTO；按原渠道键查询核实，缺失时仅复用原键提交。
+- 主要异常为不存在/渠道不一致/未决。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D08](../development/roadmap.md#d08)，当前已有能力，来源为建议补全。
