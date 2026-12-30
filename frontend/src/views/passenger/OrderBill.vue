@@ -4,11 +4,14 @@ import { CircleCheckFilled } from "@element-plus/icons-vue";
 import type { Types } from "../../api/http";
 import { changedItems, differenceText, items, tripTime } from "./bill";
 import { businessTime } from "./trip";
+import ReviewForm from "./ReviewForm.vue";
+import type { useReview } from "./useReview";
 import type { usePayment } from "./usePayment";
 
 const props = defineProps<{
   order: Types["OrderDTO"];
   payment: ReturnType<typeof usePayment>;
+  review: ReturnType<typeof useReview>;
   disabled: boolean;
 }>();
 const complete = computed(() => props.order.status === "COMPLETED");
@@ -102,13 +105,21 @@ const button = computed(() => {
           >北京时间 {{ businessTime.format(new Date(order.paid_at)) }}</small
         >
       </div>
-      <details v-if="order.review_status === 'AVAILABLE'" class="review">
-        <summary>评价本次行程</summary>
-        {{ order.driver?.display_name }} · 评价提交功能暂未开放。
-      </details>
-      <div v-else-if="order.review_status === 'SUBMITTED'" class="paid">
-        已评价
+      <div
+        v-if="order.review_status === 'SUBMITTED' || review.confirmed"
+        class="paid"
+        role="status"
+      >
+        <CircleCheckFilled /> 已评价
       </div>
+      <details v-else-if="order.review_status === 'AVAILABLE'" class="review">
+        <summary>评价本次行程</summary>
+        <ReviewForm
+          :review="review"
+          :disabled="disabled"
+          :driver="order.driver?.display_name"
+        />
+      </details>
     </template>
     <template v-else>
       <div v-if="payment.error" role="alert" class="warning">

@@ -148,7 +148,8 @@ def run(page):
     status("已完成")
     expect(page.get_by_text("支付成功", exact=False)).to_be_visible()
     page.get_by_text("评价本次行程").click()
-    expect(page.get_by_text("评价提交功能暂未开放", exact=False)).to_be_visible()
+    expect(button("提交评价")).to_be_disabled()
+    expect(page.get_by_role("radio")).to_have_count(5)
     check_layout(page)
     assert get(path)["payment_status"] == "SUCCEEDED"
     entries = get("/drivers/me/income")["entries"]["items"]
@@ -156,6 +157,7 @@ def run(page):
     assert len(paid) == 1 and paid[0]["amount"] == payment["amount"]
     assert paid[0]["entry_type"] == "INCOME"
     check_example(page)
+    return order["id"]
 
 
 if __name__ == "__main__":

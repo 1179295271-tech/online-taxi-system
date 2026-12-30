@@ -2,6 +2,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import type { Types } from "../../api/http";
 import { cancelOrder, getOrder } from "../../api/order";
 import { isOrderId, orderFailure, requestKey } from "./orderCommand";
+import { useReview } from "./useReview";
 import { usePayment } from "./usePayment";
 
 type Order = Types["OrderDTO"];
@@ -163,18 +164,21 @@ export function useOrderDetail(
     }
   }
 
-  const payment = usePayment({
+  const context = {
     order: () => order.value,
     passenger,
     blocked: () => loading.value || !!error.value,
     refresh,
     unavailable,
-  });
+  };
+  const payment = usePayment(context);
+  const review = useReview(context);
   function resume() {
     clearTimeout(timer);
     if (
       !document.hidden &&
       !payment.busy &&
+      !review.busy &&
       (polling.value || error.value || order.value?.status === "WAIT_PAYMENT")
     )
       void refresh();
@@ -201,6 +205,7 @@ export function useOrderDetail(
   return {
     order,
     payment,
+    review,
     denied,
     loading,
     error,

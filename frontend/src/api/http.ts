@@ -30,13 +30,14 @@ http.interceptors.response.use(
       credential.clear();
       window.dispatchEvent(new Event("session-expired"));
     }
-    // 地图、报价、乘客订单与司机收入有页内错误提示，避免轮询时反复弹窗。
+    // 地图、报价、乘客订单与司机收入与评价有页内错误提示，避免轮询时反复弹窗。
     const url = err.config?.url ?? "";
     if (
       !url.startsWith("/map/") &&
       url !== "/quotes" &&
       url !== "/drivers/me/income" &&
-      !/^\/orders\/\d+(\/(cancel|payments))?$/.test(url) &&
+      url !== "/drivers/me/reviews" &&
+      !/^\/orders\/\d+(\/(cancel|payments|reviews))?$/.test(url) &&
       !/^\/payments\/\d+$/.test(url) &&
       !(url === "/orders" && err.config?.method === "post")
     )

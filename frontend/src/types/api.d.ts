@@ -436,6 +436,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/drivers/me/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 司机本人收到的评价与全量平均分 */
+        get: operations["driver_reviews_api_v1_drivers_me_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files": {
         parameters: {
             query?: never;
@@ -774,6 +791,23 @@ export interface paths {
         put?: never;
         /** 发起冻结账单的支付 */
         post: operations["pay_order_api_v1_orders__id__payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 乘客评价本人已完成的订单 */
+        post: operations["submit_review_api_v1_orders__id__reviews_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1207,6 +1241,47 @@ export interface components {
             review_summary: components["schemas"]["MaterialReviewSummary"][];
             /** Vehicles */
             vehicles: components["schemas"]["VehicleSummaryDTO"][];
+        };
+        /**
+         * DriverReview
+         * @description 司机可见投影，不含乘客和订单标识。
+         */
+        DriverReview: {
+            /** Content */
+            content: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Review Id */
+            review_id: string;
+            /** Score */
+            score: number;
+        };
+        /**
+         * DriverReviews
+         * @description 全部有效评价的等权算术平均，提交事务生效。无评价时分数与更新时间为空。
+         */
+        DriverReviews: {
+            /** Average Score */
+            average_score: string | null;
+            /** Items */
+            items: components["schemas"]["DriverReview"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Rating Updated At */
+            rating_updated_at: string | null;
+            /**
+             * Rating Version
+             * @default mean-v1
+             * @constant
+             */
+            rating_version: "mean-v1";
+            /** Total */
+            total: number;
         };
         /** ErrorDetail */
         ErrorDetail: {
@@ -2312,6 +2387,12 @@ export interface components {
             /** Trace Id */
             trace_id: string;
         };
+        /** Result[DriverReviews] */
+        Result_DriverReviews_: {
+            data: components["schemas"]["DriverReviews"];
+            /** Trace Id */
+            trace_id: string;
+        };
         /** Result[FareDTO] */
         Result_FareDTO_: {
             data: components["schemas"]["FareDTO"];
@@ -2480,6 +2561,12 @@ export interface components {
             /** Trace Id */
             trace_id: string;
         };
+        /** Result[ReviewReceipt] */
+        Result_ReviewReceipt_: {
+            data: components["schemas"]["ReviewReceipt"];
+            /** Trace Id */
+            trace_id: string;
+        };
         /** Result[SessionInfo] */
         Result_SessionInfo_: {
             data: components["schemas"]["SessionInfo"];
@@ -2568,6 +2655,18 @@ export interface components {
          * @enum {string}
          */
         ReviewDecision: "APPROVED" | "REJECTED";
+        /** ReviewInput */
+        ReviewInput: {
+            /** Content */
+            content?: string | null;
+            /** Score */
+            score: number;
+        };
+        /** ReviewReceipt */
+        ReviewReceipt: {
+            /** Review Id */
+            review_id: string;
+        };
         /**
          * ReviewStatus
          * @enum {string}
@@ -5625,6 +5724,95 @@ export interface operations {
             };
         };
     };
+    driver_reviews_api_v1_drivers_me_reviews_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_DriverReviews_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     upload_file_api_v1_files_post: {
         parameters: {
             query?: never;
@@ -7658,6 +7846,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Result_PaymentDTO_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_review_api_v1_orders__id__reviews_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_ReviewReceipt_"];
                 };
             };
             /** @description Unauthorized */

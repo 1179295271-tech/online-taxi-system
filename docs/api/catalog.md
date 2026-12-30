@@ -28,7 +28,7 @@
 | API-018 | `GET /drivers/me/hall` | C | C | [C04](../development/roadmap.md#c04) | 已有能力 | 设计已有 |
 | API-019 | `POST /drivers/me/locations` | C | C | [C05](../development/roadmap.md#c05) | 已有能力 | 设计已有 |
 | API-020 | `GET /drivers/me/income` | C | C | [C06](../development/roadmap.md#c06) | 已有能力 | 设计已有 |
-| API-021 | `GET /drivers/me/reviews` | B | C | [B07](../development/roadmap.md#b07) | 待开发 | 设计已有 |
+| API-021 | `GET /drivers/me/reviews` | B | C | [B07](../development/roadmap.md#b07) | 已有能力 | 设计已有 |
 | API-022 | `POST /quotes` | D | B | [D02](../development/roadmap.md#d02) | 已有能力 | 设计已有 |
 | API-023 | `POST /orders` | D | B | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
 | API-024 | `GET /orders` | D | B、C | [D03](../development/roadmap.md#d03) | 已有能力 | 设计已有 |
@@ -42,7 +42,7 @@
 | API-032 | `POST /orders/{id}/payments` | D | B | [D05](../development/roadmap.md#d05) | 已有能力 | 设计已有 |
 | API-033 | `GET /payments/{id}` | D | B、C | [D05](../development/roadmap.md#d05) | 已有能力 | 设计已有 |
 | API-034 | `POST /payment-notifications/{provider}` | D | 外部服务 | [D05](../development/roadmap.md#d05) | 已有能力 | 设计已有 |
-| API-035 | `POST /orders/{id}/reviews` | B | B | [B07](../development/roadmap.md#b07) | 待开发 | 设计已有 |
+| API-035 | `POST /orders/{id}/reviews` | B | B | [B07](../development/roadmap.md#b07) | 已有能力 | 设计已有 |
 | API-036 | `GET /orders/export` | B | B | [B08](../development/roadmap.md#b08) | 待开发 | 设计已有 |
 | API-037 | `POST /orders/{id}/shares` | B | B | [B08](../development/roadmap.md#b08) | 待开发 | 设计已有 |
 | API-038 | `DELETE /orders/{id}/shares/{share_id}` | B | B | [B08](../development/roadmap.md#b08) | 待开发 | 建议补全 |
@@ -295,11 +295,11 @@
 
 - 操作为`GET /drivers/me/reviews`，后端负责人B，调用方C。
 - 权限要求为司机本人。
-- 请求要点为分页。
-- 返回要点为评价分页。
-- 主要异常为权限。
+- 请求要点为page、page_size（默认1/20，单页最多100）。
+- 返回要点为本人评价分页（review_id、score、content、created_at），全量 average_score、rating_version、rating_updated_at。
+- 主要异常为权限/司机档案不存在/分页参数。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[B07](../development/roadmap.md#b07)，当前待开发，来源为设计已有。
+- 交付任务[B07](../development/roadmap.md#b07)，当前已有能力，来源为设计已有。
 
 ### API-022 · 正式路线费用报价
 
@@ -435,11 +435,11 @@
 
 - 操作为`POST /orders/{id}/reviews`，后端负责人B，调用方B。
 - 权限要求为本人已完成订单乘客。
-- 请求要点为score/content。
-- 返回要点为review_id。
-- 主要异常为未完成/已评价/归属。
+- 请求要点为score（1至5整数）、content（可选，最多1000字符）、Idempotency-Key。
+- 返回要点为201 review_id，同键同内容返回原结果。
+- 主要异常为未完成/已评价/归属/幂等冲突/评分或文本格式。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[B07](../development/roadmap.md#b07)，当前待开发，来源为设计已有。
+- 交付任务[B07](../development/roadmap.md#b07)，当前已有能力，来源为设计已有。
 
 ### API-036 · 历史导出
 
