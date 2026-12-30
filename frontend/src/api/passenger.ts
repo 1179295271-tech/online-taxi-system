@@ -10,3 +10,11 @@ export const deleteContact = (id: string) =>
 
 export const vehicleTypes = () =>
   get<Types["VehicleTypeDTO"][]>("/vehicle-types");
+
+export function availableCoupons(params: {
+  vehicle_type_id: string;
+  fare: string;
+  departure_at: string;
+}) {
+  return get<Types["AvailablePromotionDTO"][]>("/promotions", params);
+}
