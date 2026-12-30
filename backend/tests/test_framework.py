@@ -21,7 +21,7 @@ def test_schema():
     inspect = sa.inspect(engine)
     names = set(inspect.get_table_names()) - {"alembic_version"}
     assert len(names) == 40
-    assert sum(len(inspect.get_columns(n)) for n in names) == 335
+    assert sum(len(inspect.get_columns(n)) for n in names) == 341
     assert len(inspect.get_foreign_keys("driver_profile")) == 4
     with SessionLocal() as db:
         assert db.scalar(sa.select(sa.func.count(UserAccount.id))) == 3

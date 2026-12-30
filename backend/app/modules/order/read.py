@@ -13,7 +13,7 @@ from app.modules.driver.models import DriverProfile, Vehicle
 from app.modules.intelligent.models import RouteQuote
 from app.modules.passenger.models import Review
 
-from .models import OrderStatusLog, PaymentRecord, RideOrder
+from .models import OrderStatusLog, PaymentRecord, RideOrder, TripSample
 from .schemas import DriverDTO, OrderDTO, OrderStatus, OrderSummary, OrderType, VehicleDTO
 
 DISPLAY = dict(
@@ -85,6 +85,9 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
     history = db.scalars(
         select(OrderStatusLog).filter_by(order_id=order.id).order_by(OrderStatusLog.id)
     ).all()
+    last_sample = db.scalar(
+        select(TripSample).filter_by(order_id=order.id).order_by(TripSample.seq_no.desc()).limit(1)
+    )
     return OrderDTO(
         id=str(order.id),
         order_no=order.order_no,
@@ -130,7 +133,7 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
         pickup_route=None,
         service_route=snapshot["route"],
         pickup_eta=None,
-        service_eta=snapshot["eta"],
+        service_eta=order.service_eta_json or snapshot["eta"],
         position=None,
         position_source=None,
         position_updated_at=None,
@@ -152,8 +155,12 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
         if order.status == OrderStatus.COMPLETED
         else "NOT_AVAILABLE",
         cancel_reason=order.cancel_reason,
-        simulated=snapshot.get("synthetic", False),
+        simulated=snapshot.get("synthetic", False)
+        or bool(last_sample and last_sample.source == "SIMULATED"),
         historical_basis_version=(snapshot.get("historical_basis") or {}).get("version"),
+        billing_status=order.billing_status,
+        billing_review_reason=order.billing_review_reason,
+        observation_source=last_sample.source if last_sample else None,
         status_history=[
             {
                 "from_status": log.from_status,
