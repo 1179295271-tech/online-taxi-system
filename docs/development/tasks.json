@@ -860,7 +860,7 @@
         "FR-28"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/23",
       "uses": [
         "WS /ws",
         "POST /internal/events"
