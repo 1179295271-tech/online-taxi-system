@@ -84,6 +84,7 @@ export function useQuote() {
     change = ref(""),
     confirmedId = ref("");
   let previous: Offer | undefined;
+  let lastRequest: QuoteRequest | undefined;
   let version = 0;
   const now = ref(Date.now());
   const expired = computed(
@@ -102,21 +103,23 @@ export function useQuote() {
   function reset() {
     version++;
     previous = undefined;
+    lastRequest = undefined;
     offer.value = undefined;
     confirmedId.value = error.value = change.value = "";
     loading.value = false;
   }
-  async function load(body: QuoteRequest) {
+  async function load(body: QuoteRequest, replacement?: Offer | null) {
     if (loading.value) return;
     const current = ++version;
+    lastRequest = body;
     loading.value = true;
     error.value = change.value = confirmedId.value = "";
     offer.value = undefined;
     try {
       let result: Offer;
-      let replaced = false;
+      let replaced = replacement !== undefined;
       try {
-        result = await createQuote(body);
+        result = replacement ?? (await createQuote(body));
       } catch (e) {
         const detail: components["schemas"]["QuoteChangedError"] | undefined =
           isAxiosError(e) ? e.response?.data?.error : undefined;
@@ -148,6 +151,14 @@ export function useQuote() {
       if (current === version) loading.value = false;
     }
   }
+  // D03 拒绝旧报价后，只更新报价，不自动确认或再次提交订单。
+  function renew(replacement: Offer | null) {
+    if (lastRequest)
+      return load(
+        { ...lastRequest, departure_at: new Date().toISOString() },
+        replacement,
+      );
+  }
   function confirm() {
     tick();
     if (offer.value && !expired.value && !loading.value)
@@ -164,5 +175,6 @@ export function useQuote() {
     reset,
     load,
     confirm,
+    renew,
   };
 }
