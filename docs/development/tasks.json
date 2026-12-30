@@ -389,7 +389,7 @@
         "POST /drivers/me/locations"
       ],
       "delivery": "docs/development/c05-location-observation.md",
-      "review_note": "C05位置接收与模拟器已交付，D04的TripObservationService按接口测试替身验证；待D04合入后切真实服务并联合调测。"
+      "review_note": "C05位置接收与模拟器已交付；D04合入后已切真实TripObservationService并补联调测试（基线/重放/异常跳点SUSPECT）。"
     },
     {
       "id": "D04",
