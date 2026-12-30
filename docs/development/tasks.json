@@ -864,7 +864,7 @@
         "FR-31"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/37",
       "uses": [],
       "delivery": "docs/development/d09-weighted-dispatch.md",
       "review_note": "已接入 D06 扫描、D02 接驾路线与 ETA、D03 提交复核，附 C10 固定种子 200×200 全轮测量和 MySQL 并发测试。待团队评审。"
@@ -1011,13 +1011,15 @@
         "FR-31",
         "FR-34"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /admin/algorithm-runs",
         "GET /admin/algorithm-runs",
         "GET /admin/algorithm-runs/{id}"
-      ]
+      ],
+      "delivery": "docs/development/c11-algorithm-runs.md",
+      "review_note": "已接入 C09 管理端和 D12 实验服务，逐行核验三场景、ETA、路径与性能数据。与 D12 已提交报告的对照结果见交付文档，待团队复核。"
     },
     {
       "id": "A90",

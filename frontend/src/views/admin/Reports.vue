@@ -42,6 +42,11 @@ onMounted(async () => {
 </script>
 <template>
   <h1>运营报表</h1>
+  <p>
+    本页按业务记录统计。离线模拟结果请到
+    <RouterLink class="link" to="/admin/algorithm-runs">算法实验</RouterLink>
+    查看。
+  </p>
   <form class="panel filters" @submit.prevent="search()">
     <label>开始日期<input v-model="start" type="date" /></label>
     <label>结束日期<input v-model="end" type="date" /></label>
