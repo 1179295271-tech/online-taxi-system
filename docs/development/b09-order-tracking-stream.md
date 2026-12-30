@@ -38,4 +38,4 @@ cd .. && python scripts/dev.py --check && python scripts/check_team_plan.py
 - "95% 状态在 5 秒内可见" 需在真实页面 + D10 发布进程下测量（本任务交付组件与接入，以模拟 WebSocket 验证协议行为）。
 - `driver_position` 事件不携带坐标，页面重读快照的 `position`；如需在地图上画司机标记需另行扩展 `TripMap`。
 
-评审见 PR 链接（创建后补），A06/D10 确认后把 B09 状态更新为 done。
+评审见 [PR #42](https://github.com/1179295271-tech/online-taxi-system/pull/42)，A06/D10 确认后把 B09 状态更新为 done。
