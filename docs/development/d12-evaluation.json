@@ -1,0 +1,2687 @@
+{
+  "run_id": "3",
+  "status": "SUCCEEDED",
+  "type": "FULL",
+  "dataset_version": "d11-seed42-v1",
+  "created_at": "2026-12-30T12:24:15.479725Z",
+  "started_at": "2026-12-30T12:24:15.495527Z",
+  "ended_at": "2026-12-30T12:24:38.262316Z",
+  "config": {
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51
+    ],
+    "size": 40,
+    "performance_size": 200,
+    "performance_repeats": 30,
+    "route_samples": 100
+  },
+  "versions": {
+    "network_version": "campus-demo-v1",
+    "network_sha256": "d01454a788c0da8d3024553e4b45551c45caae4b276048e2cb79c4a37f234987",
+    "synthetic": true,
+    "python": "3.14.4",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "evaluator": "D12_V1",
+    "code_revision": "1e086f7e42e0d298d2f2e1ff4ef5acae9db75e7f",
+    "code_sha256": {
+      "experiment_evaluation.py": "623d62f73df6f3f247ad52cb2529191b330370237fa80b0529c9f24166065776",
+      "experiments.py": "64f7b653fa1cce9db3b57e2c445ca4b726b0fbdb647f2f436a3cb5d8b3479e30",
+      "dispatch.py": "ca701d34a34e6b9be5039a4161a91786513b7712b9e37fa2043ce9699dc45d3f",
+      "hungarian.py": "f398af60794dce1637f9884b2a26a837c243a3cd65946d3036b842e2340086fe",
+      "routing.py": "fd3f2b8e32b89958b68af87677c2b8e2f693e444bde36961b0cb1e80b1a19e52",
+      "forest.py": "50dda1bed3acc9c0608a42efc5def12694ac189341d5e6ecab99f510fbd995f2",
+      "features.py": "67d178a7ae222cfba8ea409a1320a1ffc75433cd520c80fd5f36ff831de318a8",
+      "dispatch_benchmark.py": "b445a8822a0eaf47f20cabe956a35260e70897b710335fbc6e497fab1b0d9df9",
+      "simulation.py": "3a44b80437c21555cce1ab8362edb122705d988fe704dbc37e5e9cb48e605d1d"
+    },
+    "dispatch_algorithm": "D09_HUNGARIAN_V1",
+    "baseline_algorithm": "D12_NEAREST_GREEDY_V1",
+    "dispatch_simulator": "d12-dispatch-sim-v1",
+    "weight_version": "pickup-30-40-rating-15-load-15-v1",
+    "business_clock": "2027-01-13T00:00:00+00:00",
+    "model_clock_policy": "offline prediction evaluated at each sample departure",
+    "model_version": "rf-e689d0fd957e91fd78f59874",
+    "model_manifest_sha256": "22bcbea62ef8c3f2872007646656d48799a077344302f2bcb2b111e71fd24ccf"
+  },
+  "metrics": {
+    "dispatch": {
+      "scenarios": {
+        "BALANCED": {
+          "strategies": {
+            "D12_NEAREST_GREEDY_V1": {
+              "orders": 400,
+              "accepted": 393,
+              "success_rate": 0.9825,
+              "unaccepted_fraction": 0.01749999999999996,
+              "accept_wait_s": {
+                "count": 393,
+                "mean": 13.231552162849873,
+                "p50": 6,
+                "p95": 43,
+                "max": 164
+              },
+              "pickup_wait_s": {
+                "count": 393,
+                "mean": 95.29307474974078,
+                "p50": 6.0,
+                "p95": 412.1620372500197,
+                "max": 697.0848320968303
+              },
+              "censored_wait_s": {
+                "count": 400,
+                "mean": 18.25,
+                "p50": 6,
+                "p95": 72,
+                "max": 300
+              },
+              "empty_distance_m": 206500.0,
+              "total_distance_m": 1022400.0,
+              "empty_mileage_ratio": 0.20197574334898277,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 7
+              }
+            },
+            "D09_HUNGARIAN_V1": {
+              "orders": 400,
+              "accepted": 393,
+              "success_rate": 0.9825,
+              "unaccepted_fraction": 0.01749999999999996,
+              "accept_wait_s": {
+                "count": 393,
+                "mean": 13.061068702290076,
+                "p50": 6,
+                "p95": 60,
+                "max": 166
+              },
+              "pickup_wait_s": {
+                "count": 393,
+                "mean": 83.90902923655575,
+                "p50": 6.0,
+                "p95": 389.457078482978,
+                "max": 603.7314217665081
+              },
+              "censored_wait_s": {
+                "count": 400,
+                "mean": 18.0825,
+                "p50": 6,
+                "p95": 74,
+                "max": 300
+              },
+              "empty_distance_m": 178150.0,
+              "total_distance_m": 994050.0,
+              "empty_mileage_ratio": 0.17921633720637795,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 7
+              }
+            }
+          },
+          "trials": [
+            {
+              "seed": 42,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 38,
+              "success_rate": 0.95,
+              "unaccepted_fraction": 0.050000000000000044,
+              "accept_wait_s": {
+                "count": 38,
+                "mean": 10.18421052631579,
+                "p50": 6,
+                "p95": 36,
+                "max": 36
+              },
+              "pickup_wait_s": {
+                "count": 38,
+                "mean": 39.62368232697861,
+                "p50": 6.0,
+                "p95": 218.22328881947908,
+                "max": 259.42713046704955
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 24.675,
+                "p50": 6,
+                "p95": 36,
+                "max": 300
+              },
+              "empty_distance_m": 7550.0,
+              "total_distance_m": 89450.0,
+              "empty_mileage_ratio": 0.08440469536053662,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 2
+              }
+            },
+            {
+              "seed": 43,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 11.575,
+                "p50": 6,
+                "p95": 40,
+                "max": 72
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 99.4605445125589,
+                "p50": 6.0,
+                "p95": 332.33429251048017,
+                "max": 535.6027442323478
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 11.575,
+                "p50": 6,
+                "p95": 40,
+                "max": 72
+              },
+              "empty_distance_m": 24050.0,
+              "total_distance_m": 111000.0,
+              "empty_mileage_ratio": 0.21666666666666667,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 44,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 35,
+              "success_rate": 0.875,
+              "unaccepted_fraction": 0.125,
+              "accept_wait_s": {
+                "count": 35,
+                "mean": 9.4,
+                "p50": 6,
+                "p95": 36,
+                "max": 36
+              },
+              "pickup_wait_s": {
+                "count": 35,
+                "mean": 42.79431825087077,
+                "p50": 6.0,
+                "p95": 247.7040563394241,
+                "max": 302.8317014209647
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 45.725,
+                "p50": 6,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 7100.0,
+              "total_distance_m": 76650.0,
+              "empty_mileage_ratio": 0.09262883235485975,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 5
+              }
+            },
+            {
+              "seed": 45,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 12.725,
+                "p50": 6,
+                "p95": 35,
+                "max": 109
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 100.1362289677656,
+                "p50": 6.0,
+                "p95": 392.68385798388965,
+                "max": 523.8778197246295
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 12.725,
+                "p50": 6,
+                "p95": 35,
+                "max": 109
+              },
+              "empty_distance_m": 22050.0,
+              "total_distance_m": 96650.0,
+              "empty_mileage_ratio": 0.22814278323848938,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 46,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 13.55,
+                "p50": 6,
+                "p95": 37,
+                "max": 107
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 96.59368419482085,
+                "p50": 6.0,
+                "p95": 345.76144826193934,
+                "max": 596.1065015891301
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 13.55,
+                "p50": 6,
+                "p95": 37,
+                "max": 107
+              },
+              "empty_distance_m": 22450.0,
+              "total_distance_m": 104750.0,
+              "empty_mileage_ratio": 0.2143198090692124,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 47,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 14.025,
+                "p50": 6,
+                "p95": 53,
+                "max": 135
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 129.47176452403616,
+                "p50": 6.0,
+                "p95": 547.0285912507779,
+                "max": 661.78801879292
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 14.025,
+                "p50": 6,
+                "p95": 53,
+                "max": 135
+              },
+              "empty_distance_m": 28150.0,
+              "total_distance_m": 112750.0,
+              "empty_mileage_ratio": 0.24966740576496674,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 48,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 23.25,
+                "p50": 6,
+                "p95": 108,
+                "max": 150
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 117.8530348657342,
+                "p50": 6.0,
+                "p95": 430.6048589447535,
+                "max": 586.4549238966761
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 23.25,
+                "p50": 6,
+                "p95": 108,
+                "max": 150
+              },
+              "empty_distance_m": 24100.0,
+              "total_distance_m": 110850.0,
+              "empty_mileage_ratio": 0.2174109156517817,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 49,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 10.275,
+                "p50": 5,
+                "p95": 14,
+                "max": 111
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 98.66403035038172,
+                "p50": 6.0,
+                "p95": 521.4259576683694,
+                "max": 641.3755696980887
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 10.275,
+                "p50": 5,
+                "p95": 14,
+                "max": 111
+              },
+              "empty_distance_m": 22650.0,
+              "total_distance_m": 105500.0,
+              "empty_mileage_ratio": 0.21469194312796208,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 50,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 13.175,
+                "p50": 6,
+                "p95": 42,
+                "max": 87
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 99.92415475107991,
+                "p50": 36.0,
+                "p95": 384.40492812002253,
+                "max": 499.0192368013202
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 13.175,
+                "p50": 6,
+                "p95": 42,
+                "max": 87
+              },
+              "empty_distance_m": 22500.0,
+              "total_distance_m": 98550.0,
+              "empty_mileage_ratio": 0.228310502283105,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 51,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 13.525,
+                "p50": 6,
+                "p95": 48,
+                "max": 164
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 119.06349056968426,
+                "p50": 6.0,
+                "p95": 533.283785394489,
+                "max": 697.0848320968303
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 13.525,
+                "p50": 6,
+                "p95": 48,
+                "max": 164
+              },
+              "empty_distance_m": 25900.0,
+              "total_distance_m": 116250.0,
+              "empty_mileage_ratio": 0.2227956989247312,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 42,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 38,
+              "success_rate": 0.95,
+              "unaccepted_fraction": 0.050000000000000044,
+              "accept_wait_s": {
+                "count": 38,
+                "mean": 10.973684210526315,
+                "p50": 6,
+                "p95": 36,
+                "max": 65
+              },
+              "pickup_wait_s": {
+                "count": 38,
+                "mean": 48.375291860666195,
+                "p50": 6.0,
+                "p95": 259.42713046704955,
+                "max": 538.8472176606476
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 25.425,
+                "p50": 6,
+                "p95": 65,
+                "max": 300
+              },
+              "empty_distance_m": 10100.0,
+              "total_distance_m": 92000.0,
+              "empty_mileage_ratio": 0.10978260869565218,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 2
+              }
+            },
+            {
+              "seed": 43,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 13.075,
+                "p50": 6,
+                "p95": 41,
+                "max": 70
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 100.51175806647005,
+                "p50": 6.0,
+                "p95": 364.12963995774294,
+                "max": 511.6524368676001
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 13.075,
+                "p50": 6,
+                "p95": 41,
+                "max": 70
+              },
+              "empty_distance_m": 21200.0,
+              "total_distance_m": 108150.0,
+              "empty_mileage_ratio": 0.19602404068423485,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 44,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 35,
+              "success_rate": 0.875,
+              "unaccepted_fraction": 0.125,
+              "accept_wait_s": {
+                "count": 35,
+                "mean": 8.857142857142858,
+                "p50": 5,
+                "p95": 35,
+                "max": 66
+              },
+              "pickup_wait_s": {
+                "count": 35,
+                "mean": 37.7334369739787,
+                "p50": 5.0,
+                "p95": 194.50777083280232,
+                "max": 283.0105176283621
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 45.25,
+                "p50": 6,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 6150.0,
+              "total_distance_m": 75700.0,
+              "empty_mileage_ratio": 0.08124174372523117,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 5
+              }
+            },
+            {
+              "seed": 45,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 12.725,
+                "p50": 6,
+                "p95": 35,
+                "max": 150
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 91.61068785988824,
+                "p50": 6.0,
+                "p95": 467.12623816430363,
+                "max": 514.334851546266
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 12.725,
+                "p50": 6,
+                "p95": 35,
+                "max": 150
+              },
+              "empty_distance_m": 20900.0,
+              "total_distance_m": 95500.0,
+              "empty_mileage_ratio": 0.218848167539267,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 46,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 13.2,
+                "p50": 6,
+                "p95": 35,
+                "max": 159
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 80.22516451971826,
+                "p50": 6.0,
+                "p95": 311.6288905988649,
+                "max": 561.9181768602924
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 13.2,
+                "p50": 6,
+                "p95": 35,
+                "max": 159
+              },
+              "empty_distance_m": 16550.0,
+              "total_distance_m": 98850.0,
+              "empty_mileage_ratio": 0.16742539200809306,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 47,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 18.175,
+                "p50": 6,
+                "p95": 98,
+                "max": 166
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 99.411972612486,
+                "p50": 6.0,
+                "p95": 385.86557132918614,
+                "max": 412.3043318294543
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 18.175,
+                "p50": 6,
+                "p95": 98,
+                "max": 166
+              },
+              "empty_distance_m": 20750.0,
+              "total_distance_m": 105350.0,
+              "empty_mileage_ratio": 0.1969625059326056,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 48,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 15.9,
+                "p50": 6,
+                "p95": 94,
+                "max": 108
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 106.58274429938263,
+                "p50": 6.0,
+                "p95": 459.4968230942646,
+                "max": 532.5298062498648
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 15.9,
+                "p50": 6,
+                "p95": 94,
+                "max": 108
+              },
+              "empty_distance_m": 23900.0,
+              "total_distance_m": 110650.0,
+              "empty_mileage_ratio": 0.21599638499774063,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 49,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 13.375,
+                "p50": 5,
+                "p95": 36,
+                "max": 131
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 98.67255255840867,
+                "p50": 6.0,
+                "p95": 403.00343807007863,
+                "max": 539.9248872000666
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 13.375,
+                "p50": 5,
+                "p95": 36,
+                "max": 131
+              },
+              "empty_distance_m": 21900.0,
+              "total_distance_m": 104750.0,
+              "empty_mileage_ratio": 0.2090692124105012,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 50,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 9.375,
+                "p50": 6,
+                "p95": 36,
+                "max": 75
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 85.27942925258782,
+                "p50": 6.0,
+                "p95": 389.457078482978,
+                "max": 603.7314217665081
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 9.375,
+                "p50": 6,
+                "p95": 36,
+                "max": 75
+              },
+              "empty_distance_m": 19000.0,
+              "total_distance_m": 95050.0,
+              "empty_mileage_ratio": 0.1998947922146239,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 51,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 14.325,
+                "p50": 6,
+                "p95": 61,
+                "max": 164
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 83.13861846035435,
+                "p50": 6.0,
+                "p95": 385.74394812858026,
+                "max": 515.7590788063933
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 14.325,
+                "p50": 6,
+                "p95": 61,
+                "max": 164
+              },
+              "empty_distance_m": 17700.0,
+              "total_distance_m": 108050.0,
+              "empty_mileage_ratio": 0.16381304951411382,
+              "unmatched_reasons": {}
+            }
+          ],
+          "wait_reduction_fraction": 0.012884615384615453,
+          "success_rate_drop_pp": 0.0,
+          "target_met": false
+        },
+        "PEAK": {
+          "strategies": {
+            "D12_NEAREST_GREEDY_V1": {
+              "orders": 400,
+              "accepted": 228,
+              "success_rate": 0.57,
+              "unaccepted_fraction": 0.43000000000000005,
+              "accept_wait_s": {
+                "count": 228,
+                "mean": 39.55263157894737,
+                "p50": 6,
+                "p95": 257,
+                "max": 294
+              },
+              "pickup_wait_s": {
+                "count": 228,
+                "mean": 185.06848745074666,
+                "p50": 111.18163407961987,
+                "p95": 661.0427351777482,
+                "max": 1040.636599710736
+              },
+              "censored_wait_s": {
+                "count": 400,
+                "mean": 151.545,
+                "p50": 143,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 208300.0,
+              "total_distance_m": 672000.0,
+              "empty_mileage_ratio": 0.3099702380952381,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 150,
+                "DRIVER_REJECTED": 6,
+                "ACCEPT_DEADLINE": 7,
+                "WAIT_CAPACITY": 9
+              }
+            },
+            "D09_HUNGARIAN_V1": {
+              "orders": 400,
+              "accepted": 238,
+              "success_rate": 0.595,
+              "unaccepted_fraction": 0.405,
+              "accept_wait_s": {
+                "count": 238,
+                "mean": 45.35294117647059,
+                "p50": 6,
+                "p95": 251,
+                "max": 294
+              },
+              "pickup_wait_s": {
+                "count": 238,
+                "mean": 108.26437606312622,
+                "p50": 29.0,
+                "p95": 372.40846632110214,
+                "max": 632.0006987633977
+              },
+              "censored_wait_s": {
+                "count": 400,
+                "mean": 148.485,
+                "p50": 138,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 97350.0,
+              "total_distance_m": 592550.0,
+              "empty_mileage_ratio": 0.16428993333895875,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 131,
+                "DRIVER_REJECTED": 5,
+                "WAIT_CAPACITY": 17,
+                "ACCEPT_DEADLINE": 9
+              }
+            }
+          },
+          "trials": [
+            {
+              "seed": 42,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 26,
+              "success_rate": 0.65,
+              "unaccepted_fraction": 0.35,
+              "accept_wait_s": {
+                "count": 26,
+                "mean": 57.03846153846154,
+                "p50": 6,
+                "p95": 289,
+                "max": 290
+              },
+              "pickup_wait_s": {
+                "count": 26,
+                "mean": 200.66455102716145,
+                "p50": 6.0,
+                "p95": 661.0427351777482,
+                "max": 730.213975484409
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 142.075,
+                "p50": 64,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 24950.0,
+              "total_distance_m": 74800.0,
+              "empty_mileage_ratio": 0.3335561497326203,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 14
+              }
+            },
+            {
+              "seed": 43,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 23,
+              "success_rate": 0.575,
+              "unaccepted_fraction": 0.42500000000000004,
+              "accept_wait_s": {
+                "count": 23,
+                "mean": 38.04347826086956,
+                "p50": 6,
+                "p95": 191,
+                "max": 275
+              },
+              "pickup_wait_s": {
+                "count": 23,
+                "mean": 143.6191067095814,
+                "p50": 6.0,
+                "p95": 459.4158997834661,
+                "max": 638.273037314117
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 149.375,
+                "p50": 148,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 14750.0,
+              "total_distance_m": 67450.0,
+              "empty_mileage_ratio": 0.21868050407709413,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 17
+              }
+            },
+            {
+              "seed": 44,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 28,
+              "success_rate": 0.7,
+              "unaccepted_fraction": 0.30000000000000004,
+              "accept_wait_s": {
+                "count": 28,
+                "mean": 73.75,
+                "p50": 6,
+                "p95": 286,
+                "max": 288
+              },
+              "pickup_wait_s": {
+                "count": 28,
+                "mean": 218.22371871833562,
+                "p50": 106.48265245948068,
+                "p95": 937.2500516927574,
+                "max": 1040.636599710736
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 141.625,
+                "p50": 41,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 23150.0,
+              "total_distance_m": 69800.0,
+              "empty_mileage_ratio": 0.3316618911174785,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1,
+                "ROUTE_UNREACHABLE": 8,
+                "ACCEPT_DEADLINE": 2,
+                "WAIT_CAPACITY": 1
+              }
+            },
+            {
+              "seed": 45,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 24,
+              "success_rate": 0.6,
+              "unaccepted_fraction": 0.4,
+              "accept_wait_s": {
+                "count": 24,
+                "mean": 38.25,
+                "p50": 5,
+                "p95": 233,
+                "max": 257
+              },
+              "pickup_wait_s": {
+                "count": 24,
+                "mean": 176.4059594906784,
+                "p50": 101.98949798099059,
+                "p95": 514.5382457922076,
+                "max": 783.8146054505082
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 142.95,
+                "p50": 33,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 21450.0,
+              "total_distance_m": 73700.0,
+              "empty_mileage_ratio": 0.291044776119403,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 14,
+                "DRIVER_REJECTED": 2
+              }
+            },
+            {
+              "seed": 46,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 24,
+              "success_rate": 0.6,
+              "unaccepted_fraction": 0.4,
+              "accept_wait_s": {
+                "count": 24,
+                "mean": 35.541666666666664,
+                "p50": 6,
+                "p95": 211,
+                "max": 227
+              },
+              "pickup_wait_s": {
+                "count": 24,
+                "mean": 187.87419602026503,
+                "p50": 35.0,
+                "p95": 661.8208590678655,
+                "max": 725.9361112261729
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 141.325,
+                "p50": 35,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 22500.0,
+              "total_distance_m": 74200.0,
+              "empty_mileage_ratio": 0.3032345013477089,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 2,
+                "ACCEPT_DEADLINE": 2,
+                "WAIT_CAPACITY": 3,
+                "ROUTE_UNREACHABLE": 9
+              }
+            },
+            {
+              "seed": 47,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 22,
+              "success_rate": 0.55,
+              "unaccepted_fraction": 0.44999999999999996,
+              "accept_wait_s": {
+                "count": 22,
+                "mean": 28.363636363636363,
+                "p50": 6,
+                "p95": 200,
+                "max": 262
+              },
+              "pickup_wait_s": {
+                "count": 22,
+                "mean": 160.49554177332706,
+                "p50": 113.92396895535808,
+                "p95": 558.9437168661166,
+                "max": 760.4150402610571
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 150.6,
+                "p50": 32,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 18050.0,
+              "total_distance_m": 64000.0,
+              "empty_mileage_ratio": 0.28203125,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 18
+              }
+            },
+            {
+              "seed": 48,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 18,
+              "success_rate": 0.45,
+              "unaccepted_fraction": 0.55,
+              "accept_wait_s": {
+                "count": 18,
+                "mean": 26.38888888888889,
+                "p50": 5,
+                "p95": 142,
+                "max": 142
+              },
+              "pickup_wait_s": {
+                "count": 18,
+                "mean": 167.965781998953,
+                "p50": 135.98731246395317,
+                "p95": 546.6475681173495,
+                "max": 546.6475681173495
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 176.875,
+                "p50": 300,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 17400.0,
+              "total_distance_m": 52900.0,
+              "empty_mileage_ratio": 0.32892249527410206,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 22
+              }
+            },
+            {
+              "seed": 49,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 19,
+              "success_rate": 0.475,
+              "unaccepted_fraction": 0.525,
+              "accept_wait_s": {
+                "count": 19,
+                "mean": 26.894736842105264,
+                "p50": 6,
+                "p95": 244,
+                "max": 244
+              },
+              "pickup_wait_s": {
+                "count": 19,
+                "mean": 177.02236604055412,
+                "p50": 112.57470792860134,
+                "p95": 713.3946733568946,
+                "max": 713.3946733568946
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 170.275,
+                "p50": 300,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 17000.0,
+              "total_distance_m": 59250.0,
+              "empty_mileage_ratio": 0.2869198312236287,
+              "unmatched_reasons": {
+                "ACCEPT_DEADLINE": 3,
+                "ROUTE_UNREACHABLE": 13,
+                "WAIT_CAPACITY": 5
+              }
+            },
+            {
+              "seed": 50,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 22,
+              "success_rate": 0.55,
+              "unaccepted_fraction": 0.44999999999999996,
+              "accept_wait_s": {
+                "count": 22,
+                "mean": 37.27272727272727,
+                "p50": 6,
+                "p95": 283,
+                "max": 294
+              },
+              "pickup_wait_s": {
+                "count": 22,
+                "mean": 202.45041287523023,
+                "p50": 178.05762167588972,
+                "p95": 445.8541878832719,
+                "max": 481.61351842377724
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 155.5,
+                "p50": 55,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 23000.0,
+              "total_distance_m": 66600.0,
+              "empty_mileage_ratio": 0.34534534534534533,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 17,
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 51,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 22,
+              "success_rate": 0.55,
+              "unaccepted_fraction": 0.44999999999999996,
+              "accept_wait_s": {
+                "count": 22,
+                "mean": 17.90909090909091,
+                "p50": 5,
+                "p95": 140,
+                "max": 145
+              },
+              "pickup_wait_s": {
+                "count": 22,
+                "mean": 202.2949758339856,
+                "p50": 124.167913937077,
+                "p95": 513.3510165961134,
+                "max": 668.1036308419201
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 144.85,
+                "p50": 6,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 26050.0,
+              "total_distance_m": 69300.0,
+              "empty_mileage_ratio": 0.3759018759018759,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 18
+              }
+            },
+            {
+              "seed": 42,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 26,
+              "success_rate": 0.65,
+              "unaccepted_fraction": 0.35,
+              "accept_wait_s": {
+                "count": 26,
+                "mean": 50.76923076923077,
+                "p50": 6,
+                "p95": 271,
+                "max": 292
+              },
+              "pickup_wait_s": {
+                "count": 26,
+                "mean": 74.89216139842232,
+                "p50": 6.0,
+                "p95": 271.0,
+                "max": 292.0
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 138,
+                "p50": 39,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 3750.0,
+              "total_distance_m": 53500.0,
+              "empty_mileage_ratio": 0.07009345794392523,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 14
+              }
+            },
+            {
+              "seed": 43,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 23,
+              "success_rate": 0.575,
+              "unaccepted_fraction": 0.42500000000000004,
+              "accept_wait_s": {
+                "count": 23,
+                "mean": 37.26086956521739,
+                "p50": 6,
+                "p95": 192,
+                "max": 275
+              },
+              "pickup_wait_s": {
+                "count": 23,
+                "mean": 97.8773437580057,
+                "p50": 6.0,
+                "p95": 316.5542785918958,
+                "max": 366.7379419908911
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 148.925,
+                "p50": 138,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 9400.0,
+              "total_distance_m": 65300.0,
+              "empty_mileage_ratio": 0.1439509954058193,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 17
+              }
+            },
+            {
+              "seed": 44,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 30,
+              "success_rate": 0.75,
+              "unaccepted_fraction": 0.25,
+              "accept_wait_s": {
+                "count": 30,
+                "mean": 75.6,
+                "p50": 6,
+                "p95": 261,
+                "max": 280
+              },
+              "pickup_wait_s": {
+                "count": 30,
+                "mean": 114.97126787598995,
+                "p50": 6.0,
+                "p95": 389.9631304990575,
+                "max": 422.89696023458794
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 131.7,
+                "p50": 6,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 7850.0,
+              "total_distance_m": 61000.0,
+              "empty_mileage_ratio": 0.12868852459016394,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 7,
+                "DRIVER_REJECTED": 1,
+                "WAIT_CAPACITY": 1,
+                "ACCEPT_DEADLINE": 1
+              }
+            },
+            {
+              "seed": 45,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 25,
+              "success_rate": 0.625,
+              "unaccepted_fraction": 0.375,
+              "accept_wait_s": {
+                "count": 25,
+                "mean": 48.16,
+                "p50": 6,
+                "p95": 263,
+                "max": 287
+              },
+              "pickup_wait_s": {
+                "count": 25,
+                "mean": 102.60678294516796,
+                "p50": 99.0,
+                "p95": 287.0,
+                "max": 289.9820209141881
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 142.6,
+                "p50": 32,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 8350.0,
+              "total_distance_m": 62900.0,
+              "empty_mileage_ratio": 0.1327503974562798,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 14,
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 46,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 24,
+              "success_rate": 0.6,
+              "unaccepted_fraction": 0.4,
+              "accept_wait_s": {
+                "count": 24,
+                "mean": 41.208333333333336,
+                "p50": 6,
+                "p95": 222,
+                "max": 294
+              },
+              "pickup_wait_s": {
+                "count": 24,
+                "mean": 94.71737067179781,
+                "p50": 33.0,
+                "p95": 222.0,
+                "max": 479.74220204430605
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 144.725,
+                "p50": 35,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 8400.0,
+              "total_distance_m": 64150.0,
+              "empty_mileage_ratio": 0.1309431021044427,
+              "unmatched_reasons": {
+                "WAIT_CAPACITY": 4,
+                "ROUTE_UNREACHABLE": 10,
+                "DRIVER_REJECTED": 1,
+                "ACCEPT_DEADLINE": 1
+              }
+            },
+            {
+              "seed": 47,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 25,
+              "success_rate": 0.625,
+              "unaccepted_fraction": 0.375,
+              "accept_wait_s": {
+                "count": 25,
+                "mean": 53.2,
+                "p50": 6,
+                "p95": 262,
+                "max": 272
+              },
+              "pickup_wait_s": {
+                "count": 25,
+                "mean": 131.12399066372456,
+                "p50": 145.5507051302513,
+                "p95": 298.7496912783008,
+                "max": 434.65211725330175
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 145.75,
+                "p50": 50,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 11950.0,
+              "total_distance_m": 59850.0,
+              "empty_mileage_ratio": 0.1996658312447786,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 15
+              }
+            },
+            {
+              "seed": 48,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 18,
+              "success_rate": 0.45,
+              "unaccepted_fraction": 0.55,
+              "accept_wait_s": {
+                "count": 18,
+                "mean": 23.333333333333332,
+                "p50": 6,
+                "p95": 142,
+                "max": 142
+              },
+              "pickup_wait_s": {
+                "count": 18,
+                "mean": 82.24823795162024,
+                "p50": 6.0,
+                "p95": 632.0006987633977,
+                "max": 632.0006987633977
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 175.5,
+                "p50": 300,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 6800.0,
+              "total_distance_m": 44400.0,
+              "empty_mileage_ratio": 0.15315315315315314,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1,
+                "WAIT_CAPACITY": 11,
+                "ROUTE_UNREACHABLE": 6,
+                "ACCEPT_DEADLINE": 4
+              }
+            },
+            {
+              "seed": 49,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 22,
+              "success_rate": 0.55,
+              "unaccepted_fraction": 0.44999999999999996,
+              "accept_wait_s": {
+                "count": 22,
+                "mean": 46.22727272727273,
+                "p50": 6,
+                "p95": 242,
+                "max": 251
+              },
+              "pickup_wait_s": {
+                "count": 22,
+                "mean": 82.60718489253964,
+                "p50": 21.0,
+                "p95": 251.0,
+                "max": 376.5156015211743
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 160.425,
+                "p50": 211,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 4950.0,
+              "total_distance_m": 53300.0,
+              "empty_mileage_ratio": 0.09287054409005628,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 18
+              }
+            },
+            {
+              "seed": 50,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 22,
+              "success_rate": 0.55,
+              "unaccepted_fraction": 0.44999999999999996,
+              "accept_wait_s": {
+                "count": 22,
+                "mean": 32,
+                "p50": 6,
+                "p95": 239,
+                "max": 294
+              },
+              "pickup_wait_s": {
+                "count": 22,
+                "mean": 138.16069286963605,
+                "p50": 130.9239407528738,
+                "p95": 375.031558647884,
+                "max": 386.82402499926695
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 152.6,
+                "p50": 30,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 15150.0,
+              "total_distance_m": 60950.0,
+              "empty_mileage_ratio": 0.24856439704675964,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 13,
+                "ACCEPT_DEADLINE": 3,
+                "DRIVER_REJECTED": 1,
+                "WAIT_CAPACITY": 1
+              }
+            },
+            {
+              "seed": 51,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 23,
+              "success_rate": 0.575,
+              "unaccepted_fraction": 0.42500000000000004,
+              "accept_wait_s": {
+                "count": 23,
+                "mean": 29.782608695652176,
+                "p50": 5,
+                "p95": 193,
+                "max": 246
+              },
+              "pickup_wait_s": {
+                "count": 23,
+                "mean": 159.37219711777144,
+                "p50": 146.31928505878764,
+                "p95": 411.0493231201127,
+                "max": 416.83984831403484
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 144.625,
+                "p50": 6,
+                "p95": 300,
+                "max": 300
+              },
+              "empty_distance_m": 20750.0,
+              "total_distance_m": 67200.0,
+              "empty_mileage_ratio": 0.3087797619047619,
+              "unmatched_reasons": {
+                "ROUTE_UNREACHABLE": 17
+              }
+            }
+          ],
+          "wait_reduction_fraction": -0.14664788070916981,
+          "success_rate_drop_pp": -2.500000000000002,
+          "target_met": false
+        },
+        "UNEVEN": {
+          "strategies": {
+            "D12_NEAREST_GREEDY_V1": {
+              "orders": 400,
+              "accepted": 393,
+              "success_rate": 0.9825,
+              "unaccepted_fraction": 0.01749999999999996,
+              "accept_wait_s": {
+                "count": 393,
+                "mean": 10.048346055979644,
+                "p50": 6,
+                "p95": 36,
+                "max": 70
+              },
+              "pickup_wait_s": {
+                "count": 393,
+                "mean": 612.2074344133172,
+                "p50": 607.2246929687874,
+                "p95": 734.577589042459,
+                "max": 785.7611505443224
+              },
+              "censored_wait_s": {
+                "count": 400,
+                "mean": 15.1225,
+                "p50": 6,
+                "p95": 40,
+                "max": 300
+              },
+              "empty_distance_m": 1493400.0,
+              "total_distance_m": 2313200.0,
+              "empty_mileage_ratio": 0.6455991699809788,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 7
+              }
+            },
+            "D09_HUNGARIAN_V1": {
+              "orders": 400,
+              "accepted": 393,
+              "success_rate": 0.9825,
+              "unaccepted_fraction": 0.01749999999999996,
+              "accept_wait_s": {
+                "count": 393,
+                "mean": 8.366412213740459,
+                "p50": 6,
+                "p95": 36,
+                "max": 64
+              },
+              "pickup_wait_s": {
+                "count": 393,
+                "mean": 611.5659827509113,
+                "p50": 608.9866308239522,
+                "p95": 723.3259125719902,
+                "max": 798.814332853593
+              },
+              "censored_wait_s": {
+                "count": 400,
+                "mean": 13.47,
+                "p50": 6,
+                "p95": 36,
+                "max": 300
+              },
+              "empty_distance_m": 1493400.0,
+              "total_distance_m": 2317050.0,
+              "empty_mileage_ratio": 0.6445264452644527,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 7
+              }
+            }
+          },
+          "trials": [
+            {
+              "seed": 42,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 11.95,
+                "p50": 6,
+                "p95": 36,
+                "max": 69
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 610.5883221723755,
+                "p50": 611.8401506572735,
+                "p95": 699.0373483789273,
+                "max": 739.9701732264901
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 11.95,
+                "p50": 6,
+                "p95": 36,
+                "max": 69
+              },
+              "empty_distance_m": 152000.0,
+              "total_distance_m": 239350.0,
+              "empty_mileage_ratio": 0.6350532692709422,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 43,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 10.820512820512821,
+                "p50": 6,
+                "p95": 56,
+                "max": 70
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 614.8299225808342,
+                "p50": 611.9504495207664,
+                "p95": 734.3313558353814,
+                "max": 734.577589042459
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 18.05,
+                "p50": 6,
+                "p95": 56,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 225050.0,
+              "empty_mileage_ratio": 0.6585203288158187,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 44,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 7.153846153846154,
+                "p50": 6,
+                "p95": 35,
+                "max": 36
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 596.5411798421657,
+                "p50": 600.4420602664381,
+                "p95": 743.7996867283283,
+                "max": 747.9768467179604
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 14.475,
+                "p50": 6,
+                "p95": 35,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 234600.0,
+              "empty_mileage_ratio": 0.6317135549872123,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 45,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 8.128205128205128,
+                "p50": 6,
+                "p95": 35,
+                "max": 46
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 609.4586406631266,
+                "p50": 604.2656467533686,
+                "p95": 738.2331945995841,
+                "max": 778.2225314311252
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 15.425,
+                "p50": 6,
+                "p95": 35,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 221550.0,
+              "empty_mileage_ratio": 0.6689234935680434,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 46,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 13.487179487179487,
+                "p50": 6,
+                "p95": 40,
+                "max": 65
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 611.776099366594,
+                "p50": 601.8749882592017,
+                "p95": 768.1818079959063,
+                "max": 785.7611505443224
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 20.65,
+                "p50": 6,
+                "p95": 40,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 231450.0,
+              "empty_mileage_ratio": 0.6403110823071938,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 47,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 11.925,
+                "p50": 5,
+                "p95": 39,
+                "max": 47
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 613.1824042110604,
+                "p50": 608.2475210202533,
+                "p95": 743.1016023077616,
+                "max": 759.0063718550681
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 11.925,
+                "p50": 5,
+                "p95": 39,
+                "max": 47
+              },
+              "empty_distance_m": 152000.0,
+              "total_distance_m": 238850.0,
+              "empty_mileage_ratio": 0.6363826669457818,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 48,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 8.58974358974359,
+                "p50": 6,
+                "p95": 35,
+                "max": 36
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 620.2489432225608,
+                "p50": 605.1230484126307,
+                "p95": 768.460795056327,
+                "max": 772.1583476834995
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 15.875,
+                "p50": 6,
+                "p95": 35,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 227000.0,
+              "empty_mileage_ratio": 0.652863436123348,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 49,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 8.725,
+                "p50": 6,
+                "p95": 36,
+                "max": 45
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 609.1582009648986,
+                "p50": 606.8053946106847,
+                "p95": 707.3990974025511,
+                "max": 714.6135577456554
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 8.725,
+                "p50": 6,
+                "p95": 36,
+                "max": 45
+              },
+              "empty_distance_m": 152000.0,
+              "total_distance_m": 233300.0,
+              "empty_mileage_ratio": 0.6515216459494213,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 50,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 8.179487179487179,
+                "p50": 6,
+                "p95": 36,
+                "max": 49
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 619.6965436527818,
+                "p50": 618.5879535322655,
+                "p95": 743.2674955441416,
+                "max": 747.7281239738722
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 15.475,
+                "p50": 6,
+                "p95": 36,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 235500.0,
+              "empty_mileage_ratio": 0.6292993630573248,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 51,
+              "strategy": "D12_NEAREST_GREEDY_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 11.461538461538462,
+                "p50": 6,
+                "p95": 52,
+                "max": 68
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 616.6887894027134,
+                "p50": 613.9934411508456,
+                "p95": 742.4289109094393,
+                "max": 753.2401411167546
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 18.675,
+                "p50": 6,
+                "p95": 52,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 226550.0,
+              "empty_mileage_ratio": 0.654160229529905,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 42,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 10.45,
+                "p50": 6,
+                "p95": 36,
+                "max": 54
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 600.2296165667896,
+                "p50": 595.2603471753654,
+                "p95": 667.5226423493013,
+                "max": 737.9939794724722
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 10.45,
+                "p50": 6,
+                "p95": 36,
+                "max": 54
+              },
+              "empty_distance_m": 152000.0,
+              "total_distance_m": 239350.0,
+              "empty_mileage_ratio": 0.6350532692709422,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 43,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 7.128205128205129,
+                "p50": 6,
+                "p95": 35,
+                "max": 36
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 606.4810145320329,
+                "p50": 602.3198692499598,
+                "p95": 718.8943079242816,
+                "max": 726.7025440681826
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 14.45,
+                "p50": 6,
+                "p95": 35,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 228100.0,
+              "empty_mileage_ratio": 0.6497150372643578,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 44,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 9.435897435897436,
+                "p50": 6,
+                "p95": 36,
+                "max": 64
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 626.9087811958537,
+                "p50": 633.5756792926602,
+                "p95": 724.9141395683915,
+                "max": 731.4555334591726
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 16.7,
+                "p50": 6,
+                "p95": 36,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 235200.0,
+              "empty_mileage_ratio": 0.6301020408163265,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 45,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 10.333333333333334,
+                "p50": 6,
+                "p95": 36,
+                "max": 42
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 608.4360490925687,
+                "p50": 618.5501244622276,
+                "p95": 706.2971218441626,
+                "max": 728.8627226388459
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 17.575,
+                "p50": 6,
+                "p95": 36,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 222550.0,
+              "empty_mileage_ratio": 0.6659177712873512,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 46,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 8.666666666666666,
+                "p50": 6,
+                "p95": 36,
+                "max": 40
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 610.7816550871358,
+                "p50": 611.5673881407608,
+                "p95": 697.2050380234656,
+                "max": 788.6470055995175
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 15.95,
+                "p50": 6,
+                "p95": 36,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 231450.0,
+              "empty_mileage_ratio": 0.6403110823071938,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 47,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 10.153846153846153,
+                "p50": 6,
+                "p95": 36,
+                "max": 40
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 611.7536549962456,
+                "p50": 606.6652151122262,
+                "p95": 737.9729039398935,
+                "max": 746.7073696654858
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 17.4,
+                "p50": 6,
+                "p95": 36,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 234250.0,
+              "empty_mileage_ratio": 0.6326574172892209,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 48,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 5.512820512820513,
+                "p50": 6,
+                "p95": 6,
+                "max": 6
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 607.1344724945817,
+                "p50": 610.8441197754746,
+                "p95": 732.8738236820923,
+                "max": 747.0568403351608
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 12.875,
+                "p50": 6,
+                "p95": 6,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 226700.0,
+              "empty_mileage_ratio": 0.6537273930304367,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 49,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 8.875,
+                "p50": 5,
+                "p95": 36,
+                "max": 51
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 612.9602860775269,
+                "p50": 602.8842905684571,
+                "p95": 721.7711027552864,
+                "max": 736.9420483798107
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 8.875,
+                "p50": 5,
+                "p95": 36,
+                "max": 51
+              },
+              "empty_distance_m": 152000.0,
+              "total_distance_m": 233300.0,
+              "empty_mileage_ratio": 0.6515216459494213,
+              "unmatched_reasons": {}
+            },
+            {
+              "seed": 50,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 39,
+              "success_rate": 0.975,
+              "unaccepted_fraction": 0.025000000000000022,
+              "accept_wait_s": {
+                "count": 39,
+                "mean": 7.487179487179487,
+                "p50": 5,
+                "p95": 36,
+                "max": 54
+              },
+              "pickup_wait_s": {
+                "count": 39,
+                "mean": 615.1506528033067,
+                "p50": 606.8031624176581,
+                "p95": 730.6560536101555,
+                "max": 750.056440079352
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 14.8,
+                "p50": 5,
+                "p95": 36,
+                "max": 300
+              },
+              "empty_distance_m": 148200.0,
+              "total_distance_m": 233100.0,
+              "empty_mileage_ratio": 0.6357786357786358,
+              "unmatched_reasons": {
+                "DRIVER_REJECTED": 1
+              }
+            },
+            {
+              "seed": 51,
+              "strategy": "D09_HUNGARIAN_V1",
+              "orders": 40,
+              "accepted": 40,
+              "success_rate": 1.0,
+              "unaccepted_fraction": 0.0,
+              "accept_wait_s": {
+                "count": 40,
+                "mean": 5.625,
+                "p50": 6,
+                "p95": 6,
+                "max": 6
+              },
+              "pickup_wait_s": {
+                "count": 40,
+                "mean": 615.9657546867049,
+                "p50": 597.2382692028805,
+                "p95": 732.2994841035302,
+                "max": 798.814332853593
+              },
+              "censored_wait_s": {
+                "count": 40,
+                "mean": 5.625,
+                "p50": 6,
+                "p95": 6,
+                "max": 6
+              },
+              "empty_distance_m": 152000.0,
+              "total_distance_m": 233050.0,
+              "empty_mileage_ratio": 0.6522205535292855,
+              "unmatched_reasons": {}
+            }
+          ],
+          "wait_reduction_fraction": 0.16738414788554065,
+          "success_rate_drop_pp": 0.0,
+          "target_met": true
+        }
+      },
+      "simulator": "d12-dispatch-sim-v1",
+      "weights": "pickup-30-40-rating-15-load-15-v1",
+      "scope": "Synthetic offline offers; 2s polling, 5s acceptance/30s rejection, 300s deadline. Waits are conditional on acceptance; censored waits and nonacceptance are separate. Mileage is the full committed pickup/service distance, including trips finishing after the offer horizon. No real-driver behavior or live transaction performance is inferred."
+    },
+    "eta": {
+      "segments": {
+        "PICKUP": {
+          "rf": {
+            "count": 375,
+            "predicted_count": 375,
+            "failure_count": 0,
+            "zero_label_count": 0,
+            "mae_minutes": 0.608068650662297,
+            "mape_percent": 12.66608302587057,
+            "positive_label_count": 375
+          },
+          "historical": {
+            "count": 375,
+            "predicted_count": 375,
+            "failure_count": 0,
+            "zero_label_count": 0,
+            "mae_minutes": 0.6013035481406465,
+            "mape_percent": 12.530120914279937,
+            "positive_label_count": 375
+          },
+          "served": {
+            "count": 375,
+            "predicted_count": 375,
+            "failure_count": 0,
+            "zero_label_count": 0,
+            "mae_minutes": 0.608068650662297,
+            "mape_percent": 12.66608302587057,
+            "positive_label_count": 375
+          },
+          "fallback_count": 0,
+          "latency_ms": {
+            "count": 375,
+            "mean": 0.2783570666021357,
+            "p50": 0.24729999859118834,
+            "p95": 0.3980999972554855,
+            "max": 3.158899999107234
+          },
+          "target_met": true,
+          "mae_improves_baseline": false
+        },
+        "SERVICE": {
+          "rf": {
+            "count": 375,
+            "predicted_count": 375,
+            "failure_count": 0,
+            "zero_label_count": 0,
+            "mae_minutes": 0.650666019052447,
+            "mape_percent": 13.483413321420109,
+            "positive_label_count": 375
+          },
+          "historical": {
+            "count": 375,
+            "predicted_count": 375,
+            "failure_count": 0,
+            "zero_label_count": 0,
+            "mae_minutes": 0.6392046658233745,
+            "mape_percent": 13.555608336620795,
+            "positive_label_count": 375
+          },
+          "served": {
+            "count": 375,
+            "predicted_count": 375,
+            "failure_count": 0,
+            "zero_label_count": 0,
+            "mae_minutes": 0.650666019052447,
+            "mape_percent": 13.483413321420109,
+            "positive_label_count": 375
+          },
+          "fallback_count": 0,
+          "latency_ms": {
+            "count": 375,
+            "mean": 0.2688391999496768,
+            "p50": 0.2497000023140572,
+            "p95": 0.4010999982710928,
+            "max": 0.6525000062538311
+          },
+          "target_met": true,
+          "mae_improves_baseline": false
+        }
+      },
+      "test_count": 750,
+      "training_performed": false,
+      "dataset": {
+        "manifest_sha256": "01df676aeac1eac40e69352a205d9efafc7df9dbea5a778a43cc75907d765047",
+        "trajectories_sha256": "ceb9ec1ce7bd86bf4f142db2f0cbeea06c82df7174a5785bfdd2ebfceb59cae2",
+        "counts": {
+          "train": 3500,
+          "validation": 750,
+          "test": 750
+        },
+        "minimum_satisfied": true,
+        "batches": [
+          {
+            "batch_id": "batch-20270102",
+            "split": "train",
+            "date": "2027-01-02",
+            "count": 500
+          },
+          {
+            "batch_id": "batch-20270103",
+            "split": "train",
+            "date": "2027-01-03",
+            "count": 500
+          },
+          {
+            "batch_id": "batch-20270104",
+            "split": "train",
+            "date": "2027-01-04",
+            "count": 500
+          },
+          {
+            "batch_id": "batch-20270105",
+            "split": "train",
+            "date": "2027-01-05",
+            "count": 500
+          },
+          {
+            "batch_id": "batch-20270106",
+            "split": "train",
+            "date": "2027-01-06",
+            "count": 500
+          },
+          {
+            "batch_id": "batch-20270107",
+            "split": "train",
+            "date": "2027-01-07",
+            "count": 500
+          },
+          {
+            "batch_id": "batch-20270108",
+            "split": "train",
+            "date": "2027-01-08",
+            "count": 500
+          },
+          {
+            "batch_id": "batch-20270109",
+            "split": "validation",
+            "date": "2027-01-09",
+            "count": 375
+          },
+          {
+            "batch_id": "batch-20270110",
+            "split": "validation",
+            "date": "2027-01-10",
+            "count": 375
+          },
+          {
+            "batch_id": "batch-20270111",
+            "split": "test",
+            "date": "2027-01-11",
+            "count": 375
+          },
+          {
+            "batch_id": "batch-20270112",
+            "split": "test",
+            "date": "2027-01-12",
+            "count": 375
+          }
+        ],
+        "network_version": "campus-demo-v1",
+        "simulator_version": "sim-c10-v1",
+        "seed": 42
+      },
+      "model_version": "rf-e689d0fd957e91fd78f59874",
+      "synthetic": true,
+      "scope": "Locked date/batch test; offline prediction clock equals departure. Re-evaluation only, no refit or parameter selection; synthetic accuracy is not real-road accuracy."
+    },
+    "routing": {
+      "count": 100,
+      "correct_count": 100,
+      "unreachable_count": 47,
+      "latency_ms": {
+        "count": 100,
+        "mean": 0.011944000361836515,
+        "p50": 0.009800001862458885,
+        "p95": 0.02099999983329326,
+        "max": 0.050000002374872565
+      },
+      "nodes": 11,
+      "edges": 18,
+      "target_met": true,
+      "scope": "Registered network only; graph size is reported and is not a 1000/5000-node benchmark."
+    },
+    "dispatch_performance": {
+      "python": "3.14.4",
+      "platform": "Windows-11-10.0.26200-SP0",
+      "sqlite": "3.50.4",
+      "algorithm": "D09_HUNGARIAN_V1",
+      "weights": "pickup-30-40-rating-15-load-15-v1",
+      "simulator": "sim-c10-v1",
+      "seed": 42,
+      "size": 200,
+      "offers_per_round": 199,
+      "waiting_per_round": 1,
+      "wait_reasons": {
+        "WAIT_CAPACITY": 1
+      },
+      "repeats": 30,
+      "network": "campus-demo-v1",
+      "nodes": 11,
+      "edges": 18,
+      "historical": "synthetic-observations-v1",
+      "milliseconds": {
+        "snapshot": {
+          "avg": 61.577,
+          "p95": 87.211,
+          "max": 109.83
+        },
+        "routing": {
+          "avg": 12.028,
+          "p95": 19.925,
+          "max": 19.96
+        },
+        "prediction": {
+          "avg": 0.824,
+          "p95": 1.423,
+          "max": 1.863
+        },
+        "matrix": {
+          "avg": 43.353,
+          "p95": 73.485,
+          "max": 81.071
+        },
+        "solve": {
+          "avg": 356.216,
+          "p95": 501.809,
+          "max": 511.528
+        },
+        "commit": {
+          "avg": 82.875,
+          "p95": 113.165,
+          "max": 181.696
+        },
+        "total": {
+          "avg": 562.615,
+          "p95": 783.428,
+          "max": 789.781
+        }
+      },
+      "totals_ms": [
+        789.781,
+        768.5,
+        621.977,
+        621.482,
+        719.208,
+        494.835,
+        687.045,
+        658.858,
+        611.179,
+        783.428,
+        410.843,
+        481.116,
+        694.903,
+        783.339,
+        471.225,
+        461.947,
+        482.088,
+        473.445,
+        417.59,
+        513.412,
+        551.354,
+        462.964,
+        486.051,
+        406.322,
+        528.673,
+        427.728,
+        420.084,
+        401.281,
+        607.461,
+        640.333
+      ],
+      "matching_sha256": "1e5cded6e149ca5ba0ffbe39f8358c24ce62d7322d2f89d27b9bb20abbae6832",
+      "scope": "C10 synthetic inputs; SQLite file, scan through transaction commits; excludes setup and restore; fixed D09 teaching benchmark, independent of registered network",
+      "target_met": true
+    }
+  },
+  "artifacts": [
+    {
+      "name": "dispatch.jsonl",
+      "sha256": "3734d04fd3ff5683b8a79b4b64011b4cf13b1b76a851d2d0b22fce61a9572d64",
+      "bytes": 784777,
+      "rows": 2400
+    },
+    {
+      "name": "eta-predictions.jsonl",
+      "sha256": "4d141df7ceeea0c7aa8be29d95850fd1a1886df5e10c892498089b3cde250bb5",
+      "bytes": 225834,
+      "rows": 750
+    },
+    {
+      "name": "routes.jsonl",
+      "sha256": "ef6eb4a35dc4a99b524cb71bac60cb25aaab29369cbebb9914369ab576526d66",
+      "bytes": 16425,
+      "rows": 100
+    },
+    {
+      "name": "performance.jsonl",
+      "sha256": "ce1b37e1e4bea80ae606a76721322b0d1aa13ecf245409e943497add284bbc31",
+      "bytes": 9335,
+      "rows": 30
+    },
+    {
+      "name": "report.json",
+      "sha256": "910e317e4fd3a34c8b0b794db34351bd668c491f36761d1f613ee6857921a257",
+      "bytes": 42132,
+      "rows": null
+    }
+  ],
+  "failure_code": null,
+  "artifact": null,
+  "rows": [],
+  "offset": 0,
+  "total_rows": 0
+}
