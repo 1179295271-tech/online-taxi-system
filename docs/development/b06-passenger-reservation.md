@@ -39,4 +39,4 @@ python scripts/check_team_plan.py
 - 实时推送替代轮询（A06/D10）待后续任务；当前按 3 秒轮询恢复。
 - 预约与即时全链路的浏览器演示（含 `python -m app.workers --scan-orders --watch` 每 2 秒扫描）由全组验收时联合演示。
 
-评审见 PR 链接（创建后补）。
+评审见 [PR #31](https://github.com/1179295271-tech/online-taxi-system/pull/31)，待 B/D 确认后把 B06 状态更新为 done。

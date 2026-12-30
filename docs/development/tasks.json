@@ -590,7 +590,7 @@
         "FR-12"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/31",
       "uses": [
         "POST /quotes",
         "POST /orders",
