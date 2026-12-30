@@ -1,6 +1,7 @@
 """Independent MySQL connections contend for one shared promotion, then reuse a release."""
 
 from datetime import UTC, datetime, timedelta
+from time import sleep
 from uuid import uuid4
 
 import pytest
@@ -55,6 +56,9 @@ def test_last_slot_has_one_winner_and_can_be_rebooked_after_cancel(environment, 
                     except BusinessError as exc:
                         if exc.code != "REQUEST_IN_PROGRESS" or attempt == 4:
                             raise
+                # Release the connection before retrying the same idempotent command.
+                # Stagger contenders so their retries do not repeatedly collide.
+                sleep(0.02 * (2**attempt) + 0.01 * slot)
 
         return invoke
 
@@ -72,7 +76,9 @@ def test_last_slot_has_one_winner_and_can_be_rebooked_after_cancel(environment, 
         for i, result in enumerate(results)
         if isinstance(result, BusinessError) and result.code == "PROMOTION_UNAVAILABLE"
     ]
-    assert len(denied) == len(contenders) - 1
+    assert len(denied) == len(contenders) - 1, [
+        result.code if isinstance(result, BusinessError) else "CREATED" for result in results
+    ]
     winner, order = winners[0]
     with factory() as db:
         assert db.get(Promotion, activity_id).reserved_count == 1
