@@ -45,6 +45,10 @@ C 的退款页面 → POST /admin/refunds（D 提供）→ C 工单授权 → A 
 
 支付后端见 [D05 说明](d05-payment-settlement.md)。B05 使用 createPayment/getPayment 和冻结账单；C06 从 settlement_entry 的 INCOME 事实读取收入，金额为本单实际实收，退款由 D08 独立冲正。D05 只核销 D07 已预留并结束复核的优惠，不承担优惠预留。A05 PaymentPort 调用在业务锁释放后执行；D05 用原渠道键查询恢复。A06 可消费带订单 version 的 payment_changed Outbox，发布扫描留 D10。
 
-## D06 预约与指派交接
+## D09 批量指派交接
+
+`order.schedule.scan` 逐单处理定时转换，再调用 [D09](d09-weighted-dispatch.md) 的 `DispatchService.propose` 生成只读建议。释放快照后由 `DispatchService.commit` 加锁并调用 C 的资格服务复核，订单服务在同一事务创建指派、占用司机、推进订单并写日志和 Outbox。拒绝和超时的司机在本订单周期内排除。D06 的单对 `schedule.propose` 仅保留为基础策略和兼容测试入口。B06 和 C04 的接口及司机应答流程不变。
+
+## D06 预约与指派交接（原基础策略）
 
 B06/C04 调用方法与 worker 运行见 [D06 说明](d06-scheduling.md)。`order.schedule.scan` 每单提交，消费 C 资格服务；`propose` 在同一事务创建指派、占用司机、推进订单并写日志/Outbox。司机通过 `GET /drivers/me` 获取本人 `pending_offer`，接受需订单版本和 offer_id，拒绝需 offer_id、原因和幂等键。D09 可替换候选计算，必须保留提交时锁序、资格复核、唯一有效指派和超时排除规则。
