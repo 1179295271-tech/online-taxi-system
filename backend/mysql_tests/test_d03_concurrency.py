@@ -36,7 +36,7 @@ def principal(db, identity):
     return Principal(db.get(UserAccount, identity[0]), db.get(AuthSession, identity[1]))
 
 
-def quoted(environment, passenger=0):
+def quoted(environment, passenger=0, *, promotion_version_id=None):
     factory, ids = environment
     with factory() as db:
         q = create_quote(
@@ -57,6 +57,7 @@ def quoted(environment, passenger=0):
                         "coord_system": "GCJ02",
                     },
                     "vehicle_type_id": str(ids["kind"]),
+                    "promotion_version_id": promotion_version_id,
                     "departure_at": datetime.now(UTC),
                 }
             ),

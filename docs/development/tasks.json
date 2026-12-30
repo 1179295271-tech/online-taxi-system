@@ -703,7 +703,7 @@
         "FR-25",
         "FR-26"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /quotes",

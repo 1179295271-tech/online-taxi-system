@@ -24,6 +24,7 @@ from app.modules.driver.models import DriverProfile, QualificationSubmission, Ve
 from app.modules.driver.service import driver_eligibility
 from app.modules.intelligent.models import RouteQuote
 
+from . import promotions
 from .models import DispatchOffer, OrderStatusLog, OutboxEvent, RequestDedup, RideOrder
 from .policies import OrderEvent, StatePolicyError, payload_digest, transition
 from .ports import EligibilityRequest
@@ -192,8 +193,6 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
         snapshot = quote.locations_json
         if snapshot.get("synthetic") and settings.app_env == "production":
             raise BusinessError(503, "ROUTE_UNAVAILABLE", "生产环境不能使用教学模拟报价")
-        if quote.promotion_version_id is not None:
-            raise BusinessError(409, "PROMOTION_UNAVAILABLE", "优惠占用将在 D07 接通")
         kind = db.get(VehicleType, int(snapshot["vehicle_type_id"]), populate_existing=True)
         if kind is None or not kind.enabled:
             raise changed("RULE_CHANGED")
@@ -219,7 +218,7 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
             vehicle_type_id=kind.id,
             quote_id=quote.id,
             pricing_rule_id=quote.pricing_rule_id,
-            promotion_version_id=None,
+            promotion_version_id=quote.promotion_version_id,
             order_type=OrderType.IMMEDIATE,
             status=OrderStatus.DISPATCHING,
             dispatch_at=now,
@@ -230,6 +229,8 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
         )
         db.add(order)
         db.flush()
+        if order.promotion_version_id is not None:
+            promotions.reserve(db, order, quote, now)
         emit(db, order, principal.account.id, "CREATE", None, "乘客创建即时订单")
         return order
 
@@ -412,6 +413,8 @@ def mutate(
             reason = "司机抢单"
         else:
             order.cancel_reason = command.reason
+            if order.promotion_version_id is not None:
+                promotions.locked_reservation(db, order).release("ORDER_CANCELLED", now)
             reason = command.reason
             if driver and driver.busy_order_id == order.id:
                 driver.busy_order_id = None
