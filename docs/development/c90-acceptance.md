@@ -75,4 +75,4 @@ cd frontend && pnpm exec vitest run src/views/driver/c06.test.ts src/views/admin
 - 待汇合：A90 的验收文档基于旧基线 `dev@a905742`，需其更新到最新 dev 的回归结果；B90（浏览器全流程）与 D90（并发/算法）尚未提交。全部通过后由组内从 dev 创建到 `main` 的发布 PR（当前远端尚无 `main` 分支，发布前先建 `main` 或由组长完成）。
 - 带优惠订单在运营报表中的逐笔对账（AC-08/AC-16）与 D90 联调时用其优惠订单样例补充；本表所列 C 侧统计口径已由 `test_c09_monitor.py` 用真实支付/结算流水验证。
 
-评审见 PR 链接（创建后补），A90/B90/D90 汇合后进入发布 PR。
+评审见 [PR #46](https://github.com/1179295271-tech/online-taxi-system/pull/46)，A90/B90/D90 汇合后进入发布 PR。
