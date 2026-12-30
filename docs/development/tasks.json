@@ -448,7 +448,7 @@
         "GET /drivers/me/reviews"
       ],
       "delivery": "docs/development/c06-driver-fulfillment.md",
-      "review_note": "C06履约页已交付（useTrip+Trip.vue：当前本人订单、到达/开始/结束按钮、接驾送达地图、实际观测与预测分开、REVIEW_REQUIRED提示、幂等键与版本冲突刷新）；收入（D05）与评价（B07）待提供方合入后补。"
+      "review_note": "C06履约页已交付（PR #27，useTrip+Trip.vue：到达/开始/结束、接驾送达地图、实测与预估分开、REVIEW_REQUIRED提示）；司机收入 GET /drivers/me/income（API-020）已按D05结算事实实现（汇总/流水/冲正+收入页）；评价查询（B07）待提供方合入后补。"
     },
     {
       "id": "A04",
