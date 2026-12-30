@@ -470,6 +470,7 @@ class AdminOrderDTO(ContractModel):
     billing_status: BillingStatus
     billing_review_reason: str | None
     payment_status: PaymentStatus | None
+    payment_id: Identifier | None
     open_tickets: Annotated[int, Field(ge=0, strict=True)]
     status_history: list[AdminOrderLogDTO]
 

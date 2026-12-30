@@ -33,6 +33,10 @@ export const router = createRouter({
       path: "/admin/reports",
       component: () => import("../views/admin/Reports.vue"),
     },
+    {
+      path: "/admin/refunds",
+      component: () => import("../views/admin/Refunds.vue"),
+    },
     { path: "/profile", component: () => import("../views/auth/Profile.vue") },
     { path: "/orders", component: () => import("../views/order/Orders.vue") },
     { path: "/:pathMatch(.*)*", redirect: "/login" },
