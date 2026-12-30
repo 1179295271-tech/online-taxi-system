@@ -16,6 +16,7 @@ from app.modules.intelligent.eta import EtaService, HistoricalBasis
 from app.modules.intelligent.models import RouteQuote
 from app.modules.intelligent.schemas import RouteDTO, SegmentType
 
+from . import promotions
 from .fare import FareService
 from .models import RideOrder
 from .observation import trip_observations
@@ -145,14 +146,17 @@ def command(
                 next_status = order.status
                 reason = f"结束请求转核查：{totals.reason}"
             else:
-                if order.promotion_version_id is not None:
-                    raise BusinessError(409, "PROMOTION_UNAVAILABLE", "优惠结束复核由 D07 接通")
                 pricing = PricingSnapshot.model_validate(quote.locations_json["pricing"])
                 if pricing.id != str(order.pricing_rule_id) or pricing.vehicle_type_id != str(
                     order.vehicle_type_id
                 ):
                     raise BusinessError(409, "PRICING_SNAPSHOT_INVALID", "锁定计价快照不一致，请核查")
                 fare = FareService().calculate(pricing, totals.distance_m, totals.duration_s, Decimal(0))
+                if order.promotion_version_id is not None:
+                    discount = promotions.final_discount(db, order, quote, Decimal(fare.total), now)
+                    fare = FareService().calculate(
+                        pricing, totals.distance_m, totals.duration_s, discount
+                    )
                 order.ended_at = now
                 order.actual_distance_m = totals.distance_m
                 order.actual_duration_s = totals.duration_s

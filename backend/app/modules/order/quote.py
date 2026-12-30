@@ -14,13 +14,12 @@ from app.modules.intelligent.models import RouteQuote
 from app.modules.intelligent.routing import RouteService
 from app.modules.intelligent.schemas import EtaMethod, SegmentType
 
+from . import promotions
 from .fare import FareService
 from .schemas import QuoteDTO, QuoteRequest
 
 
 def create_quote(db: Session, account_id: int, command: QuoteRequest) -> QuoteDTO:
-    if command.promotion_version_id is not None:
-        raise BusinessError(409, "PROMOTION_UNAVAILABLE", "优惠报价尚未接通，请移除优惠后重试")
     if command.vehicle_type_id not in {v.id for v in rule_catalog.vehicle_types(db)}:
         raise BusinessError(422, "VEHICLE_TYPE_UNAVAILABLE", "所选车型当前不可用")
     try:
@@ -45,9 +44,19 @@ def create_quote(db: Session, account_id: int, command: QuoteRequest) -> QuoteDT
     )
     if eta.method == EtaMethod.UNAVAILABLE:
         raise BusinessError(503, "ETA_UNAVAILABLE", "缺少有效历史速度，暂不能生成费用报价")
-    fare = FareService().calculate(
-        pricing, Decimal(str(route.distance_m)), Decimal(str(eta.duration_s)), Decimal(0)
-    )
+    distance, duration = Decimal(str(route.distance_m)), Decimal(str(eta.duration_s))
+    fare = FareService().calculate(pricing, distance, duration, Decimal(0))
+    version = None
+    if command.promotion_version_id is not None:
+        version = promotions.version_for(db, command.promotion_version_id)
+        activity, quota = promotions.balances(db, version, account_id, lock=False)
+        gross = Decimal(fare.total)
+        promotions.check_offer(
+            version, activity, quota, command.vehicle_type_id, command.departure_at, gross
+        )
+        fare = FareService().calculate(
+            pricing, distance, duration, min(gross, Decimal(version.discount_amount))
+        )
     now = datetime.now(UTC)
     expires = now + timedelta(minutes=2)
     simulated = network.region_json.get("synthetic", False) or bool(basis and basis.synthetic)
@@ -67,6 +76,7 @@ def create_quote(db: Session, account_id: int, command: QuoteRequest) -> QuoteDT
             "eta": eta.model_dump(mode="json"),
             "historical_basis": raw_basis,
             "pricing": pricing.model_dump(mode="json"),
+            "promotion": version.model_dump(mode="json") if version else None,
             "source_name": network.source_name,
             "license_note": network.license_note,
             "synthetic": simulated,
@@ -78,7 +88,7 @@ def create_quote(db: Session, account_id: int, command: QuoteRequest) -> QuoteDT
         eta_method=eta.method.value,
         model_version=None,
         pricing_rule_id=int(pricing.id),
-        promotion_version_id=None,
+        promotion_version_id=int(version.id) if version else None,
         fare_json=fare.model_dump(mode="json"),
         source=route.source.value,
         expires_at=expires.replace(tzinfo=None),
@@ -94,7 +104,7 @@ def create_quote(db: Session, account_id: int, command: QuoteRequest) -> QuoteDT
         vehicle_type_id=command.vehicle_type_id,
         departure_at=command.departure_at,
         pricing_rule_id=pricing.id,
-        promotion_version_id=None,
+        promotion_version_id=version.id if version else None,
         route=route,
         service_eta=eta,
         fare=fare,

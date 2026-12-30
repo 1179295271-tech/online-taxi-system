@@ -307,7 +307,7 @@
 - 权限要求为已登录乘客。
 - 请求要点为QuoteRequest。
 - 返回要点为QuoteDTO（含 simulated、historical_basis_version）。
-- 主要异常为422无路/超区/节点/车型，409优惠未接通，503无路网/规则/历史速度。
+- 主要异常为422无路/超区/节点/车型，409优惠版本、适用条件或额度不可用，503无路网/规则/历史速度。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D02](../development/roadmap.md#d02)，当前已有能力，来源为设计已有。
 
@@ -317,7 +317,7 @@
 - 权限要求为已登录乘客。
 - 请求要点为quote_id/type=IMMEDIATE或RESERVATION；预约需appointment_at与报价时刻一致，30分钟后至7天内。
 - 返回要点为OrderDTO。
-- 主要异常为报价过期变化/冲突/预约时间。
+- 主要异常为报价过期变化/优惠名额或个人限次已用尽/冲突/预约时间。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为设计已有。
 

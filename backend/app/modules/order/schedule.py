@@ -20,6 +20,7 @@ from app.modules.auth.service import IdentityService, Principal, utcnow
 from app.modules.driver.models import DriverLocation, DriverProfile, QualificationSubmission, Vehicle
 from app.modules.driver.service import driver_eligibility
 
+from . import promotions
 from .models import DispatchOffer, RideOrder
 from .policies import OrderEvent, transition
 from .ports import EligibilityRequest
@@ -97,6 +98,8 @@ def advance(
     if changed.rowcount != 1:
         raise conflict(order)
     db.refresh(order)
+    if target == "CANCELLED" and order.promotion_version_id is not None:
+        promotions.locked_reservation(db, order).release(event.value, now)
     emit(db, order, actor_id, event.value, before, reason, occurred_at=now)
 
 

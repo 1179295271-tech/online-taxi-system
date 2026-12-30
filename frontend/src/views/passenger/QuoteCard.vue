@@ -4,12 +4,8 @@ import { businessTime, etaDisplay } from "./trip";
 import type { Offer } from "./useQuote";
 const props = defineProps<{
   offer: Offer;
-  change: string;
   expired: boolean;
-  confirmed: boolean;
-  pending: boolean;
 }>();
-defineEmits<{ confirm: [] }>();
 const eta = computed(() => etaDisplay(props.offer.service_eta));
 const duration = computed(() => {
   const value = props.offer.service_eta.duration_s;
@@ -20,103 +16,151 @@ const duration = computed(() => {
 </script>
 <template>
   <section aria-label="正式报价" class="fare" aria-live="polite">
-    <div class="total">
-      <span>预计车费</span><b>¥{{ offer.fare.total }}</b>
+    <div class="fare-head">
+      <span>预计车费</span>
+      <span class="amount"
+        ><span class="currency">¥</span>{{ offer.fare.total }}</span
+      >
     </div>
-    <div v-if="offer.simulated" class="warning">含教学模拟数据</div>
     <div class="trip">
-      {{ offer.origin.name }} → {{ offer.destination.name }}
+      <span>{{ offer.origin.name }}</span>
+      <span aria-label="至" class="direction">→</span>
+      <span>{{ offer.destination.name }}</span>
     </div>
-    <div>送达 {{ offer.route.distance_m }} 米 · 约 {{ duration }}</div>
-    <div>预计到达 {{ eta?.arrival }}</div>
-    <small
-      >匹配节点 {{ offer.origin.node_id }} → {{ offer.destination.node_id }} ·
-      自主路径 Dijkstra · {{ offer.route.network_version }}</small
-    >
-    <small>{{ eta?.source }} · 北京时间 {{ eta?.updated }} 更新</small>
-    <details>
-      <summary>费用明细</summary>
-      <div>
-        起步 ¥{{ offer.fare.base }} · 里程 ¥{{ offer.fare.distance }} · 时长 ¥{{
-          offer.fare.duration
-        }}
+    <div class="trip-meta">
+      {{ offer.route.distance_m }} 米 · 约 {{ duration }}
+    </div>
+    <div class="trip-meta">预计到达 {{ eta?.arrival }}</div>
+    <details class="breakdown">
+      <summary>费用与路线明细</summary>
+      <dl>
+        <dt>起步价</dt>
+        <dd>¥{{ offer.fare.base }}</dd>
+        <dt>里程费</dt>
+        <dd>¥{{ offer.fare.distance }}</dd>
+        <dt>时长费</dt>
+        <dd>¥{{ offer.fare.duration }}</dd>
+        <dt>优惠抵扣</dt>
+        <dd>−¥{{ offer.fare.discount }}</dd>
+        <dt>舍入调整</dt>
+        <dd>¥{{ offer.fare.rounding_adjustment }}</dd>
+      </dl>
+      <div class="references">
+        <div>
+          计价规则 {{ offer.pricing_rule_id }} · 报价编号 {{ offer.quote_id }}
+        </div>
+        <div>
+          匹配节点 {{ offer.origin.node_id }} →
+          {{ offer.destination.node_id }} · Dijkstra ·
+          {{ offer.route.network_version }}
+        </div>
+        <div>{{ eta?.source }} · 北京时间 {{ eta?.updated }} 更新</div>
+        <div v-if="offer.historical_basis_version">
+          历史依据 {{ offer.historical_basis_version }}
+        </div>
       </div>
-      <div>
-        优惠 ¥{{ offer.fare.discount }} · 舍入调整 ¥{{
-          offer.fare.rounding_adjustment
-        }}
-      </div>
-      <small
-        >计价规则 {{ offer.pricing_rule_id }} · 报价编号
-        {{ offer.quote_id }}</small
-      >
-      <small v-if="offer.historical_basis_version"
-        >历史依据 {{ offer.historical_basis_version }}</small
-      >
     </details>
-    <p v-if="change && !confirmed && !pending" class="warning" role="alert">
-      {{ change }}
-    </p>
-    <p v-if="!pending && expired" class="warning">报价已过期，请重新获取。</p>
-    <template v-else-if="!pending">
-      <small
-        >有效至北京时间
-        {{ businessTime.format(new Date(offer.expires_at)) }}</small
+    <div class="fine-print">
+      <span v-if="offer.simulated">含教学模拟数据</span>
+      <span v-if="expired" class="expired">报价已过期，请重新获取</span>
+      <span v-else
+        >有效至
+        {{ businessTime.format(new Date(offer.expires_at)) }}（北京时间）</span
       >
-      <button v-if="!confirmed" class="primary" @click="$emit('confirm')">
-        {{ change ? "确认新报价" : "确认上下车点与报价" }}
-      </button>
-      <p v-else role="status">已确认本次报价，尚未创建订单。</p>
-    </template>
+    </div>
+    <slot />
   </section>
 </template>
 <style scoped>
 .fare {
-  padding: 14px 16px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #dce6e1;
   border-radius: 14px;
-  background: #edf7ee;
-  margin-top: 16px;
+  background: #fff;
+  color: #233c33;
   overflow-wrap: anywhere;
-  font-size: 14px;
-  color: #1d4b40;
 }
-.total {
+.fare-head,
+.trip,
+.fine-print {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   flex-wrap: wrap;
-  color: #106451;
 }
-.total b {
-  font-size: 28px;
+.fare-head {
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font:
+    600 19px/1.25 "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #134b3f;
+}
+.currency {
+  font-size: 13px;
 }
 .trip {
-  font-weight: 700;
-  font-size: 16px;
-  margin: 6px 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
 }
-small {
-  display: block;
-  color: #526861;
-  font-size: 12px;
-  margin-top: 4px;
+.direction {
+  color: #73867c;
+  font-weight: 400;
 }
-details {
-  margin: 10px 0;
-  border-block: 1px solid #d8e7dc;
-  padding: 7px 0;
+.trip-meta {
+  margin-top: 3px;
+  font-size: 13px;
+  color: #4c6058;
+}
+.breakdown {
+  border-top: 1px solid #e4eae7;
+  margin-top: 12px;
+  padding-top: 8px;
   font-size: 13px;
 }
 summary {
   cursor: pointer;
-  font-weight: 600;
+  color: #355b4b;
+  font-weight: 500;
+  width: fit-content;
+  padding-block: 3px;
 }
-.warning,
-.fare .warning {
-  color: #944916;
-  font-weight: 600;
+dl {
+  margin: 8px 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 3px;
 }
-.primary {
-  margin-top: 12px;
+dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.references,
+.fine-print {
+  color: #586b61;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.references {
+  margin-bottom: 8px;
+}
+.fine-print {
+  gap: 2px 12px;
+  margin-top: 5px;
+}
+.expired {
+  color: #974427;
 }
 </style>
