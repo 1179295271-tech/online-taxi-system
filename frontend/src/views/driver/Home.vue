@@ -2,7 +2,7 @@
 import { ref, onMounted } from "vue";
 import type { Types } from "../../api/http";
 import { driverInfo } from "../../api/driver";
-const info = ref<Types["DriverInfo"]>();
+const info = ref<Types["DriverProfileDTO"]>();
 onMounted(async () => {
   try {
     info.value = await driverInfo();
@@ -25,7 +25,7 @@ onMounted(async () => {
     </section>
     <section class="panel">
       <h2>我的车辆</h2>
-      <p v-for="v of info.vehicles" :key="v">{{ v }}</p>
+      <p v-for="v of info.vehicles" :key="v.id">{{ v.plate_no }}</p>
       <p v-if="!info.vehicles.length">暂无启用车辆</p>
     </section>
   </div>

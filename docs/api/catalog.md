@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共77项操作。每项仅一名后端负责人，页面调用方单列。
+共78项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -21,9 +21,9 @@
 | API-011 | `GET /me/contacts` | B | B | [B02](../development/roadmap.md#b02) | 已有能力 | 设计已有 |
 | API-012 | `POST /me/contacts` | B | B | [B02](../development/roadmap.md#b02) | 已有能力 | 设计已有 |
 | API-013 | `DELETE /me/contacts/{id}` | B | B | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
-| API-014 | `GET /drivers/me` | C | C | [C03](../development/roadmap.md#c03) | 部分实现 | 骨架扩展 |
-| API-015 | `POST /drivers/me/materials` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 设计已有 |
-| API-016 | `GET /drivers/me/materials` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 建议补全 |
+| API-014 | `GET /drivers/me` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 骨架扩展 |
+| API-015 | `POST /drivers/me/materials` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 设计已有 |
+| API-016 | `GET /drivers/me/materials` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 建议补全 |
 | API-017 | `POST /drivers/me/online` | C | C | [C04](../development/roadmap.md#c04) | 待开发 | 设计已有 |
 | API-018 | `GET /drivers/me/hall` | C | C | [C04](../development/roadmap.md#c04) | 待开发 | 设计已有 |
 | API-019 | `POST /drivers/me/locations` | C | C | [C05](../development/roadmap.md#c05) | 待开发 | 设计已有 |
@@ -50,11 +50,11 @@
 | API-040 | `POST /tickets` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 设计已有 |
 | API-041 | `GET /tickets` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 设计已有 |
 | API-042 | `GET /admin/overview` | C | C | [C09](../development/roadmap.md#c09) | 已有能力 | 骨架扩展 |
-| API-043 | `GET /admin/accounts` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 建议补全 |
-| API-044 | `GET /admin/accounts/{id}` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 设计已有 |
-| API-045 | `PATCH /admin/accounts/{id}` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 设计已有 |
-| API-046 | `GET /admin/qualifications` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 设计已有 |
-| API-047 | `POST /admin/qualifications` | C | C | [C03](../development/roadmap.md#c03) | 待开发 | 设计已有 |
+| API-043 | `GET /admin/accounts` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 建议补全 |
+| API-044 | `GET /admin/accounts/{id}` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 设计已有 |
+| API-045 | `PATCH /admin/accounts/{id}` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 设计已有 |
+| API-046 | `GET /admin/qualifications` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 设计已有 |
+| API-047 | `POST /admin/qualifications` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 设计已有 |
 | API-048 | `GET /admin/vehicles` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 设计已有 |
 | API-049 | `POST /admin/vehicles` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 设计已有 |
 | API-050 | `PATCH /admin/vehicles/{id}` | C | C | [C08](../development/roadmap.md#c08) | 待开发 | 建议补全 |
@@ -85,6 +85,7 @@
 | API-075 | `POST /tickets/{id}/events` | C | B、C | [C07](../development/roadmap.md#c07) | 待开发 | 建议补全 |
 | API-076 | `PATCH /me/contacts/{id}` | B | B | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
 | API-077 | `POST /me/phone/sms` | A | A | [A03](../development/roadmap.md#a03) | 已有能力 | 建议补全 |
+| API-078 | `POST /admin/qualifications/{submission_id}/claim` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -226,7 +227,7 @@
 - 返回要点为qualification_status/online/vehicles，扩展审核摘要契约。
 - 主要异常为档案缺失。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C03](../development/roadmap.md#c03)，当前部分实现，来源为骨架扩展。
+- 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为骨架扩展。
 
 ### API-015 · 司机提交资质车辆
 
@@ -236,7 +237,7 @@
 - 返回要点为提交版本与状态。
 - 主要异常为文件无权/车牌/材料。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为设计已有。
+- 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为设计已有。
 
 ### API-016 · 查询本人审核材料
 
@@ -246,7 +247,7 @@
 - 返回要点为本人提交与审核结果。
 - 主要异常为归属。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为建议补全。
+- 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为建议补全。
 
 ### API-017 · 出收车
 
@@ -516,7 +517,7 @@
 - 返回要点为账户分页。
 - 主要异常为非法筛选。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为建议补全。
+- 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为建议补全。
 
 ### API-044 · 账户详情
 
@@ -526,7 +527,7 @@
 - 返回要点为脱敏账户及审核状态。
 - 主要异常为权限/不存在。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为设计已有。
+- 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为设计已有。
 
 ### API-045 · 账户启停
 
@@ -536,7 +537,7 @@
 - 返回要点为账户状态/审计号。
 - 主要异常为权限/并发。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为设计已有。
+- 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为设计已有。
 
 ### API-046 · 待审核列表
 
@@ -546,7 +547,7 @@
 - 返回要点为审核记录分页。
 - 主要异常为筛选/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为设计已有。
+- 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为设计已有。
 
 ### API-047 · 审核材料版本
 
@@ -556,7 +557,7 @@
 - 返回要点为审核版本与状态。
 - 主要异常为旧版本/证据缺失。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C03](../development/roadmap.md#c03)，当前待开发，来源为设计已有。
+- 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为设计已有。
 
 ### API-048 · 车辆列表
 
@@ -857,3 +858,13 @@
 - 主要异常为手机号占用/格式/频率/渠道不可用。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[A03](../development/roadmap.md#a03)，当前已有能力，来源为建议补全。
+
+### API-078 · 受理待审材料
+
+- 操作为`POST /admin/qualifications/{submission_id}/claim`，后端负责人C，调用方C。
+- 权限要求为ADMIN。
+- 请求要点为无。
+- 返回要点为受理后的审核记录（PENDING 视图隐去审核结论字段）。
+- 主要异常为不存在/状态冲突/他人已受理。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为建议补全。

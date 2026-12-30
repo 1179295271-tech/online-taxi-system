@@ -53,4 +53,6 @@ QuoteDTO 追加两个兼容默认字段，已同步 D01/OpenAPI/TypeScript：`si
 
 ## 交接
 
+PR #13 同步 `dev 0ed4bd0`，合入 A05 支付适配器及 C03 审核功能；OpenAPI 与前端类型冲突按合并后的源码重新生成。新增回归检查确保报价与资质审核接口同时保留。同步后完整检查通过：后端 303 项、前端 24 项，以及格式、类型检查和生产构建。
+
 B03 可调用 `createQuote`，消费生成类型并显示 simulated/HISTORICAL，成功前不能建单。C06 在 D03/D04 接通详情后复用路线和 ETA。D03 读取当前保存的报价快照复核并锁定规则。C10 使用路网版本与边序列生成独立观测；D11 按既定数据划分训练，保持 EtaPort/RoutePort/FarePort 调用签名。

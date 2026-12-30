@@ -1,6 +1,183 @@
 {
   "components": {
     "schemas": {
+      "AccountDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "identity_status": {
+            "title": "Identity Status",
+            "type": "string"
+          },
+          "phone_masked": {
+            "title": "Phone Masked",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "display_name",
+          "phone_masked",
+          "status",
+          "identity_status",
+          "created_at"
+        ],
+        "title": "AccountDTO",
+        "type": "object"
+      },
+      "AccountDetailDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "driver_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Id"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "identity_status": {
+            "title": "Identity Status",
+            "type": "string"
+          },
+          "online": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Online"
+          },
+          "phone_masked": {
+            "title": "Phone Masked",
+            "type": "string"
+          },
+          "qualification_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "display_name",
+          "phone_masked",
+          "status",
+          "identity_status",
+          "created_at",
+          "driver_id",
+          "qualification_status",
+          "online"
+        ],
+        "title": "AccountDetailDTO",
+        "type": "object"
+      },
+      "AccountStatus": {
+        "enum": [
+          "ACTIVE",
+          "DISABLED"
+        ],
+        "title": "AccountStatus",
+        "type": "string"
+      },
+      "AccountStatusChangeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ],
+        "title": "AccountStatusChangeRequest",
+        "type": "object"
+      },
+      "AccountStatusChangeResult": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "audit_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Audit Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          }
+        },
+        "required": [
+          "account_id",
+          "status",
+          "audit_id"
+        ],
+        "title": "AccountStatusChangeResult",
+        "type": "object"
+      },
       "AppendTicketEventRequest": {
         "additionalProperties": false,
         "properties": {
@@ -459,7 +636,25 @@
         "description": "Review result: the decided submission plus the refreshed aggregate statuses.",
         "properties": {
           "driver_qualification_status": {
-            "$ref": "#/components/schemas/ReviewStatus"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "identity_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "submission": {
             "$ref": "#/components/schemas/QualificationSubmissionDTO"
@@ -621,6 +816,15 @@
           "REJECTED"
         ],
         "title": "ReviewStatus",
+        "type": "string"
+      },
+      "Role": {
+        "enum": [
+          "PASSENGER",
+          "DRIVER",
+          "ADMIN"
+        ],
+        "title": "Role",
         "type": "string"
       },
       "SubmitMaterialsRequest": {

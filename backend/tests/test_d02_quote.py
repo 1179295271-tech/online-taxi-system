@@ -1,7 +1,9 @@
 """D02 price accuracy, ETA validity and authenticated persisted quote integration."""
 
+import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -23,6 +25,25 @@ from app.seed import DEMO_PASSWORD
 
 client = TestClient(app)
 API = "/api/v1"
+
+
+def test_published_api_keeps_d02_quotes_and_c03_review_contracts():
+    """Regenerate shared artifacts after merging dev; retain both modules' API."""
+    root = Path(__file__).resolve().parents[2]
+    spec = json.loads((root / "docs/api/openapi.json").read_text("utf8"))
+    assert spec == app.openapi()
+    for path, method in [
+        ("/api/v1/quotes", "post"),
+        ("/api/v1/drivers/me/materials", "post"),
+        ("/api/v1/admin/qualifications", "post"),
+        ("/api/v1/admin/accounts/{id}", "patch"),
+    ]:
+        assert method in spec["paths"][path]
+    quote = spec["components"]["schemas"]["QuoteDTO"]["properties"]
+    assert {"simulated", "historical_basis_version"} <= quote.keys()
+    types = (root / "frontend/src/types/api.d.ts").read_text("utf8")
+    assert '"/api/v1/quotes"' in types and '"/api/v1/admin/qualifications"' in types
+    assert "historical_basis_version" in types and "QualificationReviewCommand" in types
 
 
 def login(i=1):

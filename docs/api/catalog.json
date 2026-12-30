@@ -281,7 +281,7 @@
       "response": "qualification_status/online/vehicles，扩展审核摘要契约",
       "errors": "档案缺失",
       "source": "existing",
-      "status": "partial",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -300,7 +300,7 @@
       "response": "提交版本与状态",
       "errors": "文件无权/车牌/材料",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -319,7 +319,7 @@
       "response": "本人提交与审核结果",
       "errors": "归属",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -838,7 +838,7 @@
       "response": "账户分页",
       "errors": "非法筛选",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -857,7 +857,7 @@
       "response": "脱敏账户及审核状态",
       "errors": "权限/不存在",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -876,7 +876,7 @@
       "response": "账户状态/审计号",
       "errors": "权限/并发",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": true,
       "expected_version": false
     },
@@ -895,7 +895,7 @@
       "response": "审核记录分页",
       "errors": "筛选/权限",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -914,7 +914,7 @@
       "response": "审核版本与状态",
       "errors": "旧版本/证据缺失",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": true,
       "expected_version": false
     },
@@ -1490,6 +1490,25 @@
       "request": "新手机号 phone、request_id；固定用途 CHANGE_PHONE，绑定当前账户",
       "response": "challenge_id/expires_in，测试配置可有测试提示",
       "errors": "手机号占用/格式/频率/渠道不可用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-078",
+      "method": "POST",
+      "path": "/admin/qualifications/{submission_id}/claim",
+      "title": "受理待审材料",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C03",
+      "auth": "ADMIN",
+      "request": "无",
+      "response": "受理后的审核记录（PENDING 视图隐去审核结论字段）",
+      "errors": "不存在/状态冲突/他人已受理",
       "source": "proposed",
       "status": "implemented",
       "idempotency": false,
