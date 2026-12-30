@@ -704,7 +704,7 @@
         "FR-26"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/30",
       "uses": [
         "POST /quotes",
         "POST /orders",
