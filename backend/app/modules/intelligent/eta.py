@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from pydantic import AwareDatetime, Field, model_validator
+from pydantic import AwareDatetime, Field, ValidationError, model_validator
 
 from app.common.contracts import ContractModel
 
@@ -31,6 +31,16 @@ class EtaService:
     def __init__(self, network_version: str, basis: HistoricalBasis | None):
         self.network_version = network_version
         self.basis = basis
+
+    @classmethod
+    def from_history(cls, version: str, raw: dict | None, *, production: bool) -> "EtaService":
+        try:
+            basis = HistoricalBasis.model_validate(raw) if raw else None
+        except ValidationError:
+            basis = None
+        if production and basis and basis.synthetic:
+            basis = None
+        return cls(version, basis)
 
     def predict(self, route: RouteDTO, departure_at: datetime, segment: SegmentType) -> EtaDTO:
         if departure_at.tzinfo is None:

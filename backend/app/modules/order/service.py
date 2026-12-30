@@ -9,9 +9,10 @@ from datetime import datetime, timedelta
 from uuid import uuid4
 
 from pydantic import BaseModel
-from sqlalchemy import select, update
+from sqlalchemy import case, select, tuple_, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.config import settings
 from app.core.http import BusinessError
@@ -62,6 +63,40 @@ def active(db: Session, principal: Principal, account_ids: list[int]) -> None:
     IdentityService.require_active(db, principal)
 
 
+def _event_rows(
+    order: RideOrder,
+    actor_id: int | None,
+    event: str,
+    before: str | None,
+    reason: str,
+    moment: datetime,
+) -> tuple[dict, dict]:
+    key = f"order:{order.id}:{order.version}:{event}"
+    return (
+        {
+            "order_id": order.id,
+            "from_status": before,
+            "to_status": order.status,
+            "actor_id": actor_id,
+            "event_key": key,
+            "reason": reason,
+            "occurred_at": moment,
+        },
+        {
+            "event_key": key,
+            "aggregate_id": order.id,
+            "event_type": "order_changed",
+            "payload_json": {
+                "order_id": str(order.id),
+                "version": order.version,
+                "status": order.status,
+                "event": event,
+                "occurred_at": aware(moment).isoformat(),
+            },
+        },
+    )
+
+
 def emit(
     db: Session,
     order: RideOrder,
@@ -72,34 +107,94 @@ def emit(
     *,
     occurred_at: datetime | None = None,
 ) -> None:
-    key = f"order:{order.id}:{order.version}:{event}"
-    moment = occurred_at or utcnow()
-    db.add(
-        OrderStatusLog(
-            order_id=order.id,
-            from_status=before,
-            to_status=order.status,
-            actor_id=actor_id,
-            event_key=key,
-            reason=reason,
-            occurred_at=moment,
-        )
-    )
-    db.add(
-        OutboxEvent(
-            event_key=key,
-            aggregate_id=order.id,
-            event_type="order_changed",
-            payload_json={
-                "order_id": str(order.id),
-                "version": order.version,
-                "status": order.status,
-                "event": event,
-                "occurred_at": aware(moment).isoformat(),
-            },
-        )
-    )
+    log, notification = _event_rows(order, actor_id, event, before, reason, occurred_at or utcnow())
+    db.add(OrderStatusLog(**log))
+    db.add(OutboxEvent(**notification))
     db.flush()
+
+
+def issue_offers(
+    db: Session, verified: list[tuple[RideOrder, DriverProfile, int, dict]], now: datetime
+) -> list[dict]:
+    """D09 winners already locked and rechecked. A failed CAS rolls back the entire batch."""
+    if not verified:
+        return []
+    event = OrderEvent.OFFER
+    target = transition(OrderStatus.DISPATCHING, event)
+    offers = [
+        {
+            "order_id": order.id,
+            "driver_id": driver.id,
+            "round_no": seq,
+            "status": "PENDING",
+            "deadline": min(now + timedelta(seconds=30), order.accept_deadline),
+            "algorithm_version": audit["strategy"],
+            "cost_json": audit,
+            "created_at": now,
+        }
+        for order, driver, seq, audit in verified
+    ]
+    # MySQL has no INSERT ... RETURNING. Read back the unique pending slots
+    # within this transaction; never assume auto-increment values are consecutive.
+    conn = db.connection()
+    conn.execute(DispatchOffer.__table__.insert(), offers)
+    pending = dict(
+        conn.execute(
+            select(DispatchOffer.driver_id, DispatchOffer.id).where(
+                DispatchOffer.pending_order_id.in_([o.id for o, _, _, _ in verified])
+            )
+        )
+        .tuples()
+        .all()
+    )
+    if set(pending) != {d.id for _, d, _, _ in verified}:
+        raise conflict(verified[0][0])
+    orders = RideOrder.__table__
+    changed = conn.execute(
+        orders.update()
+        .where(
+            tuple_(orders.c.id, orders.c.version).in_([(o.id, o.version) for o, _, _, _ in verified]),
+            orders.c.status == "DISPATCHING",
+            orders.c.driver_id.is_(None),
+            orders.c.accept_deadline > now,
+        )
+        .values(status=target, version=orders.c.version + 1)
+    )
+    if changed.rowcount != len(offers):
+        raise conflict(verified[0][0])
+    drivers = DriverProfile.__table__
+    claimed = conn.execute(
+        drivers.update()
+        .where(
+            tuple_(drivers.c.id, drivers.c.version).in_([(d.id, d.version) for _, d, _, _ in verified]),
+            drivers.c.busy_order_id.is_(None),
+            drivers.c.pending_offer_id.is_(None),
+        )
+        .values(pending_offer_id=case(pending, value=drivers.c.id), version=drivers.c.version + 1)
+    )
+    if claimed.rowcount != len(offers):
+        raise conflict(verified[0][0])
+    outcomes, logs, notifications = [], [], []
+    for order, driver, _, _ in verified:
+        # Synchronize the identity map without emitting unguarded ORM updates.
+        set_committed_value(order, "status", target)
+        set_committed_value(order, "version", order.version + 1)
+        set_committed_value(driver, "pending_offer_id", pending[driver.id])
+        set_committed_value(driver, "version", driver.version + 1)
+        log, notification = _event_rows(
+            order,
+            None,
+            event.value,
+            OrderStatus.DISPATCHING,
+            "加权匈牙利指派合格司机，等待应答",
+            now,
+        )
+        logs.append(log)
+        notifications.append(notification)
+        outcomes.append({"order_id": str(order.id), "event": event.value})
+    conn.execute(OrderStatusLog.__table__.insert(), logs)
+    conn.execute(OutboxEvent.__table__.insert(), notifications)
+    return outcomes
 
 
 def execute(
