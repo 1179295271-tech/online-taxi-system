@@ -816,7 +816,7 @@
         "GET /drivers/me/income"
       ],
       "delivery": "docs/development/c09-admin-monitor-reports.md",
-      "review_note": "C09监控与报表已交付：GET /admin/orders（时间/状态/类型/订单号/异常筛选+全流程状态轨迹+未结工单与待核查标记）、GET /admin/reports（订单/成功收款/司机结算汇总、按状态、北京时间日序列与口径definitions，车型可选过滤）、后台 /admin/orders 与 /admin/reports 页面；退款页面与 POST /admin/refunds 等 D08 合入后补。"
+      "review_note": "C09已交付：GET /admin/orders（时间/状态/类型/订单号/order_id/异常筛选+全流程状态轨迹+未结工单与待核查标记+payment_id）、GET /admin/reports（订单/成功收款/司机结算汇总、按状态、北京时间日序列与口径definitions，车型可选过滤）、后台 /admin/orders、/admin/reports 与退款处理页 /admin/refunds（消费D08退款接口：工单依据→发起退款同键重试→按编号刷新核实）；报表不含refund_record明细（冲正走settlements）。"
     },
     {
       "id": "C10",
