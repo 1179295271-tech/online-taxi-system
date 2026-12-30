@@ -1,6 +1,6 @@
 # C90 司机后台和数据验收
 
-验收基线 `dev@bf81a2a`（已含 D11 PR #40、D12 PR #43 与 C11 PR #44）。复核范围对应 FR-13～FR-27：审核、出收车、履约、收入、申诉（工单）、后台监控报表与仿真数据复现。C11（实验结果页面与报表核验）由成员 B 交付并合入，本验收按其交付文档与测试复核。A90（PR #25）按基线 `dev@a905742` 记录，尚待更新到最新 dev；B90、D90 未提交。
+验收基线 `dev@bf81a2a`（已含 D11 PR #40、D12 PR #43 与 C11 PR #44）。复核范围对应 FR-13～FR-27：审核、出收车、履约、收入、申诉（工单）、后台监控报表与仿真数据复现。C11（实验结果页面与报表核验）由成员 B 交付并合入，本验收按其交付文档与测试复核。A90（PR #25）按基线 `dev@a905742` 记录，尚待更新到最新 dev；D90（PR #45，`a169008`）已合入，本分支已同步 D90 并再次通过全量检查（616 后端测试）；B90 未提交。
 
 ## 本机复验
 
@@ -9,7 +9,7 @@ python scripts/dev.py --check
 python scripts/check_team_plan.py
 ```
 
-- 本轮 `dev.py --check`：Team plan 42 tasks / 82 operations 通过，ruff 通过，**600 项后端测试通过**，**18 个前端测试文件 163 项通过**，Prettier、vue-tsc、Vite 生产构建通过。
+- 本轮 `dev.py --check`：Team plan 42 tasks / 82 operations 通过，ruff 通过，**600 项后端测试通过**，**18 个前端测试文件 163 项通过**，Prettier、vue-tsc、Vite 生产构建通过。同步 D90 后（`bbf6c8b`）再次运行：**616 项后端测试 + 163 项前端测试通过**，构建通过。
 - D11 新增 `training` extra（scikit-learn），本机复验前需按 README 执行 `python scripts/dev.py --setup`，或在 backend 虚拟环境运行 `python -m pip install -c requirements.lock -e ".[dev]"`。
 - C 侧后端专项（109 项）：
 
@@ -72,7 +72,7 @@ cd frontend && pnpm exec vitest run src/views/driver/c06.test.ts src/views/admin
 ## 结论与遗留
 
 - C 侧复验无阻塞项：全量回归 600 后端 + 163 前端测试通过，C 流程与仿真数据复现证据齐全。
-- 待汇合：A90 的验收文档基于旧基线 `dev@a905742`，需其更新到最新 dev 的回归结果；B90（浏览器全流程）与 D90（并发/算法）尚未提交。全部通过后由组内从 dev 创建到 `main` 的发布 PR（当前远端尚无 `main` 分支，发布前先建 `main` 或由组长完成）。
+- 待汇合：A90 的验收文档基于旧基线 `dev@a905742`，需其更新到最新 dev 的回归结果；B90（浏览器全流程）尚未提交；D90（并发/算法）已合入（PR #45，`a169008`，证据见 [D90 文档](d90-core-acceptance.md)）。全部通过后由组内从 dev 创建到 `main` 的发布 PR（当前远端尚无 `main` 分支，发布前先建 `main` 或由组长完成）。
 - 带优惠订单在运营报表中的逐笔对账（AC-08/AC-16）与 D90 联调时用其优惠订单样例补充；本表所列 C 侧统计口径已由 `test_c09_monitor.py` 用真实支付/结算流水验证。
 
 评审见 [PR #46](https://github.com/1179295271-tech/online-taxi-system/pull/46)，A90/B90/D90 汇合后进入发布 PR。
