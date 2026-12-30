@@ -10,3 +10,14 @@ export const deleteContact = (id: string) =>
 
 export const vehicleTypes = () =>
   get<Types["VehicleTypeDTO"][]>("/vehicle-types");
+
+export const submitReview = (
+  orderId: string,
+  body: Types["ReviewInput"],
+  key: string,
+) =>
+  post<Types["ReviewReceipt"]>(
+    `/orders/${encodeURIComponent(orderId)}/reviews`,
+    body,
+    key,
+  );

@@ -20,6 +20,10 @@ export const router = createRouter({
       path: "/driver/income",
       component: () => import("../views/driver/Income.vue"),
     },
+    {
+      path: "/driver/reviews",
+      component: () => import("../views/driver/Reviews.vue"),
+    },
     { path: "/admin", component: () => import("../views/admin/Home.vue") },
     { path: "/profile", component: () => import("../views/auth/Profile.vue") },
     { path: "/orders", component: () => import("../views/order/Orders.vue") },

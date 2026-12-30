@@ -448,7 +448,7 @@
         "GET /drivers/me/reviews"
       ],
       "delivery": "docs/development/c06-driver-fulfillment.md",
-      "review_note": "C06履约页已交付（PR #27，useTrip+Trip.vue：到达/开始/结束、接驾送达地图、实测与预估分开、REVIEW_REQUIRED提示）；司机收入 GET /drivers/me/income（API-020，PR #28）已按D05结算事实实现（汇总/流水/冲正+收入页）；评价查询（B07）待提供方合入后补。"
+      "review_note": "C06履约页已交付（PR #27，useTrip+Trip.vue：到达/开始/结束、接驾送达地图、实测与预估分开、REVIEW_REQUIRED提示）；司机收入 GET /drivers/me/income（API-020，PR #28）已按D05结算事实实现（汇总/流水/冲正+收入页）；评价查询与司机查看页由 B07 接入，待评审。"
     },
     {
       "id": "A04",
@@ -538,7 +538,7 @@
         "FR-18"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/32",
       "uses": [
         "GET /orders/{id}",
         "POST /orders/{id}/payments",
@@ -618,13 +618,15 @@
         "FR-11",
         "FR-19"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "GET /orders/{id}",
         "POST /orders/{id}/reviews",
         "GET /drivers/me/reviews"
-      ]
+      ],
+      "delivery": "docs/development/B07-order-reviews.md",
+      "review_note": "接入 B05 乘客评价与 C06 司机本人查询，mean-v1 全量平均分随提交同步更新。已验证跨账号隔离、并发重放和断网恢复，待组员评审。"
     },
     {
       "id": "C07",

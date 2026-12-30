@@ -20,6 +20,7 @@ const back = computed(() => ({
 const {
   order,
   payment,
+  review,
   denied,
   loading,
   error,
@@ -59,7 +60,7 @@ const time = (value: string) => businessTime.format(new Date(value));
         <button
           v-if="!sample"
           class="link"
-          :disabled="loading || cancelling || payment.busy"
+          :disabled="loading || cancelling || payment.busy || review.busy"
           @click="refresh"
         >
           <Refresh /> 刷新状态
@@ -85,6 +86,7 @@ const time = (value: string) => businessTime.format(new Date(value));
         :key="order.id"
         :order="order"
         :payment="payment"
+        :review="review"
         :disabled="loading || !!error"
       />
       <p
