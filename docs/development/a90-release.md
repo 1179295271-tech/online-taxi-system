@@ -1,65 +1,79 @@
 # A90 权限与环境验收
 
-验收基线为 `dev@a905742`，含 C05 与 D04 的真实观测服务联调。A04、A05、A06 已分别通过 PR #14、#11、#23 合入。本次复核 FR-01、FR-02、FR-03、FR-20，发布判定还需 B90、C90、D90 的业务证据和四人交叉复核。当前结论为暂缓发布到 main。
+A90 对应 FR-01、FR-02、FR-03、FR-20。本次以 `dev@aa67067` 为集成基线，已包含 [D90 核心验收](d90-core-acceptance.md)及 [C90 司机与后台验收](c90-acceptance.md)。A90 交付认证、文件、账户启停回归与部署复验。四人交叉复核及正式发布另行登记。
 
-## 在本机复验
+## 本地复验
 
-在空工作区按根目录 README 安装 Python、Node 和 pnpm。在仓库根目录运行以下命令。首次安装应创建新的 `backend/.venv`、`frontend/node_modules` 和开发数据库；复验时保留自己的业务数据库。
+在独立空目录检出候选提交，安装团队基线 Python 3.12、Node 24、pnpm 11。以下命令在仓库根目录执行。开发安装会创建虚拟环境、前端依赖和带样例的数据库，请使用独立工作区。
 
 ```sh
 python scripts/dev.py --setup
 python scripts/dev.py --check
 ```
 
-本次 Windows 干净安装使用 Python 3.14.4、Node 24.24.0、pnpm 11.25.0，经后端约束文件、前端冻结锁文件安装。另在空 SQLite 库连续执行两次 `python -m app.seed --migrate`，确认仅有三个演示账户。团队基线 Python 3.12 和 MySQL 8.4 由仓库 CI 复验。
-
-本轮全量回归通过 406 项后端测试、51 项前端测试，计划校验、格式、类型检查及前端生产构建均通过。另建仅安装运行依赖的 Python 环境，验证了 pip check、空库迁移、Alembic check 和从安装包加载 API。
-
-权限专项可在 backend 激活虚拟环境后运行：
+权限专项在 backend 激活项目虚拟环境后运行。测试使用独立数据库。
 
 ```sh
-python -m pytest -q tests/test_a01_contract.py tests/test_a02_registration.py tests/test_a03_profile.py tests/test_a04_auth.py tests/test_a05_payment.py tests/test_a06_events.py tests/test_a90_environment.py
+python -m pytest -q tests/test_a01_contract.py tests/test_a02_registration.py tests/test_a03_profile.py tests/test_a04_auth.py tests/test_a05_payment.py tests/test_a06_events.py tests/test_a90_environment.py tests/test_c06_income.py tests/test_b08_sharing.py tests/test_d10_outbox.py
 ```
 
-| 复核对象 | 复验入口与判定 |
+| 复核对象 | 判定依据 |
 | --- | --- |
-| 认证与会话 | A01–A04 覆盖短信注册、换绑、过期、退出及两分钟内连续五次错误后第六次进入一分钟倒计时。A04 验证管理员停用后拒绝登录，重新启用仍拒绝旧会话，新登录可读本人文件。 |
-| 实名与私有文件 | A03、C03、C04 检查乘客可跳过实名，司机审核通过后才可出车，证件按所有者或经办权限读取。D03 检查订单归属。A06 复核订阅中的会话和归属。 |
-| 渠道与环境 | A04 使用模拟 HTTPS 响应验证云片注册及换号模板、失败处理和敏感字段。A05 验证测试支付在生产模式下拒绝使用。两者均未向真实用户发送短信或发起扣款。 |
-| 开发初始化 | 原脚本先迁移再检查能否写入样例。现由开发初始化入口在操作数据库前读取环境；A90 从进程变量和 .env 两种入口验证生产配置被拒绝，指定的空数据库文件未创建。 |
+| 认证与会话 | A02–A04 覆盖短信注册、换绑、会话过期和退出。两分钟内连续五次输错密码后，第六次进入一分钟倒计时。停用账户后拒绝登录与原会话，重新启用须重新登录。 |
+| 角色与归属 | 乘客实名可选。司机及车辆经审核后方可出车。A03/A04 覆盖私有文件、审核授权和停用后访问。A06 校验订单订阅归属。C06 用同一笔已支付订单验证本人有收入、另一司机为空，匿名为 401，乘客及管理员查询司机本人收入接口为 403。 |
+| 渠道 | A04 用模拟供应商响应验证云片注册及换号模板；A05、D05、D08 验证测试支付、回调与退款。现场真实渠道须单独记录脱敏回执。 |
+| 初始化与发布 | A90 分别经环境变量和 .env 验证生产环境拒绝开发初始化。开发空库可重复初始化；生产模板在独立进程驱动空库迁移，检查唯一 head、结构一致、零账户及三个 HTTP 探针。 |
 
-## 发布操作
+## 本轮运行记录
 
-1. 在独立发布目录检出待验 SHA。备份现用代码版本、数据库、私有资料目录及对应证件密钥，在副本上验证可恢复。准备 MySQL 8.4 专用库和具有相应权限的迁移、运行账号。保留服务器原有环境配置。
-2. 在 backend 创建并激活 Python 3.12 虚拟环境，运行 `python -m pip install -c requirements.lock .`。按[生产环境模板](../../backend/.env.production.example)从密钥管理系统注入配置，或保存在仅服务账号可读的 backend/.env。后端命令的工作目录均为 backend。
-3. 设置 `APP_ENV=production`、实际 MySQL 连接串及 HTTPS 的 `WEB_ORIGIN`。将 `PRIVATE_FILE_ROOT` 指向站点静态目录之外的持久目录，多个进程访问同一份文件。通过受控渠道预置 `IDENTITY_DOCUMENT_KEY`（Fernet 密钥），升级和恢复时沿用原密钥。使用事件发布时，在本机发布端及 API 配置相同的 `INTERNAL_EVENTS_TOKEN`。使用真实短信时配置云片密钥和两个已审核模板，各含一个 `{code}`；地图 Web 服务密钥仅在后端配置。真实支付及获授权的路网数据仍待相应成员接入或提供。
-4. 在数据库副本先执行 `python -m alembic upgrade head`、`python -m alembic current`、`python -m alembic heads` 和 `python -m alembic check`。核对 current 与唯一 head 一致，再对发布库执行迁移。生产库只执行迁移。开发初始化会另外创建演示账号和教学数据。
-5. 在 frontend 运行 `pnpm install --frozen-lockfile` 与 `pnpm run build`，将 dist 部署到 HTTPS 站点，为前端路由配置 index.html 回退。在 backend 的虚拟环境启动 `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log`。同源代理将 /api/v1/ 发给后端，透传 WebSocket Upgrade，仅信任实际代理的协议头；/internal/ 仅供本机服务调用。生产站点需独立配置 TLS，VITE_API_BASE 默认为 /api/v1。
-6. 从站点访问 `GET /api/v1/health`，确认返回 200、data.status 为 ok、data.demo 为 false；匿名访问 `GET /api/v1/me` 应为 401，开发预览 `GET /api/v1/demo/route` 应为 404。用经授权的验收账户登录、退出，再确认旧会话失效。使用已审批的真实服务时记录脱敏回执与追踪号。若失败，停止切流，将流量切回上一版本；若数据库或私有材料格式不兼容，先停止写入，再按演练过的恢复点一并恢复数据库、文件与密钥。
+Windows 复验基于 `aa67067` 合入 A90 后的工作树。在空目录使用 Python 3.14.4、Node 24.24.0、pnpm 11.25.0 执行 `--setup`：Python 使用锁定版本的本地 wheel，前端按冻结锁文件从缓存安装 166 个包，开发迁移及演示初始化成功。生产另建虚拟环境，仅安装项目运行依赖，`pip check` 通过。
 
-本轮在独立空 SQLite 库以生产配置演练显式迁移、结构核对和实际 Uvicorn HTTP 请求。迁移为 a060002，账户数为 0，三个 HTTP 检查分别得到 200 / 401 / 404。公网 TLS、真实短信到账、生产 MySQL 数据恢复和真实支付需在部署环境另行记录。
+本轮后端 620 项通过，前端 18 个文件共 163 项通过，类型检查及生产构建通过。初次 Windows 格式检查发现两个优惠券测试被 Git 检出为 CRLF；在 .gitattributes 中为 JavaScript 指定 LF 后，重新检出的文件通过 Prettier，测试内容与索引一致。
 
-## 全系统验收证据
+生产演练在独立空 SQLite 库上进行。Alembic 升级至唯一 head `d100002`，结构核对通过，账户数为 0。安装包启动的 Uvicorn 实际返回 health 200（demo=false）、匿名 me 401、演示路线 404。订单扫描与事件发布均在空库完成单次运行。A90 环境及 C06 收入专项共 6 项通过。团队 Python 3.12 与 MySQL 8.4 的集成基线记录见 [dev CI](https://github.com/1179295271-tech/online-taxi-system/actions/runs/52777288038)。部署环境的公网 TLS、正式渠道及备份恢复需在现场核验。
 
-表中 Python 文件位于 [backend/tests](../../backend/tests)，并发用例位于 [backend/mysql_tests](../../backend/mysql_tests)。可在 backend 运行 `python -m pytest -q tests/文件名.py` 复验；mysql_tests 仅对 CI 专用临时 MySQL 库运行。部分通过的行列出已有证据和达到整项验收仍需执行的步骤。
+## 生产部署与回退
 
-| 验收 | 已有证据与结果 | 待复验或交接 |
+1. 记录待发布提交、当前运行版本及数据库 revision。备份数据库、站外私有文件、两份加密密钥和已启用的模型/实验登记文件，在副本上演练恢复。准备 MySQL 8.4 专用库，分别授权迁移及运行账户。
+2. 在 backend 创建、激活 Python 3.12 虚拟环境，运行 `python -m pip install -c requirements.lock .` 和 `python -m pip check`。由部署方将[生产模板](../../backend/.env.production.example)填入仅服务账号可读的 backend/.env 或注入各进程。设置真实数据库、HTTPS 的 WEB_ORIGIN、站外持久 PRIVATE_FILE_ROOT。IDENTITY_DOCUMENT_KEY 和 TRIP_SHARE_KEY 分别使用独立、持久的 Fernet 密钥，各实例共享相应用途的密钥；缺少分享密钥时创建分享会返回 503。重启与恢复沿用原值。
+3. 云片需配置服务密钥及两个已审核、各含一个 `{code}` 的模板。高德 Web 服务密钥仅注入后端。真实支付适配器、授权路网及来源数据按对应业务验收条件准备。启用 ETA 模型时同时设置受信 manifest 和经复核的 SHA-256；启用实验时配置 EXPERIMENT_REGISTRY 并预先登记数据、模型和摘要。参见 [D11](d11-random-forest-eta.md) 与 [D12](d12-algorithm-experiments.md)。
+4. 在数据库副本依次运行 `python -m alembic upgrade head`、`python -m alembic current`、`python -m alembic heads` 和 `python -m alembic check`，确认 current 与唯一 head 一致后，在发布库执行迁移。生产库仅执行迁移；开发 seed 会创建教学数据。
+5. 在 frontend 执行 `pnpm install --frozen-lockfile` 与 `pnpm run build`，将 dist 部署到 HTTPS 站点，为前端路由配置 index.html 回退。API 与下列后台进程均在 backend 启动，使用相同的发布版本和业务库。由进程管理器管理常驻任务与重启。
+
+| 进程 | 启动命令与配置 |
+| --- | --- |
+| API | `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log`。同源代理转发 /api/v1/ 及 WebSocket Upgrade。/internal/ 只供本机调用。 |
+| 预约与指派 | `python -m app.workers --scan-orders --watch`，扫描预约到期、指派超时和最终接单期限。 |
+| 订单事件 | `python -m app.workers --publish-events --watch`。发布进程与 API 同机，INTERNAL_EVENTS_PORT 指向本机 API 监听端口，两端 INTERNAL_EVENTS_TOKEN 一致。重启后继续扫描尚未确认的事件。见 [D10](d10-outbox.md)。 |
+| 支付与退款恢复 | 由调度器定期单次执行 `python -m app.workers --reconcile-payments --reconcile-refunds`。按原渠道键核实未决交易，保留待人工复核结果。见 [D05](d05-payment-settlement.md) 与 [D08](d08-refund-recovery.md)。 |
+| 管理员实验 | 开放实验功能时独立启动 `python -m app.modules.intelligent.experiments --watch`。登记后用管理员任务核对状态与实验产物。 |
+
+6. 切流前从站点检查 GET /api/v1/health 返回 200 且 data.demo 为 false，匿名 GET /api/v1/me 返回 401，GET /api/v1/demo/route 返回 404。使用授权验收账户验证登录、退出、旧会话失效及材料归属；以受控订单检查预约触发、事件发布和重新查询快照。记录候选 SHA、环境及脱敏结果。
+7. 如需回退，停止新写入及各后台进程，切回兼容的 API、前端与 worker。数据格式不兼容时，按演练恢复点一并恢复数据库、私有文件、密钥和模型版本；恢复接流前重做探针及流水核对，对恢复点后可能已送达渠道的交易按原请求键对账。
+
+## AC-01 至 AC-16
+
+各项测试定位及原始结果见 [D90 用例映射](d90-cases.json)、[D90 实测报告](d90-evidence.json) 与 [C90 对照记录](c90-acceptance.md)。下表按可核验的范围记录结果。
+
+| 验收 | 已验证的内容 | 发布前仍需核对 |
 | --- | --- | --- |
-| AC-01 验证码 | A02 registration 覆盖成功、错误、过期、跨用途、重用及发送间隔。A04 auth 覆盖云片两种用途的请求与异常响应。自动化契约通过。 | 如需运营商真实收件，由 A 使用授权号码与正式模板补回执；无渠道时按 A04 约定请教师确认验收方式。 |
-| AC-02 即时单全程 | A02 登录、B04 建单、D03 接单、D04 到达／开始／结束至待支付均有测试及状态记录。 | B90/C06/D05/B07 串联同一笔订单，核对支付、收入、评价及日志。 |
-| AC-03 预约 | D01 policies 覆盖预约状态转换；尚缺定时任务的集成记录。 | B06/D06/D90 验证时间冲突、重复触发及取消后不触发。 |
-| AC-04 并发接单 | test_d03_concurrency.py 包含 50 名司机争同单、取消与接单竞争断言。[基线 MySQL 8.4 CI](https://github.com/1179295271-tech/online-taxi-system/actions/runs/52697163824) 通过。 | D90 在最终候选版本重复同组用例，保留该次 CI 链接。 |
-| AC-05 改派超时 | D01、D03 覆盖拒绝已有有效指派和占用释放。 | D06/D09/D90 补连续拒单、30 秒应答超时及最终无人接单时的订单、司机状态。 |
-| AC-06 支付幂等 | A05 payment 覆盖重复通知、交易及金额不符、超时恢复与并发退款。 | D05/D90 核对业务支付回调仅一次收款和一次收入入账。 |
-| AC-07 权限 | C04 online_hall 验证未通过资质禁止出车；A03/A04 验证证件、会话与启停；D03 orders 验证本人订单，A06 验证订阅归属。 | 收入流水接口接入后，C90 与 A 补本人、其他司机与无会话对照。 |
-| AC-08 历史与报表 | C08 admin_catalog 验证计价历史版本不可变，D04 trip 验证账单按锁定版本冻结。 | C09/C90/D07 对同一组订单逐笔核对汇总、优惠和报表。 |
-| AC-09 分享导出 | 当前基线缺少分享与导出的完整业务接口，尚无整项运行证据。 | B08/B90 覆盖本人范围、脱敏、撤销、过期、导出上限及 CSV 公式处理。 |
-| AC-10 派单对比 | C10 simulation 验证固定种子可重现及数据切分。 | C11/D09/D12/D90 保留三场景同种子策略对比、规模、复杂度与耗时。 |
-| AC-11 路线及 ETA | D02 routing 对所有点对与独立 Floyd-Warshall 结果比对；D02 quote 验证历史均速 ETA。 | D11/D12 提供模型独立测试集误差和基准对比。 |
-| AC-12 工单 | 当前基线尚无投诉、爽约、申诉直至处置的全套证据。 | B08/C07/D08/C90 关联原订单、证据与处置记录后重跑。 |
-| AC-13 地图降级 | B03 map 覆盖上游超时及恢复，D02 quote 验证不可报价时无残留报价。 | B90 用浏览器拒绝定位，手选地点，并串联超区、无路、渠道恢复至下单。 |
-| AC-14 分段时间 | D02 quote 覆盖接驾／载客分段历史预测；D04 trip 覆盖开始后刷新及缺失依据。 | B09/D11 按 08:00 → 08:06 → 08:34 复验页面时刻与模型回退来源。 |
-| AC-15 预估与实付依据 | D02 quote 的样例为 24.60 和 27.60；D04 trip 检查接驾不计费及锁定版本，C08 复算示例。 | B05/D07 用同一带优惠订单串联报价、实际账单及页面差额。 |
-| AC-16 优惠核销 | C08 admin_catalog 覆盖优惠版本、额度与候选列表；A05 覆盖渠道重试。 | D07/D90 验证取消释放、支付失败再试及重复成功只核销一次。 |
+| AC-01 验证码 | A02/A04 校验用途、过期、重用、间隔与供应商错误。 | A 用授权号码记录真实收件，或记录教师认可的验收方式。 |
+| AC-02 即时单全程 | D04 履约至账单、D05 支付及唯一收入、B07 本人评价、C06 司机履约均有回归记录。 | B90 串联同一订单的乘客浏览器流程，与司机侧及账单对照。 |
+| AC-03 预约 | D06/D90 验证 50 个 worker 只触发一次、时间冲突、取消与触发竞争及本机触发时延。 | 核心自动化已通过。 |
+| AC-04 并发接单 | D03 的 MySQL 用例验证同单 50 名司机只有一人成功、单司机争两单及取消竞争。 | 核心自动化已通过。 |
+| AC-05 改派超时 | D06/D09 验证拒绝后改派、应答超时竞争、最终无人接单取消。 | 核心自动化已通过。 |
+| AC-06 支付幂等 | D05/D90 验证重复回调、金额不符、唯一收入及退款冲正。 | 真实渠道的收款及退款回执，或教师确认的课程验收方式。 |
+| AC-07 权限 | A03/A04/A06、C03/C04/C06 及 D03 已覆盖私有材料、启停、出车、订单、订阅和司机收入隔离。 | A/C 交叉签认授权账户的操作记录。 |
+| AC-08 历史与报表 | D04 锁定账单版本，C09 核算收入、退款及净额，D07/D90 验证优惠订单流水。 | 组员在同一优惠单上核对后台汇总与逐笔流水。 |
+| AC-09 分享导出 | B08 验证本人范围、脱敏、撤销、过期、CSV 公式防护及 PDF。 | B90 留存浏览器实际下载与分享、1000 条导出耗时。 |
+| AC-10 派单对比 | D09/D12/D90 三场景同输入对比及 200×200 的 30 轮测量；C11 复核展示。均衡等待改善 1.29%，低于 5% 目标。 | D 记录指标处置与复测结论，真实道路及线上并发仍待验。 |
+| AC-11 路线与 ETA | 1000 节点、5000 条边上 100/100 条查询与独立算法一致；750 条独立测试段上两段随机森林 MAE 均略高于历史基准。 | D 复核误差目标与真实道路适用性。 |
+| AC-12 工单 | B08/C07 验证申诉、证据与处置，D08 验证终止、退款冲正和保留原记录。 | B/C 交叉核对同一工单在两端的可见结果。 |
+| AC-13 地图降级 | B03/D02 验证服务超时、恢复、无路或超区时不生成有效报价。 | B90 在浏览器拒绝定位后手选；记录真实地图渠道结果。 |
+| AC-14 分段时间 | D90 验证 08:00 接驾、08:06 上车、08:34 到达；D11 验证模型回退，B09 验证断线恢复。 | B90 核对浏览器显示的时刻和回退来源。 |
+| AC-15 预估与实付 | D02/D04 按锁定版本验证 24.60、27.60 两个样例、载客里程和优惠；C08 同源试算。 | 核心自动化已通过，乘客端展示随 B90 走查。 |
+| AC-16 优惠核销 | D07/D90 在 MySQL 验证最后名额、取消释放、失败重试、重复支付仅核销一次。 | 核心自动化已通过，与 AC-08 共用优惠订单对账。 |
 
-四人复核时在任务 PR 附候选 SHA、测试命令、通过数与 CI 链接；业务流程附脱敏订单号、状态或账本对照。关键失败回对应任务修复，在新 SHA 重跑该项与相关回归。B90、C90、D90 补齐证据并完成相互复核后，由组内从通过验收的 dev 创建到 main 的发布 PR。
+## 发布决定
+
+A90 分支的评审目标为 dev。C90、D90 已合入。B90 浏览器验收、四人交叉复核、真实渠道验收口径与未达算法目标均需保留处置记录。各负责人在候选版本记录 SHA、命令和脱敏证据；关键失败回到对应任务修复后重跑。全组确认后按 [Git 流程](git-workflow.md) 发起 dev 到 main 的发布 PR。

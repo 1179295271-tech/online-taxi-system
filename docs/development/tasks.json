@@ -1042,7 +1042,8 @@
       ],
       "status": "in_progress",
       "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/25",
-      "uses": []
+      "uses": [],
+      "review_note": "A90 已按 dev@aa67067 汇总 C90、D90 和 AC-01 至 AC-16，生产模板、发布命令及空库权限探针见 docs/development/a90-release.md。功能分支提交评审；全组发布待 B90、交叉复核和未达标项处置。"
     },
     {
       "id": "B90",
