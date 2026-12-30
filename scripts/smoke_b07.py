@@ -8,8 +8,8 @@ from smoke_b05 import API
 from smoke_b05 import run as complete_ride
 
 
-def run(page, driver):
-    order_id = complete_ride(page)
+def run(page, driver, *, dispatch=None):
+    order_id = complete_ride(page, dispatch=dispatch)
     path = f"/orders/{order_id}"
     url = API + path + "/reviews"
     page.goto(BASE + "/passenger" + path)
@@ -68,6 +68,7 @@ def run(page, driver):
     driver.get_by_text("评分规则").click()
     expect(driver.get_by_text("规则版本 mean-v1")).to_be_visible()
     check_layout(driver)
+    return order_id
 
 
 if __name__ == "__main__":

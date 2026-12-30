@@ -15,6 +15,8 @@
 
 [任务表 tasks.json](tasks.json) 和 [接口目录 catalog.json](../api/catalog.json) 是可读取的开发计划，关联编号应随计划变更一起维护。[OpenAPI](../api/openapi.json) 只描述当前已注册的 HTTP 接口，和完整规划目录分开维护。尚无业务实现的任务不能标记完成。
 
+阶段 7 的乘客浏览器复验、AC-01 至 AC-16 证据和交叉复核范围见 [B90 乘客全流程与浏览器验收](B90-passenger-acceptance.md)。
+
 ## 本次检查结果
 
 | 检查项 | 原仓库情况 | 本次补充 |

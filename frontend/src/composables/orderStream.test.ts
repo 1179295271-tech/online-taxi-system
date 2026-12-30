@@ -431,3 +431,22 @@ it("位置 15 秒过期标旧：15 秒内有效，超过 15 秒标旧，缺失�
   expect(positionFreshness(null, now)).toBeNull();
   expect(positionFreshness("not-a-date", now)).toBeNull();
 });
+
+it("同一订单替换快照不重连，换单才重新订阅", () => {
+  const order = ref({ id: "42", version: 1 });
+  const stream = scope.run(() =>
+    useOrderStream(() => order.value.id, {
+      token: () => "token-1",
+      url: () => URL_,
+      createSocket: (url) => new FakeSocket(url),
+    }),
+  )!;
+  const socket = FakeSocket.instances[0];
+  socket.receive({ type: "subscribed", order_id: "42" });
+  order.value = { id: "42", version: 2 };
+  expect(stream.connected.value).toBe(true);
+  expect(FakeSocket.instances).toHaveLength(1);
+  order.value = { id: "43", version: 1 };
+  expect(socket.closed).toBe(1000);
+  expect(FakeSocket.instances).toHaveLength(2);
+});

@@ -18,7 +18,7 @@ from app.modules.admin.models import PricingRuleVersion
 from app.modules.auth.models import UserAccount
 from app.modules.driver.models import DriverProfile, Vehicle
 from app.modules.intelligent.models import RouteQuote
-from app.modules.order import observation, trip
+from app.modules.order import observation, service, trip
 from app.modules.order.fare import FareService
 from app.modules.order.models import OrderStatusLog, OutboxEvent, RequestDedup, RideOrder, TripSample
 from app.modules.order.observation import trip_observations
@@ -31,6 +31,8 @@ actors = d03.actors
 @pytest.fixture
 def clock(monkeypatch):
     current = [datetime.now(UTC).replace(tzinfo=None, microsecond=0) + timedelta(seconds=2)]
+    # D03 接单和 D04 到达共用业务时钟，慢机器上的请求延迟不能让到达早于接单。
+    monkeypatch.setattr(service, "utcnow", lambda: current[0])
     monkeypatch.setattr(trip, "utcnow", lambda: current[0])
     monkeypatch.setattr(observation, "utcnow", lambda: current[0])
     return current

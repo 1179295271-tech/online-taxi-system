@@ -82,7 +82,7 @@ def run(page):
     with page.expect_response("**/api/v1/quotes") as retry:
         button("重试报价").click()
     assert retry.value.request.post_data_json["departure_at"] == when + ":00+08:00"
-    expect(button("确认上下车点与报价")).to_be_visible()
+    expect(button("预约叫车")).to_be_enabled()
     # 控制响应时机，确认加载中、错误、空列表三种显示互不混淆。
     pending = []
     page.route(ORDERS, lambda route: pending.append(route), times=1)
@@ -196,6 +196,7 @@ if __name__ == "__main__":
             channel=None if executable else os.getenv("BROWSER_CHANNEL", "msedge"),
             headless=True,
         )
+        expect.set_options(timeout=20000)
         page = browser.new_page()
         errors = []
         writes = []

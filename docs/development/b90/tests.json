@@ -1,0 +1,94 @@
+{
+  "index": "d90-cases.json",
+  "passed": {
+    "backend": 615,
+    "mysql": 39
+  },
+  "selected_passing_counts": {
+    "AC-01": {
+      "backend/test_a02_registration.test_sms_limits_and_binding": 1,
+      "backend/test_a02_registration.test_competing_sends_and_registrations": 1,
+      "backend/test_a04_auth.test_real_adapter_through_http": 2
+    },
+    "AC-02": {
+      "backend/test_d04_trip.test_trip_end_freezes_locked_bill_releases_driver_and_replays": 1,
+      "backend/test_d05_payment.test_success_replay_notifications_and_unique_income": 1,
+      "backend/test_b07_reviews.test_ownership_once_replay_and_private_fields": 1
+    },
+    "AC-03": {
+      "mysql/test_d06_scheduling.test_fifty_workers_one_trigger_and_one_offer": 1,
+      "mysql/test_d06_scheduling.test_parallel_overlapping_reservations_one_creation_and_millisecond_quote": 1,
+      "mysql/test_d90_acceptance.test_cancel_races_due_reservation_trigger_and_never_reopens": 1,
+      "backend/test_d90_runtime.test_live_worker_reservation_trigger_delay": 1
+    },
+    "AC-04": {
+      "mysql/test_d03_concurrency.test_fifty_drivers_one_order_exactly_one_winner": 1,
+      "mysql/test_d03_concurrency.test_one_driver_two_orders_only_one_occupied": 1,
+      "mysql/test_d03_concurrency.test_cancel_accept_race_only_one_transition_for_expected_version": 1
+    },
+    "AC-05": {
+      "mysql/test_d06_scheduling.test_timeout_races_http_command_without_double_transition": 3,
+      "mysql/test_d09_matching.test_competing_for_single_transition": 3,
+      "backend/test_d06_scheduling.test_rejection_rematches_another_driver_preserving_history": 1,
+      "backend/test_d06_scheduling.test_late_reservation_scan_triggers_then_cancels_once": 1
+    },
+    "AC-06": {
+      "mysql/test_d05_settlement.test_fifty_different_keys_share_one_unknown_and_do_not_double_charge": 1,
+      "mysql/test_d90_acceptance.test_failed_payment_retry_callbacks_and_refund_preserve_ledger_and_quota": 1,
+      "backend/test_d05_payment.test_mismatched_trusted_provider_result_never_confirms": 5
+    },
+    "AC-07": {
+      "backend/test_a03_profile.test_private_files": 1,
+      "backend/test_c03_qualification.test_driver_eligibility_inspect_uses_current_state": 1,
+      "backend/test_a04_auth.test_disable_reenable_file_permissions_and_audit": 1
+    },
+    "AC-08": {
+      "backend/test_d04_trip.test_trip_end_freezes_locked_bill_releases_driver_and_replays": 1,
+      "backend/test_c09_monitor.test_admin_report_orders_payments_settlements_and_daily": 1,
+      "mysql/test_d90_acceptance.test_failed_payment_retry_callbacks_and_refund_preserve_ledger_and_quota": 1
+    },
+    "AC-09": {
+      "backend/test_b08_sharing.test_replay_lifetime_and_ticket_redaction": 1,
+      "backend/test_b08_sharing.test_manage_only_own_links_and_revoke_after_reload": 1,
+      "backend/test_b08_sharing.test_export_bound_pdf_and_formula_cells": 1
+    },
+    "AC-10": {
+      "backend/test_d12_experiments.test_common_random_inputs_reproducible_and_metrics_reconcile": 1,
+      "backend/test_d12_experiments.test_full_worker_includes_full_round_performance": 1,
+      "mysql/test_d12_queue.test_simultaneous_workers_execute_once": 1
+    },
+    "AC-11": {
+      "backend/test_d02_routing.test_all_pairs_against_independent_floyd_warshall": 1,
+      "backend/test_d90_scale.test_generated_scale_exact_size_and_reproducible_topology": 1,
+      "backend/test_d11_eta.test_full_training_manifest_metrics_and_splits": 1,
+      "backend/test_d12_experiments.test_eta_same_test_rows_baseline_zero_labels_fallback_and_no_training": 1
+    },
+    "AC-12": {
+      "backend/test_d08_refunds.test_termination_freezes_actual_bill_ticket_audit_and_releases_driver": 1,
+      "mysql/test_d08_recovery.test_normal_end_races_approved_termination_only_one_bill": 1,
+      "backend/test_d08_refunds.test_success_replay_new_key_same_ticket_and_originals_preserved": 1
+    },
+    "AC-13": {
+      "backend/test_d02_quote.test_quote_failure_has_no_partial_snapshot": 7,
+      "backend/test_b03_map.test_timeout_redirect_malformed_response_and_recovery": 1,
+      "backend/test_d02_routing.test_snap_uses_metres_and_checks_explicit_node_and_coordinate_system": 1
+    },
+    "AC-14": {
+      "backend/test_d90_clock.test_six_minute_pickup_and_twenty_eight_minute_service": 1,
+      "backend/test_d11_eta.test_missing_or_inapplicable_model_falls_back": 8,
+      "backend/test_d11_eta.test_invalid_rf_output_uses_history": 3,
+      "backend/test_d90_runtime.test_live_worker_status_visibility": 1
+    },
+    "AC-15": {
+      "backend/test_d02_quote.test_fare_examples": 6,
+      "backend/test_d04_trip.test_course_13km_32min_discount_example_and_pickup_independence": 1,
+      "backend/test_d04_trip.test_trip_end_freezes_locked_bill_releases_driver_and_replays": 1
+    },
+    "AC-16": {
+      "mysql/test_d07_promotions.test_last_slot_has_one_winner_and_can_be_rebooked_after_cancel": 2,
+      "mysql/test_d05_settlement.test_fifty_success_notifications_consume_quota_once": 1,
+      "mysql/test_d90_acceptance.test_failed_payment_retry_callbacks_and_refund_preserve_ledger_and_quota": 1,
+      "backend/test_d07_promotions.test_end_and_payment_reconcile_locked_discount": 3
+    }
+  }
+}

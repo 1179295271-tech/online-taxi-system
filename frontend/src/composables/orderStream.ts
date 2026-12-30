@@ -223,7 +223,8 @@ export function useOrderStream(
     };
   }
   watch(
-    () => [orderId(), token()] as const,
+    // 同一订单回读快照时对象会被替换。分别比较两个值，避免重订阅再次触发回读。
+    [orderId, token],
     ([nextOrder]) => {
       const id = nextOrder ?? "";
       if (id !== currentOrder) {

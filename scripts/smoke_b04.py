@@ -21,13 +21,19 @@ def run(page):
     def twice(locator):
         locator.evaluate("el => {el.click(); el.click()}")
 
+    # B09 已接入推送。本用例主动断开订单通道，单独验证 3 秒授权轮询。
+    page.add_init_script("window.WebSocket = undefined")
     page.goto(BASE + "/passenger")
     button("乘客").click()
     button("登录").click()
     button("获取正式报价").click()
-    expect(button("立即叫车")).to_have_count(0)
-    button("确认上下车点与报价").click()
+    expect(button("立即叫车")).to_be_enabled()
 
+    writes = []
+    page.on(
+        "request",
+        lambda r: writes.append(r) if r.url == BASE + "/api/v1/orders" else None,
+    )
     # 报价失效，下一次报价仍来自 D02，即使同价也要重新确认。
     page.route(
         CREATE,
@@ -43,9 +49,8 @@ def run(page):
         times=1,
     )
     button("立即叫车").click()
-    expect(button("确认新报价")).to_be_visible()
-    expect(button("立即叫车")).to_have_count(0)
-    button("确认新报价").click()
+    expect(page.get_by_text("报价已变化", exact=False)).to_be_visible()
+    expect(button("立即叫车")).to_be_enabled()
 
     # 服务端已经创建，浏览器收不到响应。刷新后必须重放同一个命令。
     created = []
@@ -62,7 +67,9 @@ def run(page):
     page.reload()
     with page.expect_response(CREATE) as replay:
         button("重试原请求").click()
+    assert len(writes) == 3 and len(created) == 1
     original, order = created[0]
+    assert original.post_data_json["quote_id"] != writes[0].post_data_json["quote_id"]
     sent = replay.value.request
     assert sent.headers["idempotency-key"] == original.headers["idempotency-key"]
     assert (

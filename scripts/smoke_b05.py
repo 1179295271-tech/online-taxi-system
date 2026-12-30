@@ -24,7 +24,12 @@ def check_example(page):
         billing_status="FROZEN", simulated=True, observation_source="SIMULATED"
     )
     path = "/orders/" + order["id"]
-    page.route(API + path, lambda route: route.fulfill(json=result), times=1)
+
+    # 示例详情的重订阅不能回读演示库中的同号真实订单。
+    def example(route):
+        route.fulfill(json=result)
+
+    page.route(API + path, example)
     page.goto(BASE + "/passenger" + path)
     bill = page.get_by_role("region", name="行程账单")
     expect(bill.get_by_text("预估费用 ¥24.60")).to_be_visible()
@@ -36,9 +41,10 @@ def check_example(page):
     expect(bill.get_by_text("评价本次行程")).to_be_visible()
     expect(bill.get_by_role("button")).to_have_count(0)
     check_layout(page)
+    page.unroute(API + path, example)
 
 
-def run(page):
+def run(page, *, dispatch=None):
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
 
@@ -53,7 +59,6 @@ def run(page):
     button("乘客").click()
     button("登录").click()
     button("获取正式报价").click()
-    button("确认上下车点与报价").click()
     with page.expect_response(API + "/orders") as created:
         button("立即叫车").click()
     order = data(created.value)
@@ -85,7 +90,11 @@ def run(page):
         if v["vehicle_type_id"] == order["vehicle_type_id"]
     )
     post("/drivers/me/online", online=True, vehicle_id=vehicle["id"])
-    for step in ("accept", "arrive", "start"):
+    acceptance = {"expected_version": order["version"]}
+    if dispatch:
+        acceptance = dispatch(page, order, get, post)
+    order = post(path + "/accept", **acceptance)
+    for step in ("arrive", "start"):
         order = post(path + "/" + step, expected_version=order["version"])
     # C05 接收模拟位置，D04 计算实测距离和时间，并生成冻结账单。
     for longitude in (117.1, 117.10001):
@@ -113,9 +122,9 @@ def run(page):
     writes = []
     page.on("request", lambda req: writes.append(req) if req.url == url else None)
     page.route(url, lambda route: route.abort(), times=1)
-    button("确认支付 ¥" + order["actual_fare"]).evaluate(
-        "el => {el.click(); el.click()}"
-    )
+    pay = button("确认支付 ¥" + order["actual_fare"])
+    expect(pay).to_be_enabled()
+    pay.evaluate("el => {el.click(); el.click()}")
     expect(button("重试原支付请求")).to_be_enabled()
     page.reload()
     with page.expect_response(url) as retry:

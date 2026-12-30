@@ -45,10 +45,12 @@ export function useOrderDetail(
   let retry: { key: string; body: Types["CancelOrderRequest"] } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let generation = 0;
+  let refreshQueued = false;
 
   function invalidate() {
     clearTimeout(timer);
     generation++;
+    refreshQueued = false;
     loading.value = false;
   }
   function unavailable() {
@@ -99,8 +101,13 @@ export function useOrderDetail(
     } finally {
       if (current === generation) {
         loading.value = false;
-        if (polling.value && !document.hidden && !stream.connected.value)
-          timer = setTimeout(refresh, 3000);
+        const repeat = refreshQueued;
+        refreshQueued = false;
+        if (!document.hidden && !denied.value) {
+          if (repeat) void refresh();
+          else if (polling.value && (!stream.connected.value || error.value))
+            timer = setTimeout(refresh, 3000);
+        }
       }
     }
   }
@@ -182,7 +189,9 @@ export function useOrderDetail(
       version: () => order.value?.version,
       onNotice: () => {
         if (document.hidden || payment.busy || review.busy) return;
-        void refresh();
+        // 读取旧快照期间到达的多条通知只补读一次，避免漏掉最后一次变化。
+        if (loading.value) refreshQueued = true;
+        else void refresh();
       },
     },
   );
