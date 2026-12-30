@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from app.common.contracts import Identifier, Money
 from app.core.dependencies import DB, Role, require
 from app.core.http import Page, Result, error_responses, ok
-from app.modules.admin import configuration, tickets
+from app.modules.admin import configuration, monitoring, tickets
 from app.modules.admin import service as admin_service
 from app.modules.admin.schemas import (
     AccountDetailDTO,
@@ -15,6 +15,8 @@ from app.modules.admin.schemas import (
     AccountStatus,
     AccountStatusChangeRequest,
     AccountStatusChangeResult,
+    AdminOrderDTO,
+    AdminReportDTO,
     AdminVehicleDTO,
     AppendTicketEventRequest,
     AvailablePromotionDTO,
@@ -46,7 +48,7 @@ from app.modules.driver.models import DriverProfile
 from app.modules.driver.schemas import MaterialType, QualificationSubmissionDTO, ReviewStatus
 from app.modules.order.models import RideOrder
 from app.modules.order.ports import Actor
-from app.modules.order.schemas import FareDTO
+from app.modules.order.schemas import FareDTO, OrderStatus, OrderType
 
 router = APIRouter(tags=["平台管理"], dependencies=[Depends(require(Role.ADMIN))])
 admin_access = Depends(require(Role.ADMIN))
@@ -508,3 +510,59 @@ def append_ticket_event(
     account=ticket_any,
 ):
     return ok(request, tickets.append(db, _actor(account), id, body))
+
+
+# ---------------- C09 admin order monitoring and operation reports ----------------
+
+
+@router.get(
+    "/admin/orders",
+    responses=error_responses(422),
+    response_model=Result[Page[AdminOrderDTO]],
+    summary="后台订单监控",
+)
+def admin_orders(
+    request: Request,
+    db: DB,
+    from_at: Annotated[AwareDatetime | None, Query(alias="from")] = None,
+    to_at: Annotated[AwareDatetime | None, Query(alias="to")] = None,
+    status: OrderStatus | None = None,
+    order_type: OrderType | None = None,
+    order_no: str | None = None,
+    abnormal: bool | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    return ok(
+        request,
+        monitoring.list_admin_orders(
+            db,
+            from_at=from_at,
+            to_at=to_at,
+            status=status,
+            order_type=order_type,
+            order_no=order_no,
+            abnormal=abnormal,
+            page=page,
+            page_size=page_size,
+        ),
+    )
+
+
+@router.get(
+    "/admin/reports",
+    responses=error_responses(422),
+    response_model=Result[AdminReportDTO],
+    summary="运营统计报表",
+)
+def admin_reports(
+    request: Request,
+    db: DB,
+    from_at: Annotated[AwareDatetime, Query(alias="from")],
+    to_at: Annotated[AwareDatetime, Query(alias="to")],
+    vehicle_type_id: Identifier | None = None,
+):
+    return ok(
+        request,
+        monitoring.admin_report(db, from_at=from_at, to_at=to_at, vehicle_type_id=vehicle_type_id),
+    )

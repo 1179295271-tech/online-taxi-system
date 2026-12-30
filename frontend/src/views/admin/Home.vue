@@ -25,4 +25,11 @@ onMounted(async () => {
       <strong>{{ stats[k] }}</strong>
     </section>
   </div>
+  <section class="panel">
+    <h2>后台管理</h2>
+    <p>
+      <RouterLink class="link" to="/admin/orders">订单监控</RouterLink>
+      　<RouterLink class="link" to="/admin/reports">运营报表</RouterLink>
+    </p>
+  </section>
 </template>

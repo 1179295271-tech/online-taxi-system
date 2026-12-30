@@ -6,7 +6,14 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
-from app.common.contracts import ContractModel, Identifier, Money, NonNegativeNumber
+from app.common.contracts import (
+    ContractModel,
+    Identifier,
+    Money,
+    NonNegativeNumber,
+    SignedMoney,
+    Version,
+)
 from app.modules.auth.schemas import Role
 from app.modules.driver.schemas import (
     MaterialType,
@@ -15,6 +22,7 @@ from app.modules.driver.schemas import (
     ReviewStatus,
     VersionNo,
 )
+from app.modules.order.schemas import BillingStatus, OrderStatus, OrderType, PaymentStatus
 
 
 class ReviewDecision(StrEnum):
@@ -423,3 +431,91 @@ class AvailablePromotionDTO(ContractModel):
     vehicle_type_id: Identifier | None
     valid_from: AwareDatetime
     valid_until: AwareDatetime
+
+
+# ---------------- C09 admin order monitoring and operation reports ----------------
+
+
+class AdminOrderLogDTO(ContractModel):
+    from_status: OrderStatus | None
+    to_status: OrderStatus
+    event: str
+    actor_id: Identifier | None
+    reason: str
+    occurred_at: AwareDatetime
+
+
+class AdminOrderDTO(ContractModel):
+    """后台订单监控条目：订单摘要、异常标记与全流程状态轨迹。"""
+
+    id: Identifier
+    order_no: str
+    order_type: OrderType
+    status: OrderStatus
+    display_status: str
+    version: Version
+    vehicle_type_id: Identifier
+    passenger_id: Identifier
+    passenger_name: str
+    driver_id: Identifier | None
+    driver_name: str | None
+    vehicle_plate: str | None
+    created_at: AwareDatetime
+    appointment_at: AwareDatetime | None
+    accepted_at: AwareDatetime | None
+    ended_at: AwareDatetime | None
+    paid_at: AwareDatetime | None
+    estimated_fare: Money
+    actual_fare: Money | None
+    billing_status: BillingStatus
+    billing_review_reason: str | None
+    payment_status: PaymentStatus | None
+    open_tickets: Annotated[int, Field(ge=0, strict=True)]
+    status_history: list[AdminOrderLogDTO]
+
+
+class ReportStatusCount(ContractModel):
+    status: OrderStatus
+    count: Annotated[int, Field(ge=0, strict=True)]
+
+
+class ReportOrderSummary(ContractModel):
+    total: Annotated[int, Field(ge=0, strict=True)]
+    immediate: Annotated[int, Field(ge=0, strict=True)]
+    reservation: Annotated[int, Field(ge=0, strict=True)]
+    completed: Annotated[int, Field(ge=0, strict=True)]
+    cancelled: Annotated[int, Field(ge=0, strict=True)]
+    abnormal_observation: Annotated[int, Field(ge=0, strict=True)]
+    by_status: list[ReportStatusCount]
+
+
+class ReportPaymentSummary(ContractModel):
+    succeeded_count: Annotated[int, Field(ge=0, strict=True)]
+    succeeded_total: Money
+
+
+class ReportSettlementSummary(ContractModel):
+    income_total: Money
+    income_count: Annotated[int, Field(ge=0, strict=True)]
+    refund_total: Money
+    refund_count: Annotated[int, Field(ge=0, strict=True)]
+    net_income: SignedMoney
+
+
+class ReportDailyPoint(ContractModel):
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    orders_created: Annotated[int, Field(ge=0, strict=True)]
+    payments_succeeded: Annotated[int, Field(ge=0, strict=True)]
+    collected_total: Money
+
+
+class AdminReportDTO(ContractModel):
+    from_at: AwareDatetime
+    to_at: AwareDatetime
+    vehicle_type_id: Identifier | None
+    timezone: str
+    definitions: dict[str, str]
+    orders: ReportOrderSummary
+    payments: ReportPaymentSummary
+    settlements: ReportSettlementSummary
+    daily: list[ReportDailyPoint]
