@@ -6,10 +6,23 @@ from app.core.http import Page, Result, error_responses, ok
 from app.modules.driver.models import DriverProfile
 
 from .models import RideOrder
-from .schemas import OrderStatus, OrderSummary
+from .quote import create_quote
+from .schemas import OrderStatus, OrderSummary, QuoteDTO, QuoteRequest
 
 access = Depends(require(Role.DRIVER, Role.PASSENGER))
+passenger_access = Depends(require(Role.PASSENGER))
 router = APIRouter(tags=["订单与支付"])
+
+
+@router.post(
+    "/quotes",
+    status_code=201,
+    response_model=Result[QuoteDTO],
+    responses=error_responses(409, 422, 503),
+    summary="自主路线与历史均速费用报价",
+)
+def quote(request: Request, body: QuoteRequest, db: DB, account=passenger_access):
+    return ok(request, create_quote(db, account.id, body))
 
 
 @router.get(

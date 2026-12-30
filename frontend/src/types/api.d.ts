@@ -367,6 +367,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 自主路线与历史均速费用报价 */
+        post: operations["quote_api_v1_quotes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vehicle-types": {
         parameters: {
             query?: never;
@@ -477,6 +494,11 @@ export interface components {
             /** Phone */
             phone: string;
         };
+        /**
+         * CoordinateSystem
+         * @enum {string}
+         */
+        CoordinateSystem: "GCJ02" | "WGS84";
         /** Credentials */
         Credentials: {
             /**
@@ -514,6 +536,42 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorDetail"];
+        };
+        /** EtaDTO */
+        EtaDTO: {
+            /** Duration S */
+            duration_s: number | null;
+            /** Estimated Arrival At */
+            estimated_arrival_at: string | null;
+            method: components["schemas"]["EtaMethod"];
+            /** Model Version */
+            model_version: string | null;
+            segment_type: components["schemas"]["SegmentType"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * EtaMethod
+         * @enum {string}
+         */
+        EtaMethod: "RF" | "HISTORICAL" | "UNAVAILABLE";
+        /** FareDTO */
+        FareDTO: {
+            /** Base */
+            base: string;
+            /** Discount */
+            discount: string;
+            /** Distance */
+            distance: string;
+            /** Duration */
+            duration: string;
+            /** Rounding Adjustment */
+            rounding_adjustment: string;
+            /** Total */
+            total: string;
         };
         /** Health */
         Health: {
@@ -664,6 +722,26 @@ export interface components {
          * @enum {string}
          */
         Place: "北门" | "图书馆" | "体育馆";
+        /** PlaceDTO */
+        PlaceDTO: {
+            coord_system: components["schemas"]["CoordinateSystem"];
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id?: string | null;
+        };
+        /** PointDTO */
+        PointDTO: {
+            coord_system: components["schemas"]["CoordinateSystem"];
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+        };
         /** Preview */
         Preview: {
             /** Distance M */
@@ -672,11 +750,17 @@ export interface components {
             duration_s: number;
             /** Estimated Fare */
             estimated_fare: string;
+            /** Method */
+            method: string;
+            /** Network Version */
+            network_version: string;
             /**
              * Simulated
              * @default true
              */
             simulated: boolean;
+            /** Source */
+            source: string;
         };
         /** PrivateFileInfo */
         PrivateFileInfo: {
@@ -770,6 +854,53 @@ export interface components {
             vehicle_id: string | null;
             /** Version No */
             version_no: number;
+        };
+        /** QuoteDTO */
+        QuoteDTO: {
+            /**
+             * Departure At
+             * Format: date-time
+             */
+            departure_at: string;
+            destination: components["schemas"]["PlaceDTO"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            fare: components["schemas"]["FareDTO"];
+            /** Historical Basis Version */
+            historical_basis_version?: string | null;
+            origin: components["schemas"]["PlaceDTO"];
+            /** Pricing Rule Id */
+            pricing_rule_id: string;
+            /** Promotion Version Id */
+            promotion_version_id: string | null;
+            /** Quote Id */
+            quote_id: string;
+            route: components["schemas"]["RouteDTO"];
+            service_eta: components["schemas"]["EtaDTO"];
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
+            /** Vehicle Type Id */
+            vehicle_type_id: string;
+        };
+        /** QuoteRequest */
+        QuoteRequest: {
+            /**
+             * Departure At
+             * Format: date-time
+             */
+            departure_at: string;
+            destination: components["schemas"]["PlaceDTO"];
+            origin: components["schemas"]["PlaceDTO"];
+            /** Promotion Version Id */
+            promotion_version_id?: string | null;
+            /** Vehicle Type Id */
+            vehicle_type_id: string;
         };
         /** RegisteredAccount */
         RegisteredAccount: {
@@ -888,6 +1019,12 @@ export interface components {
             /** Trace Id */
             trace_id: string;
         };
+        /** Result[QuoteDTO] */
+        Result_QuoteDTO_: {
+            data: components["schemas"]["QuoteDTO"];
+            /** Trace Id */
+            trace_id: string;
+        };
         /** Result[RegisteredAccount] */
         Result_RegisteredAccount_: {
             data: components["schemas"]["RegisteredAccount"];
@@ -942,6 +1079,32 @@ export interface components {
          * @enum {string}
          */
         Role: "PASSENGER" | "DRIVER" | "ADMIN";
+        /** RouteDTO */
+        RouteDTO: {
+            /** Distance M */
+            distance_m: number;
+            /** Edge Ids */
+            edge_ids: string[];
+            /** From Node Id */
+            from_node_id: string | null;
+            /** Network Version */
+            network_version: string | null;
+            /** Polyline */
+            polyline: components["schemas"]["PointDTO"][];
+            source: components["schemas"]["RouteSource"];
+            /** To Node Id */
+            to_node_id: string | null;
+        };
+        /**
+         * RouteSource
+         * @enum {string}
+         */
+        RouteSource: "SELF_DIJKSTRA" | "AMAP";
+        /**
+         * SegmentType
+         * @enum {string}
+         */
+        SegmentType: "PICKUP" | "SERVICE";
         /** SessionInfo */
         SessionInfo: {
             /** Access Token */
@@ -3203,6 +3366,96 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    quote_api_v1_quotes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_QuoteDTO_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;

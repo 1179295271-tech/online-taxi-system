@@ -11,6 +11,7 @@ from app.modules.admin.models import PricingRuleVersion, VehicleType
 from app.modules.auth.models import UserAccount
 from app.modules.auth.service import hasher
 from app.modules.driver.models import DriverProfile, Vehicle
+from app.modules.intelligent.network_import import DATA, import_network
 from app.modules.passenger.models import EmergencyContact
 
 DEMO_PASSWORD = "RideDemo!26"
@@ -20,6 +21,7 @@ def seed():
     if settings.app_env not in ("development", "test"):
         raise RuntimeError("仅允许在开发和测试环境写入样例")
     with SessionLocal.begin() as db:
+        import_network(db, DATA, enable=True)
         kind = db.scalar(select(VehicleType).filter_by(code="DEMO"))
         # A seeded account can change both its nickname and its login number.
         existing_roles = set(db.scalars(select(UserAccount.role).distinct())) if kind else set()
