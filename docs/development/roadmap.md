@@ -365,7 +365,7 @@
 - 服务交接为消费 D 完成订单与归属检查，给 C 提供 ReviewService。
 - 验收条件为未完成不可评价；同单最多一次，重复请求可恢复；不能读取其他司机评价私有字段。
 - 对应需求为FR-11、FR-19。
-- 当前进行中，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/34。
 
 <a id="c07"></a>
 
@@ -415,11 +415,11 @@
 - 负责人为D，建议分支为`feature/D08-功能英文名`。
 - 前置任务为D05、C07、A05。
 - 实现内容为实现受控异常终止、退款服务和 admin/refunds；保留实际观测、冻结账单、独立退款/收入冲正，渠道未知继续核实。
-- 提供或消费的接口包括`POST /admin/refunds`。
+- 提供或消费的接口包括`POST /admin/refunds`、`GET /admin/refunds/{id}`、`POST /admin/tickets/{id}/resolve`。
 - 服务交接为消费 C 工单决定、A退款适配器；C09承接后台交互。
 - 验收条件为原流水保留，重复退款不重复冲正；失败/未知不假定成功；退款后优惠是否恢复按评审结论处理。
 - 对应需求为FR-09、FR-18、FR-24。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/35。
 
 <a id="b08"></a>
 
@@ -428,11 +428,11 @@
 - 负责人为B，建议分支为`feature/B08-功能英文名`。
 - 前置任务为B07、C07。
 - 实现内容为实现24小时受限分享、撤销、CSV/PDF导出和乘客投诉页；静态 export 路径优先于动态订单ID。
-- 提供或消费的接口包括`GET /orders/export`、`POST /orders/{id}/shares`、`DELETE /orders/{id}/shares/{share_id}`、`GET /shares/{token}`、`POST /tickets`、`GET /tickets`。
+- 提供或消费的接口包括`GET /orders/export`、`POST /orders/{id}/shares`、`DELETE /orders/{id}/shares/{share_id}`、`GET /shares/{token}`、`GET /orders/{id}/shares`、`POST /tickets`、`GET /tickets`、`POST /files`、`GET /files/{id}`、`GET /tickets/{id}`、`POST /tickets/{id}/events`。
 - 服务交接为消费 D 授权订单查询与 C TicketService，文件脱敏。
 - 验收条件为他人不可导出；每次≤1000，目标≤10秒；撤销/过期不可访问；CSV防公式注入；公开页不泄露材料。
 - 对应需求为FR-10、FR-12、FR-24。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/36。
 
 <a id="c09"></a>
 
@@ -445,7 +445,7 @@
 - 服务交接为只读订单/结算事实，取消/退款调用 D，启停调用 A/C已实现服务。
 - 验收条件为样本订单、成功收款、收入、退款冲正可逐项核对；时间区间和统计分母明确；敏感动作审计。
 - 对应需求为FR-18、FR-20、FR-23、FR-24、FR-27。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/38。
 
 <a id="d09"></a>
 
@@ -458,7 +458,7 @@
 - 服务交接为消费 C资格/位置、D Route/Eta；返回建议给OrderService提交。
 - 验收条件为小矩阵穷举最优；空集合/全禁配可解释；不覆盖并发接单；200×200测全轮耗时，版本可追溯。
 - 对应需求为FR-15、FR-16、FR-30、FR-31。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为待创建。
 
 <a id="a06"></a>
 

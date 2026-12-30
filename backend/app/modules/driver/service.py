@@ -384,10 +384,16 @@ def location_fresh(row: DriverLocation | None, now: datetime) -> bool:
 class DriverLocationService:
     """C01 driver.ports.LocationService: 最新位置；缺失或超过15秒未更新时返回 None。"""
 
-    def latest(self, db: Session, driver_id: str) -> PositionDTO | None:
+    def latest(
+        self, db: Session, driver_id: str, *, as_of: datetime | None = None
+    ) -> PositionDTO | None:
         text = str(driver_id)
         row = db.get(DriverLocation, int(text)) if text.isdigit() else None
-        if not location_fresh(row, utcnow()):
+        # D09 evaluates the whole batch at one UTC instant, including the 15s boundary.
+        if as_of is None:
+            if not location_fresh(row, utcnow()):
+                return None
+        elif row is None or not as_of - LOCATION_FRESH <= row.received_at <= as_of:
             return None
         return PositionDTO(
             longitude=float(row.longitude),

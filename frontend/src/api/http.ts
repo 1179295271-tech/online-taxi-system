@@ -13,6 +13,7 @@ export const credential = {
   clear: () => sessionStorage.removeItem(tokenKey),
 };
 http.interceptors.request.use((config) => {
+  if (config.url?.startsWith("/shares/")) return config;
   const token = credential.read();
   if (token && config.url !== "/auth/login")
     config.headers.Authorization = "Bearer " + token;
@@ -35,6 +36,10 @@ http.interceptors.response.use(
     if (
       !url.startsWith("/map/") &&
       url !== "/quotes" &&
+      url !== "/orders/export" &&
+      !url.startsWith("/shares/") &&
+      !/^\/orders\/\d+\/shares(?:\/\d+)?$/.test(url) &&
+      !/^\/tickets(?:\/|$)/.test(url) &&
       url !== "/drivers/me/income" &&
       url !== "/drivers/me/reviews" &&
       !/^\/orders\/\d+(\/(cancel|payments|reviews))?$/.test(url) &&
@@ -78,4 +83,27 @@ export async function mapImage(params: object): Promise<Blob> {
   return (
     await http.get<Blob>("/map/static-map", { params, responseType: "blob" })
   ).data;
+}
+
+export async function downloadTrips(params: object): Promise<Blob> {
+  try {
+    const result = await http.get<Blob>("/orders/export", {
+      params,
+      responseType: "blob",
+      timeout: 15000,
+    });
+    return result.data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+      const text = await error.response.data.text();
+      let failure: Types["ErrorResponse"] | undefined;
+      try {
+        failure = JSON.parse(text);
+      } catch {
+        /* Network gateway returned a non-JSON body. */
+      }
+      if (failure?.error?.message) throw new Error(failure.error.message);
+    }
+    throw new Error("导出失败，请稍后重试。");
+  }
 }

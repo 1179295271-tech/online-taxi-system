@@ -6,6 +6,7 @@ argon2-cffi==25.1.0
 argon2-cffi-bindings==26.2.0
 certifi==2026.11.20
 cffi==2.1.1
+charset-normalizer==3.5.3
 click==8.5.1
 colorama==0.4.6
 cryptography==51.0.1
@@ -35,6 +36,7 @@ pytest==9.2.0
 python-multipart==0.0.37
 python-dotenv==1.2.5
 PyYAML==6.0.5
+reportlab==4.5.1
 ruff==0.17.8
 SQLAlchemy==2.0.59
 starlette==1.11.2

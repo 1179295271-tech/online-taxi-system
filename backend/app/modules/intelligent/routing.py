@@ -138,7 +138,16 @@ class RouteService:
         self._version(network_version)
         if to_node_id not in self.nodes:
             raise BusinessError(422, "NODE_NOT_MATCHED", "终点不属于当前路网")
-        distances, previous = self.tree_from(from_node_id)
+        return self.route_from_tree(from_node_id, to_node_id, self.tree_from(from_node_id))
+
+    def route_from_tree(
+        self,
+        from_node_id: str,
+        to_node_id: str,
+        tree: tuple[dict[str, Decimal], dict[str, Edge]],
+    ) -> RouteDTO:
+        """Reconstruct a route without another search on this immutable graph."""
+        distances, previous = tree
         if to_node_id not in distances:
             raise BusinessError(422, "ROUTE_UNREACHABLE", "当前路网无法到达终点，请重新选点")
         path: list[Edge] = []

@@ -420,6 +420,7 @@ class RefundRecord(Base):
     __tablename__ = "refund_record"
     __table_args__ = (
         sa.Index("uq_refund_request", *["request_key"], unique=True),
+        sa.Index("uq_refund_ticket", "ticket_id", unique=True),
         {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "comment": "退款处理表"},
     )
     id = sa.Column(
@@ -437,6 +438,19 @@ class RefundRecord(Base):
         comment="原支付",
     )
     request_key = sa.Column("request_key", sa.VARCHAR(100), nullable=False, comment="退款幂等键")
+    ticket_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("service_ticket.id", name="fk_refund_ticket"),
+        nullable=True,
+    )
+    actor_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("user_account.id", name="fk_refund_actor"),
+        nullable=True,
+    )
+    reason = sa.Column(sa.VARCHAR(200), nullable=True)
+    updated_at = sa.Column(sa.DateTime().with_variant(mysql.DATETIME(fsp=3), "mysql"), nullable=True)
+    last_error = sa.Column(sa.VARCHAR(64), nullable=True)
     amount = sa.Column("amount", sa.DECIMAL(10, 2), nullable=False, comment="退款金额")
     status = sa.Column(
         "status", sa.VARCHAR(16), nullable=False, server_default="PENDING", comment="处理状态"
