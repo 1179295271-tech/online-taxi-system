@@ -8,6 +8,8 @@ from app.modules.driver import service
 from app.modules.driver.schemas import (
     DriverProfileDTO,
     HallOrderSummary,
+    LocationAcceptedDTO,
+    LocationUploadRequest,
     MaterialType,
     OnlineRequest,
     OnlineStatusDTO,
@@ -93,3 +95,14 @@ def hall(
 ):
     driver_role(user)
     return ok(request, service.hall(db, user, page=page, page_size=page_size))
+
+
+@router.post(
+    "/drivers/me/locations",
+    responses=error_responses(404, 409, 422),
+    response_model=Result[LocationAcceptedDTO],
+    summary="上传司机位置",
+)
+def upload_location(request: Request, db: DB, user: User, body: LocationUploadRequest):
+    driver_role(user)
+    return ok(request, service.record_location(db, user, body))
