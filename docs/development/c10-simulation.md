@@ -56,4 +56,4 @@ cd .. && python scripts/dev.py --check
 - 与 D11 确认全量 5000 条数据是否需要产出为构建产物（不进仓库）以及存放位置。
 - 与 D 确认是否需要按真实订单分布的起终点/时段权重（当前为均匀随机）。
 
-评审见 PR 链接（创建后补），D11 确认后把 C10 状态更新为 done。
+评审见 [PR #21](https://github.com/1179295271-tech/online-taxi-system/pull/21)，D11 确认后把 C10 状态更新为 done。
