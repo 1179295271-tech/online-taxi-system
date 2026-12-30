@@ -5,7 +5,8 @@ from playwright.sync_api import sync_playwright
 
 with sync_playwright() as p:
     browser = p.chromium.launch(
-        channel=os.getenv("BROWSER_CHANNEL", "msedge"), headless=True
+        executable_path=os.getenv("BROWSER_EXECUTABLE"),
+        channel=None if os.getenv("BROWSER_EXECUTABLE") else os.getenv("BROWSER_CHANNEL", "msedge"), headless=True
     )
     page = browser.new_page(viewport={"width": 1390, "height": 880})
     page.set_default_timeout(15000)
@@ -18,6 +19,7 @@ with sync_playwright() as p:
 
     for route in ("注册", "登录"):
         page.get_by_role("link", name=route, exact=True).click()
+        page.wait_for_url("**/register" if route == "注册" else "**/login")
         page.set_viewport_size({"width": 360, "height": 740})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.set_viewport_size({"width": 1390, "height": 880})
@@ -42,7 +44,7 @@ with sync_playwright() as p:
     page.get_by_role("link", name="登录", exact=True).click()
 
     for role, title in [
-        ("乘客", "路线预览"),
+        ("乘客", "行程报价"),
         ("司机", "我的车辆"),
         ("管理员", "运营概览"),
     ]:
@@ -51,8 +53,8 @@ with sync_playwright() as p:
         page.get_by_text(title, exact=True).wait_for()
         if role == "乘客":
             page.set_viewport_size({"width": 390, "height": 844})
-            button("查看预估").click()
-            page.get_by_text("¥8.00", exact=False).wait_for()
+            button("获取正式报价").click()
+            page.get_by_text("¥8.00", exact=True).wait_for()
 
             page.get_by_text("我的订单", exact=True).click()
             page.get_by_text("暂无行程记录").wait_for()

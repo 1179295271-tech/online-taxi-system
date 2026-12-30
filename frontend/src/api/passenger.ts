@@ -15,3 +15,6 @@ export async function passengerSummary(id: string, page: number) {
   const result = await orders(page);
   return result.items.find((order) => order.id === id);
 }
+
+export const vehicleTypes = () =>
+  get<Types["VehicleTypeDTO"][]>("/vehicle-types");

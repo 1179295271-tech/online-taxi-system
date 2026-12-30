@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共78项操作。每项仅一名后端负责人，页面调用方单列。
+共79项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -74,9 +74,9 @@
 | API-064 | `GET /admin/algorithm-runs/{id}` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 建议补全 |
 | API-065 | `GET /vehicle-types` | C | B | [C02](../development/roadmap.md#c02) | 已有能力 | 建议补全 |
 | API-066 | `GET /promotions` | C | B | [C08](../development/roadmap.md#c08) | 待开发 | 建议补全 |
-| API-067 | `GET /map/search` | B | B、C | [B03](../development/roadmap.md#b03) | 待开发 | 建议补全 |
-| API-068 | `GET /map/reverse-geocode` | B | B、C | [B03](../development/roadmap.md#b03) | 待开发 | 建议补全 |
-| API-069 | `GET /map/reference-driving` | B | B、C | [B03](../development/roadmap.md#b03) | 待开发 | 建议补全 |
+| API-067 | `GET /map/search` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
+| API-068 | `GET /map/reverse-geocode` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
+| API-069 | `GET /map/reference-driving` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
 | API-070 | `GET /demo/route` | D | B | [D02](../development/roadmap.md#d02) | 已有能力 | 骨架扩展 |
 | API-071 | `WS /ws` | A | B、C | [A06](../development/roadmap.md#a06) | 待开发 | 建议补全 |
 | API-072 | `POST /internal/events` | A | D | [A06](../development/roadmap.md#a06) | 待开发 | 设计已有 |
@@ -86,6 +86,7 @@
 | API-076 | `PATCH /me/contacts/{id}` | B | B | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
 | API-077 | `POST /me/phone/sms` | A | A | [A03](../development/roadmap.md#a03) | 已有能力 | 建议补全 |
 | API-078 | `POST /admin/qualifications/{submission_id}/claim` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 建议补全 |
+| API-079 | `GET /map/static-map` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -757,27 +758,27 @@
 - 返回要点为地点/坐标系/来源。
 - 主要异常为高德中断/范围。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[B03](../development/roadmap.md#b03)，当前待开发，来源为建议补全。
+- 交付任务[B03](../development/roadmap.md#b03)，当前已有能力，来源为建议补全。
 
 ### API-068 · 逆地址代理
 
 - 操作为`GET /map/reverse-geocode`，后端负责人B，调用方B、C。
 - 权限要求为司乘。
-- 请求要点为point/coord_system。
-- 返回要点为地址或可解释缺失。
+- 请求要点为longitude/latitude/coord_system（WGS84 或 GCJ02）。
+- 返回要点为GCJ02 坐标、地址（可空）、来源。
 - 主要异常为坐标无效/渠道。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[B03](../development/roadmap.md#b03)，当前待开发，来源为建议补全。
+- 交付任务[B03](../development/roadmap.md#b03)，当前已有能力，来源为建议补全。
 
 ### API-069 · 参考驾车路线代理
 
 - 操作为`GET /map/reference-driving`，后端负责人B，调用方B、C。
 - 权限要求为司乘。
-- 请求要点为origin/destination。
-- 返回要点为参考路线/source=AMAP。
+- 请求要点为origin_lng/origin_lat/destination_lng/destination_lat/coord_system=GCJ02。
+- 返回要点为AMAP 参考折线、米、秒、更新时间（不计价）。
 - 主要异常为渠道/坐标。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[B03](../development/roadmap.md#b03)，当前待开发，来源为建议补全。
+- 交付任务[B03](../development/roadmap.md#b03)，当前已有能力，来源为建议补全。
 
 ### API-070 · 开发固定路线预览
 
@@ -868,3 +869,13 @@
 - 主要异常为不存在/状态冲突/他人已受理。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为建议补全。
+
+### API-079 · 高德选点底图代理
+
+- 操作为`GET /map/static-map`，后端负责人B，调用方B、C。
+- 权限要求为司乘。
+- 请求要点为longitude/latitude/coord_system=GCJ02/zoom。
+- 返回要点为640×400 PNG 或 JPEG 原图。
+- 主要异常为渠道/坐标。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B03](../development/roadmap.md#b03)，当前已有能力，来源为建议补全。

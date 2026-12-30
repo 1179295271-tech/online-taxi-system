@@ -88,7 +88,8 @@ def run(page):
     link("维护个人资料").click()
     expect(page.get_by_role("heading", name="个人资料")).to_be_visible()
     expect(page.get_by_role("button", name="修改昵称")).to_be_visible()
-    expect(page.get_by_text("自愿认证，不影响叫车")).to_be_visible()
+    expect(page.get_by_text("实名认证", exact=True)).to_be_visible()
+    expect(button("去认证")).to_be_visible()
     button("退出登录").click()
     for role, route in [("司机", "/driver"), ("管理员", "/admin")]:
         button(role).click()

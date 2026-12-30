@@ -1,0 +1,88 @@
+import type { MapStop, Point } from "../types/passenger";
+import { displayPoints } from "../api/map";
+
+// 与 campus-demo-v1 的教学坐标一致。节点 ID 由 D 按启用路网匹配。
+function preset(name: string, longitude: number, latitude: number): MapStop {
+  return {
+    name,
+    longitude,
+    latitude,
+    coord_system: "GCJ02",
+    node_id: null,
+    source: "PRESET",
+  };
+}
+export const presets = [
+  preset("北门", 117.1, 39.1),
+  preset("体育馆", 117.108, 39.1),
+  preset("图书馆", 117.104, 39.1),
+  preset("教学楼", 117.112, 39.1),
+  preset("宿舍区", 117.1, 39.103),
+  preset("东门", 117.104, 39.103),
+  preset("南门", 117.108, 39.103),
+  preset("实验楼", 117.112, 39.103),
+  preset("孤立站点", 117.108, 39.106),
+];
+export function samePoint(a: Point | undefined, b: Point | undefined) {
+  return (
+    !!a &&
+    !!b &&
+    a.longitude === b.longitude &&
+    a.latitude === b.latitude &&
+    a.coord_system === b.coord_system
+  );
+}
+
+// Web Mercator 仅用于把 GCJ02 点映射到 640×400 像素画布，不计算距离、时长或价格。
+function world(p: Point) {
+  const lat = Math.max(-85.05112878, Math.min(85.05112878, p.latitude));
+  return {
+    x: p.longitude / 360,
+    y: -Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI),
+  };
+}
+function unproject(x: number, y: number): Point {
+  return {
+    longitude: +(x * 360).toFixed(6),
+    latitude: +(
+      (Math.atan(Math.sinh(-2 * Math.PI * y)) * 180) /
+      Math.PI
+    ).toFixed(6),
+    coord_system: "GCJ02",
+  };
+}
+export function viewport(points: Point[], offset = 0) {
+  const checked = displayPoints(points);
+  let left = Infinity,
+    right = -Infinity,
+    top = Infinity,
+    bottom = -Infinity;
+  for (const p of checked.length ? checked : [presets[2]]) {
+    const { x, y } = world(p);
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  const center = unproject((left + right) / 2, (top + bottom) / 2);
+  const mid = world(center);
+  const fit = Math.min(
+    17,
+    Math.floor(
+      Math.log2(Math.min(486 / (right - left), 270 / (bottom - top)) / 256),
+    ),
+  );
+  const zoom = Math.max(1, Math.min(17, fit + offset));
+  const scale = 256 * 2 ** zoom;
+  return {
+    center,
+    zoom,
+    pixel(p: Point) {
+      const { x, y } = world(p);
+      return { x: 320 + (x - mid.x) * scale, y: 200 + (y - mid.y) * scale };
+    },
+    point(x: number, y: number) {
+      return unproject(mid.x + (x - 320) / scale, mid.y + (y - 200) / scale);
+    },
+  };
+}

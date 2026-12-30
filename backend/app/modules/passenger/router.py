@@ -6,10 +6,12 @@ from app.core.dependencies import DB, Role, require
 from app.core.http import Result, error_responses, ok
 
 from . import service
+from .map_router import router as map_router
 from .schemas import Contact, ContactInput
 
 access = Depends(require(Role.PASSENGER))
 router = APIRouter(tags=["乘客业务"])
+router.include_router(map_router)
 ContactId = Annotated[str, Path(pattern=r"^[1-9][0-9]{0,19}$")]
 
 
