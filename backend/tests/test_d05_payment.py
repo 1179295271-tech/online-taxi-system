@@ -98,6 +98,8 @@ def assert_paid(actors, order, row):
         assert entries[0].amount == Decimal(row["amount"])
         logs = db.scalars(select(OrderStatusLog).filter_by(order_id=int(order["id"]))).all()
         assert len(logs) == 6 and logs[-1].event_key.endswith("PAYMENT_CONFIRMED")
+        event = db.scalar(select(OutboxEvent).filter_by(event_key=f"payment:{row['id']}:SUCCEEDED"))
+        assert event.payload_json["version"] == order["version"] + 1
         assert (
             db.scalar(
                 select(func.count(OutboxEvent.id)).filter_by(event_key=f"payment:{row['id']}:SUCCEEDED")

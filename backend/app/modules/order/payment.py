@@ -147,6 +147,7 @@ def payment_event(db: Session, row: PaymentRecord) -> None:
                 "payment_id": str(row.id),
                 "order_id": str(row.order_id),
                 "status": row.status,
+                "version": db.get(RideOrder, row.order_id).version,
                 "updated_at": aware(row.updated_at).isoformat(),
             },
         )

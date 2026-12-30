@@ -77,7 +77,7 @@ Authorization 使用 Bearer 访问凭据。所有受保护接口校验会话有�
 
 支付适配器执行 initiate、query、verify_notification、refund、query_refund，返回统一可信结果。先验来源，再核对金额、订单和交易号。浏览器按钮不能直接确认成功。真实服务凭据缺失时测试适配器继续联调，最终验收方式仍需教师确认。
 
-同步规划使用 /api/v1/ws。连接后 5 秒内 authenticate，再 subscribe_order，服务器校验订单归属。order_changed、driver_position、payment_changed、resync_required 均有版本或事件标识，过期事件不覆盖新状态。断线后 3 秒轮询 GET 订单详情，位置每 5 秒上传，超过 15 秒标旧。生产 WSS，凭据不放 URL。当前尚未实现。
+A06 提供 `/api/v1/ws` 与 `/internal/events`。连接后 5 秒内通过首帧鉴权，再订阅本人订单。生产环境使用 WSS。首次订阅和重连后按服务端提示查询订单详情。D10 负责 Outbox 扫描与重试，B09 负责页面订阅与断线期间每 3 秒轮询。位置每 5 秒上传，超过 15 秒标旧。消息示例与交接方式见 [A06 事件传输](../development/a06-event-transport.md)。
 
 ## 设计字段简表的补全处理
 

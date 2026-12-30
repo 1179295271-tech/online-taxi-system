@@ -11,11 +11,14 @@ import test_d04_billing as d04
 from app.core.http import BusinessError
 from app.integrations.payment.adapter import Scenario
 from app.integrations.payment.adapter import TestPaymentAdapter as Adapter
+from app.modules.admin.models import Promotion, PromotionVersion
 from app.modules.order import payment
 from app.modules.order.models import (
     OrderStatusLog,
     OutboxEvent,
     PaymentRecord,
+    PromotionHold,
+    PromotionQuota,
     RideOrder,
     SettlementEntry,
 )
@@ -154,3 +157,66 @@ def test_zero_bill_once_without_channel(environment, monkeypatch):
     assert all(not isinstance(result, BusinessError) for result in results)
     assert all(result.provider == "INTERNAL" and result.amount == "0.00" for result in results)
     assert counts(environment, order) == (1, 1, 6, "COMPLETED")
+
+
+def test_fifty_success_notifications_consume_quota_once(environment, tmp_path, monkeypatch):
+    order = frozen(environment, monkeypatch, 14)
+    factory, _ = environment
+    with factory.begin() as db:
+        row = db.get(RideOrder, int(order.id))
+        activity = Promotion(
+            code="D05MYSQL", name="D05 concurrent quota", total_quota=2, reserved_count=1, used_count=0
+        )
+        db.add(activity)
+        db.flush()
+        version = PromotionVersion(
+            promotion_id=activity.id,
+            version_no=1,
+            min_fare=Decimal(0),
+            discount_amount=Decimal(5),
+            per_user_limit=1,
+            valid_from=row.created_at - timedelta(days=1),
+            valid_until=row.created_at + timedelta(days=1),
+        )
+        db.add(version)
+        db.flush()
+        row.promotion_version_id = version.id
+        row.actual_fare = Decimal("3.00")
+        row.fare_detail_json = row.fare_detail_json | {"discount": "5.00", "total": "3.00"}
+        db.add(
+            PromotionQuota(
+                promotion_id=activity.id, account_id=row.passenger_id, reserved_count=1, used_count=0
+            )
+        )
+        db.add(
+            PromotionHold(
+                order_id=row.id,
+                promotion_version_id=version.id,
+                account_id=row.passenger_id,
+                status="RESERVED",
+                changed_at=row.created_at,
+            )
+        )
+        promotion_id, passenger_id = activity.id, row.passenger_id
+    port = Adapter(tmp_path / "quota.db", payment=Scenario.PENDING)
+    pending = pay(environment, order, 14, port)()
+    with factory() as db:
+        key = db.get(PaymentRecord, int(pending.id)).request_key
+    port.settle_payment(key, succeeded=True)
+    body, headers = port.make_notification(key)
+
+    def confirm():
+        result = port.verify_notification(body, headers)
+        with factory() as db:
+            return payment.notification(db, "TEST", result)
+
+    results = d03.run_race([confirm] * 50)
+    assert all(not isinstance(result, BusinessError) for result in results)
+    assert all(result.status == "SUCCEEDED" for result in results)
+    assert counts(environment, order) == (1, 1, 6, "COMPLETED")
+    with factory() as db:
+        activity = db.get(Promotion, promotion_id)
+        quota = db.get(PromotionQuota, (promotion_id, passenger_id))
+        assert (activity.reserved_count, activity.used_count) == (0, 1)
+        assert (quota.reserved_count, quota.used_count) == (0, 1)
+        assert db.scalar(sa.select(PromotionHold).filter_by(order_id=int(order.id))).status == "CONSUMED"

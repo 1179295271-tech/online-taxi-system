@@ -622,11 +622,11 @@
       ],
       "task": "D05",
       "auth": "本人乘客",
-      "request": "channel，金额来自服务端账单",
-      "response": "PaymentDTO/渠道参数",
-      "errors": "已有在途/金额/状态",
+      "request": "channel=TEST；金额/应付单号取服务端冻结账单，Idempotency-Key 必填",
+      "response": "201 PaymentDTO；同键原结果重放，在途支付复用原记录，零元 INTERNAL 确认",
+      "errors": "未冻结账单/幂等摘要冲突/金额不符/生产渠道未配置",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": true,
       "expected_version": false
     },
@@ -641,12 +641,12 @@
         "C"
       ],
       "task": "D05",
-      "auth": "本人或管理员",
+      "auth": "本订单乘客、履约司机或管理员",
       "request": "path id",
-      "response": "核实后的PaymentDTO",
+      "response": "PaymentDTO；未决记录按原渠道键核实恢复，不创建新扣款请求键",
       "errors": "归属/渠道未知",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -661,11 +661,11 @@
       ],
       "task": "D05",
       "auth": "渠道来源验证，不用乘客Bearer",
-      "request": "渠道原始通知和来源信息",
-      "response": "渠道确认回执",
+      "request": "TEST 渠道原始正文（最多8192字节）和唯一 X-Test-Payment-Signature，调用 A05 校验",
+      "response": "Result[bool] 确认回执；重复通知不重复入账",
       "errors": "来源/金额/订单/交易号",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -933,7 +933,7 @@
       "response": "车辆分页",
       "errors": "筛选",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -952,7 +952,7 @@
       "response": "车辆",
       "errors": "车牌重复/无效材料",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": true,
       "expected_version": false
     },
@@ -971,7 +971,7 @@
       "response": "车辆/审计",
       "errors": "占用/资格/重复车牌",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": true,
       "expected_version": false
     },
@@ -990,7 +990,7 @@
       "response": "车型列表",
       "errors": "权限/重复/关联",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -1009,7 +1009,7 @@
       "response": "车型",
       "errors": "权限/重复/关联",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": true,
       "expected_version": false
     },
@@ -1028,7 +1028,7 @@
       "response": "车型/审计",
       "errors": "权限/重复/关联",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": true,
       "expected_version": false
     },
@@ -1085,7 +1085,7 @@
       "response": "不可变规则版本",
       "errors": "重叠/无效金额",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": true,
       "expected_version": false
     },
@@ -1104,7 +1104,7 @@
       "response": "版本列表",
       "errors": "筛选",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -1123,7 +1123,7 @@
       "response": "活动及版本",
       "errors": "额度/区间",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": true,
       "expected_version": false
     },
@@ -1142,7 +1142,7 @@
       "response": "活动/版本/额度",
       "errors": "权限",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -1275,7 +1275,7 @@
       "response": "可选优惠与条件，建单仍需D复核",
       "errors": "条件无效",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -1374,7 +1374,7 @@
       "response": "事件/重同步通知",
       "errors": "未授权/失效/越权",
       "source": "proposed",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -1393,7 +1393,7 @@
       "response": "已读取Outbox的通知结果",
       "errors": "来源无权/事件不存在",
       "source": "design",
-      "status": "planned",
+      "status": "implemented",
       "idempotency": false,
       "expected_version": false
     },
@@ -1529,6 +1529,25 @@
       "request": "longitude/latitude/coord_system=GCJ02/zoom",
       "response": "640×400 PNG 或 JPEG 原图",
       "errors": "渠道/坐标",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-080",
+      "method": "POST",
+      "path": "/admin/pricing-versions/trial",
+      "title": "试算计价规则",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "ADMIN",
+      "request": "费率（起步/含里程/含时长/里程价/时长价）与样例里程、时长、优惠",
+      "response": "费用明细（FareDTO，复用 FareService）",
+      "errors": "无效金额/参数",
       "source": "proposed",
       "status": "implemented",
       "idempotency": false,

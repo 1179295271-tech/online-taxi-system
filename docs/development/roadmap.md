@@ -311,7 +311,7 @@
 - 服务交接为消费 A PaymentPort；为 C06 收入页提供结算事实，B05完成支付页。
 - 验收条件为重复回调只一次成功收款与收入；金额不符不确认；未知不发起第二扣款；零元账单可追踪。
 - 对应需求为FR-09、FR-18、FR-28。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为待创建。
 
 <a id="b05"></a>
 
@@ -387,11 +387,11 @@
 - 负责人为C，建议分支为`feature/C08-功能英文名`。
 - 前置任务为C02、C03。
 - 实现内容为补齐版本发布、有效期/额度、车辆车型维护与启停；提供公开可用优惠目录和条件。
-- 提供或消费的接口包括`GET /admin/vehicles`、`POST /admin/vehicles`、`PATCH /admin/vehicles/{id}`、`GET /admin/vehicle-types`、`POST /admin/vehicle-types`、`PATCH /admin/vehicle-types/{id}`、`POST /admin/pricing-versions`、`GET /admin/pricing-versions`、`POST /admin/promotions`、`GET /admin/promotions`、`GET /promotions`。
+- 提供或消费的接口包括`GET /admin/vehicles`、`POST /admin/vehicles`、`PATCH /admin/vehicles/{id}`、`GET /admin/vehicle-types`、`POST /admin/vehicle-types`、`PATCH /admin/vehicle-types/{id}`、`POST /admin/pricing-versions`、`GET /admin/pricing-versions`、`POST /admin/promotions`、`GET /admin/promotions`、`GET /promotions`、`POST /admin/pricing-versions/trial`。
 - 服务交接为版本供 D07，配置试算调用 FareService，避免C重复计价。
 - 验收条件为调价不改历史；重叠版本提示；总额度/用户限次并发条件明确；司机车辆不可绕过审核。
 - 对应需求为FR-22、FR-25、FR-26。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/22。
 
 <a id="d07"></a>
 
@@ -471,7 +471,7 @@
 - 服务交接为消费 D 订单授权查询，只通知不修改订单；B09/C06消费协议。
 - 验收条件为5秒内连接鉴权；按订单归属订阅；凭据不进URL；跨进程连接分发方案可用。
 - 对应需求为FR-07、FR-28。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/23。
 
 <a id="d10"></a>
 

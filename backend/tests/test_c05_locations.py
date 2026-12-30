@@ -1,9 +1,8 @@
-"""C05 位置接收：校验、去重，IN_TRIP 才把载客观测转交 D（D04 服务用测试替身）。"""
+"""C05 位置接收：校验、去重，IN_TRIP 才把载客观测交给 D04 的真实 TripObservationService。"""
 
 import itertools
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -152,39 +151,55 @@ def create_order(env):
     return created.json()["data"]
 
 
-class StubObservation:
-    """按 D04 交接的 TripObservationPort 语义模拟 record（去重、quality）。"""
-
-    def __init__(self):
-        self.calls = []
-        self.quality = "VALID"
-
-    def record(self, db, order_id, driver_id, seq_no, position, *, trusted_cumulative_m=None):
-        self.calls.append((order_id, driver_id, seq_no))
-        existing = db.scalar(select(TripSample).filter_by(order_id=int(order_id), seq_no=seq_no))
-        if existing is not None:
-            return SimpleNamespace(
-                seq_no=seq_no,
-                quality=existing.quality,
-                cumulative_m=existing.cumulative_m,
-                replayed=True,
-            )
-        db.add(
-            TripSample(
-                order_id=int(order_id),
-                seq_no=seq_no,
-                longitude=position.longitude,
-                latitude=position.latitude,
-                sampled_at=position.collected_at.astimezone(UTC).replace(tzinfo=None),
-                cumulative_m=Decimal("0.000"),
-                source=str(position.source),
-                quality=self.quality,
+def test_location_observes_only_in_trip(env):
+    go_online(env)
+    order = create_order(env)
+    accepted = client.post(
+        API + f"/orders/{order['id']}/accept",
+        headers=env["DRIVER"] | {"Idempotency-Key": uuid4().hex},
+        json={"expected_version": order["version"]},
+    )
+    assert accepted.status_code == 200, accepted.text
+    now = datetime.now(UTC)
+    base = now - timedelta(seconds=6)
+    # ACCEPTED（IN_TRIP 之外）：只更新最新位置，不转交载客观测
+    r = upload(env, sample(base))
+    assert r.status_code == 200 and r.json()["data"]["status"] == "ACCEPTED"
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count(TripSample.id))) == 0
+        db.execute(
+            update(RideOrder)
+            .where(RideOrder.id == int(order["id"]))
+            .values(
+                status="IN_TRIP",
+                started_at=(base - timedelta(seconds=1)).astimezone(UTC).replace(tzinfo=None),
             )
         )
-        db.flush()
-        return SimpleNamespace(
-            seq_no=seq_no, quality=self.quality, cumulative_m=Decimal("0.000"), replayed=False
-        )
+        db.commit()
+    # IN_TRIP：seq=0 在开始 15 秒内建立有效基线，seq=1 速度合理 → 两条都 VALID
+    r1 = upload(env, sample(base + timedelta(seconds=1)))
+    assert r1.status_code == 200, r1.text
+    assert r1.json()["data"]["status"] == "ACCEPTED"
+    r2 = upload(env, sample(base + timedelta(seconds=2), lon=117.1005))
+    assert r2.status_code == 200 and r2.json()["data"]["status"] == "ACCEPTED"
+    with SessionLocal() as db:
+        rows = db.scalars(select(TripSample).order_by(TripSample.seq_no)).all()
+        assert [row.seq_no for row in rows] == [0, 1]
+        assert [row.quality for row in rows] == ["VALID", "VALID"]
+        assert rows[0].cumulative_m == Decimal("0.000") and rows[1].cumulative_m > 0
+    # 网络重传同一样本：复用原序号并由 D04 重放回执，不重复累计
+    r3 = upload(env, sample(base + timedelta(seconds=2), lon=117.1005))
+    assert r3.status_code == 200 and r3.json()["data"]["status"] == "ACCEPTED"
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count(TripSample.id))) == 2
+    # 异常跳点：1 秒内位移数公里 → D04 标记 SUSPECT，响应透传并进入计费复核
+    r4 = upload(env, sample(base + timedelta(seconds=3), lon=117.2))
+    assert r4.status_code == 200 and r4.json()["data"]["status"] == "SUSPECT"
+    with SessionLocal() as db:
+        rows = db.scalars(select(TripSample).order_by(TripSample.seq_no)).all()
+        assert [row.quality for row in rows] == ["VALID", "VALID", "SUSPECT"]
+        order_row = db.get(RideOrder, int(order["id"]))
+        assert order_row.billing_status == "REVIEW_REQUIRED"
 
 
 def test_location_requires_online_and_validates_sample(env):
@@ -226,49 +241,6 @@ def test_location_requires_online_and_validates_sample(env):
     assert upload(env, sample(now, lat=123)).status_code == 422
     # 乘客不能上传
     assert upload(env, sample(now), role="PASSENGER").status_code == 403
-
-
-def test_location_observes_only_in_trip(env, monkeypatch):
-    stub = StubObservation()
-    monkeypatch.setattr(service, "_trip_observations", lambda: stub)
-    go_online(env)
-    order = create_order(env)
-    accepted = client.post(
-        API + f"/orders/{order['id']}/accept",
-        headers=env["DRIVER"] | {"Idempotency-Key": uuid4().hex},
-        json={"expected_version": order["version"]},
-    )
-    assert accepted.status_code == 200, accepted.text
-    base = datetime.now(UTC) - timedelta(seconds=6)
-    # ACCEPTED（IN_TRIP 之外）：只更新最新位置，不转交载客观测
-    r = upload(env, sample(base))
-    assert r.status_code == 200 and r.json()["data"]["status"] == "ACCEPTED"
-    assert stub.calls == []
-    with SessionLocal() as db:
-        assert db.scalar(select(func.count(TripSample.id))) == 0
-        db.execute(
-            update(RideOrder)
-            .where(RideOrder.id == int(order["id"]))
-            .values(status="IN_TRIP", started_at=datetime.now(UTC).replace(tzinfo=None))
-        )
-        db.commit()
-    # IN_TRIP：第一条 seq=0，第二条 seq=1
-    r1 = upload(env, sample(base + timedelta(seconds=1)))
-    assert r1.status_code == 200 and r1.json()["data"]["status"] == "ACCEPTED"
-    assert stub.calls[-1] == (order["id"], str(env["ids"]["profile_id"]), 0)
-    r2 = upload(env, sample(base + timedelta(seconds=2), lon=117.1005))
-    assert r2.status_code == 200
-    assert stub.calls[-1] == (order["id"], str(env["ids"]["profile_id"]), 1)
-    # 网络重传同一样本复用原序号，不重复累计
-    r3 = upload(env, sample(base + timedelta(seconds=2), lon=117.1005))
-    assert r3.status_code == 200 and r3.json()["data"]["status"] == "ACCEPTED"
-    assert stub.calls[-1] == (order["id"], str(env["ids"]["profile_id"]), 1)
-    with SessionLocal() as db:
-        assert db.scalar(select(func.count(TripSample.id))) == 2
-    # 观测质量 SUSPECT 原样返回
-    stub.quality = "SUSPECT"
-    r4 = upload(env, sample(base + timedelta(seconds=3), lon=117.101))
-    assert r4.status_code == 200 and r4.json()["data"]["status"] == "SUSPECT"
 
 
 def test_simulator_generates_periodic_samples():

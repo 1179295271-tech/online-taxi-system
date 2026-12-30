@@ -22,6 +22,7 @@ from app.modules.order.models import (
     OrderStatusLog,
     OutboxEvent,
     PaymentRecord,
+    PromotionHold,
     RequestDedup,
     RideOrder,
     SettlementEntry,
@@ -92,6 +93,7 @@ def environment():
         db.execute(sa.delete(TripSample))
         db.execute(sa.delete(SettlementEntry))
         db.execute(sa.delete(PaymentRecord))
+        db.execute(sa.delete(PromotionHold))
         db.execute(sa.delete(RideOrder))
         db.execute(
             sa.delete(RequestDedup).where(

@@ -389,7 +389,7 @@
         "POST /drivers/me/locations"
       ],
       "delivery": "docs/development/c05-location-observation.md",
-      "review_note": "C05位置接收与模拟器已交付，D04的TripObservationService按接口测试替身验证；待D04合入后切真实服务并联合调测。"
+      "review_note": "C05位置接收与模拟器已交付；D04合入后已切真实TripObservationService并补联调测试（基线/重放/异常跳点SUSPECT）。"
     },
     {
       "id": "D04",
@@ -510,13 +510,14 @@
         "FR-18",
         "FR-28"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /orders/{id}/payments",
         "GET /payments/{id}",
         "POST /payment-notifications/{provider}"
-      ]
+      ],
+      "review_note": "支付三接口、原渠道键恢复、内部零元确认、优惠预留唯一核销与收入事务已交付；B05/C06 页面及消费方评审待完成，见 docs/development/d05-payment-settlement.md。"
     },
     {
       "id": "B05",
@@ -664,8 +665,8 @@
         "FR-25",
         "FR-26"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/22",
       "uses": [
         "GET /admin/vehicles",
         "POST /admin/vehicles",
@@ -674,11 +675,14 @@
         "POST /admin/vehicle-types",
         "PATCH /admin/vehicle-types/{id}",
         "POST /admin/pricing-versions",
+        "POST /admin/pricing-versions/trial",
         "GET /admin/pricing-versions",
         "POST /admin/promotions",
         "GET /admin/promotions",
         "GET /promotions"
-      ]
+      ],
+      "delivery": "docs/development/c08-admin-pricing-promotion.md",
+      "review_note": "C08后台配置已交付：车型/车辆维护启停、计价版本发布与FareService试算、优惠活动版本与乘客可用优惠目录、promotion_version唯读快照；调价不改历史、重叠版本409、额度不可低于已用、车辆变更重新待审。"
     },
     {
       "id": "D07",
@@ -856,8 +860,8 @@
         "FR-07",
         "FR-28"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/23",
       "uses": [
         "WS /ws",
         "POST /internal/events"

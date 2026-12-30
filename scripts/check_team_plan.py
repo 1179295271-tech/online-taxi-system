@@ -47,6 +47,7 @@ def validate(tasks, operations, spec):
         for m in methods
         if m in HTTP
     }
+    registered.update(("WS", path) for path in spec.get("x-websocket-paths", []))
     frs = {f for t in tasks if t["stage"] != 7 for f in t["requirements"]}
     for n in range(1, 35):
         if f"FR-{n:02}" not in frs:
