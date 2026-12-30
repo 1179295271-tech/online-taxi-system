@@ -9,12 +9,14 @@ from sqlalchemy.orm import Session
 from app.core.http import BusinessError, Page
 from app.modules.auth.models import UserAccount
 from app.modules.auth.schemas import Role
-from app.modules.driver.models import DriverProfile, Vehicle
+from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
 from app.modules.intelligent.models import RouteQuote
 from app.modules.passenger.models import Review
 
 from .models import OrderStatusLog, PaymentRecord, RideOrder, TripSample
-from .schemas import DriverDTO, OrderDTO, OrderStatus, OrderSummary, OrderType, VehicleDTO
+from .schemas import DriverDTO, OrderDTO, OrderStatus, OrderSummary, OrderType, PositionDTO, VehicleDTO
+
+TRACKED_STATUSES = (OrderStatus.ACCEPTED, OrderStatus.ARRIVED, OrderStatus.IN_TRIP)
 
 DISPLAY = dict(
     zip(
@@ -88,6 +90,18 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
     last_sample = db.scalar(
         select(TripSample).filter_by(order_id=order.id).order_by(TripSample.seq_no.desc()).limit(1)
     )
+    position = None
+    if driver and order.status in TRACKED_STATUSES:
+        location = db.scalar(select(DriverLocation).filter_by(driver_id=driver.id, order_id=order.id))
+        if location:
+            position = PositionDTO(
+                longitude=float(location.longitude),
+                latitude=float(location.latitude),
+                coord_system=location.coord_system,
+                source=location.source,
+                collected_at=aware(location.collected_at),
+                received_at=aware(location.received_at),
+            )
     return OrderDTO(
         id=str(order.id),
         order_no=order.order_no,
@@ -134,9 +148,9 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
         service_route=snapshot["route"],
         pickup_eta=None,
         service_eta=order.service_eta_json or snapshot["eta"],
-        position=None,
-        position_source=None,
-        position_updated_at=None,
+        position=position,
+        position_source=position.source if position else None,
+        position_updated_at=position.collected_at if position else None,
         estimated_fare=estimate,
         estimated_fare_detail=quote.fare_json,
         actual_fare=actual,
@@ -179,17 +193,15 @@ def get_order(db: Session, account: UserAccount, order_id: str) -> OrderDTO:
     return order_dto(db, owned(db, account, db.get(RideOrder, pk(db, order_id))))
 
 
-def list_orders(
-    db: Session,
+def authorized_orders(
     account: UserAccount,
     *,
-    page: int = 1,
-    page_size: int = 20,
     status: OrderStatus | None = None,
     order_type: OrderType | None = None,
     from_at: datetime | None = None,
     to_at: datetime | None = None,
-) -> Page[OrderSummary]:
+):
+    """History and export must apply the same owner and half-open time filters."""
     if from_at is not None and to_at is not None and from_at >= to_at:
         raise BusinessError(422, "INVALID_ARGUMENT", "时间区间须满足 from < to")
     if account.role == Role.DRIVER:
@@ -205,6 +217,23 @@ def list_orders(
         query = query.where(RideOrder.created_at >= naive(from_at))
     if to_at is not None:
         query = query.where(RideOrder.created_at < naive(to_at))
+    return query
+
+
+def list_orders(
+    db: Session,
+    account: UserAccount,
+    *,
+    page: int = 1,
+    page_size: int = 20,
+    status: OrderStatus | None = None,
+    order_type: OrderType | None = None,
+    from_at: datetime | None = None,
+    to_at: datetime | None = None,
+) -> Page[OrderSummary]:
+    query = authorized_orders(
+        account, status=status, order_type=order_type, from_at=from_at, to_at=to_at
+    )
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     rows = db.scalars(
         query.order_by(RideOrder.id.desc()).offset((page - 1) * page_size).limit(page_size)

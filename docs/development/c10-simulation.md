@@ -57,3 +57,7 @@ cd .. && python scripts/dev.py --check
 - 与 D 确认是否需要按真实订单分布的起终点/时段权重（当前为均匀随机）。
 
 评审见 [PR #21](https://github.com/1179295271-tech/online-taxi-system/pull/21)，D11 确认后把 C10 状态更新为 done。
+
+## D11 消费记录
+
+D11 已按本生成器扩充并消费 5000 条（3500/750/750），未覆盖仓库60条样例；数据、模型保存在本地忽略目录，通过摘要和CLI复现。无需扩展 TrajectorySample：特征从版本化路段取得，实际耗时仅作标签。评估与限制见 [D11](d11-random-forest-eta.md)。C10的分布真实性与其他消费方评审仍保留原验收流程。

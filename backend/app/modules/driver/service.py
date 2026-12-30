@@ -29,6 +29,7 @@ from app.modules.driver.schemas import (
     MaterialType,
     OnlineRequest,
     OnlineStatusDTO,
+    PendingOfferDTO,
     QualificationSubmissionDTO,
     ReviewStatus,
     SubmitMaterialsRequest,
@@ -36,9 +37,10 @@ from app.modules.driver.schemas import (
 )
 from app.modules.intelligent.models import RouteQuote
 from app.modules.intelligent.schemas import CoordinateSystem
-from app.modules.order.models import RideOrder, TripSample
+from app.modules.order.models import DispatchOffer, OutboxEvent, RideOrder, TripSample
 from app.modules.order.observation import trip_observations
 from app.modules.order.ports import DriverEligibility, EligibilityRequest
+from app.modules.order.read import TRACKED_STATUSES
 from app.modules.order.schemas import OrderStatus, PositionDTO
 
 
@@ -102,6 +104,29 @@ def build_profile(db: Session, principal: Principal) -> DriverProfileDTO:
                 reviewed_at=None if pending else aware(latest.reviewed_at),
             )
         )
+    pending = None
+    offer = db.get(DispatchOffer, profile.pending_offer_id) if profile.pending_offer_id else None
+    order = db.get(RideOrder, offer.order_id) if offer else None
+    if (
+        offer
+        and offer.driver_id == profile.id
+        and offer.status == "PENDING"
+        and order
+        and order.status == "OFFERED"
+        and offer.deadline > utcnow()
+        and order.accept_deadline > utcnow()
+    ):
+        quote = db.get(RouteQuote, order.quote_id)
+        pending = PendingOfferDTO(
+            id=str(offer.id),
+            order_id=str(order.id),
+            expected_version=order.version,
+            deadline=aware(offer.deadline),
+            appointment_at=aware(order.appointment_at),
+            origin=quote.locations_json["origin"],
+            destination=quote.locations_json["destination"],
+            estimated_fare=quote.fare_json["total"],
+        )
     return DriverProfileDTO(
         driver_id=str(profile.id),
         qualification_status=profile.qualification_status,
@@ -120,6 +145,7 @@ def build_profile(db: Session, principal: Principal) -> DriverProfileDTO:
             for vehicle in vehicles
         ],
         review_summary=summary,
+        pending_offer=pending,
     )
 
 
@@ -287,6 +313,8 @@ def set_online(db: Session, principal: Principal, body: OnlineRequest) -> Online
     if profile is None:
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "暂无司机档案")
     now = utcnow()
+    if profile.pending_offer_id is not None:
+        raise _ineligible("请先应答当前指派，再切换出车状态", EligibilityReason.PENDING_OFFER)
     if body.online:
         if profile.qualification_status != ReviewStatus.APPROVED.value:
             raise _ineligible("资质未审核通过，暂不能出车", EligibilityReason.QUALIFICATION_INVALID)
@@ -356,10 +384,16 @@ def location_fresh(row: DriverLocation | None, now: datetime) -> bool:
 class DriverLocationService:
     """C01 driver.ports.LocationService: 最新位置；缺失或超过15秒未更新时返回 None。"""
 
-    def latest(self, db: Session, driver_id: str) -> PositionDTO | None:
+    def latest(
+        self, db: Session, driver_id: str, *, as_of: datetime | None = None
+    ) -> PositionDTO | None:
         text = str(driver_id)
         row = db.get(DriverLocation, int(text)) if text.isdigit() else None
-        if not location_fresh(row, utcnow()):
+        # D09 evaluates the whole batch at one UTC instant, including the 15s boundary.
+        if as_of is None:
+            if not location_fresh(row, utcnow()):
+                return None
+        elif row is None or not as_of - LOCATION_FRESH <= row.received_at <= as_of:
             return None
         return PositionDTO(
             longitude=float(row.longitude),
@@ -398,6 +432,8 @@ def hall(
         reasons.append(EligibilityReason.VEHICLE_UNAVAILABLE)
     if profile.busy_order_id is not None:
         reasons.append(EligibilityReason.DRIVER_BUSY)
+    if profile.pending_offer_id is not None:
+        reasons.append(EligibilityReason.PENDING_OFFER)
     if reasons:
         raise BusinessError(
             409,
@@ -421,6 +457,13 @@ def hall(
             RideOrder.vehicle_type_id == vehicle.vehicle_type_id,
             RideOrder.accept_deadline > now,
             UserAccount.status == "ACTIVE",
+            ~select(DispatchOffer.id)
+            .where(
+                DispatchOffer.order_id == RideOrder.id,
+                DispatchOffer.driver_id == profile.id,
+                DispatchOffer.status.in_(("REJECTED", "TIMEOUT")),
+            )
+            .exists(),
         )
     )
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
@@ -474,6 +517,9 @@ def record_location(
     """
     now = utcnow()
     sampled = _naive_utc(body.collected_at)
+    if db.get_bind().dialect.name == "mysql":
+        # Bind the sample and its replay key at the precision of DATETIME(3).
+        sampled = sampled.replace(microsecond=sampled.microsecond // 1000 * 1000)
     if sampled > now + LOCATION_CLOCK_SKEW:
         raise BusinessError(422, "INVALID_OBSERVATION_TIME", "采样时间晚于服务器时间")
     if sampled < now - LOCATION_FRESH:
@@ -533,7 +579,7 @@ def record_location(
             latitude=body.latitude,
             coord_system=body.coord_system,
             source=body.source,
-            collected_at=body.collected_at,
+            collected_at=aware(sampled),
             received_at=aware(now),
         )
         receipt = _trip_observations().record(db, str(order.id), str(profile.id), seq_no, position)
@@ -541,10 +587,31 @@ def record_location(
             status = LocationStatus.SUSPECT
 
     if not duplicate:
+        scoped_order_id = None
+        if (
+            order
+            and order.status in TRACKED_STATUSES
+            and order.accepted_at
+            and sampled >= order.accepted_at
+        ):
+            scoped_order_id = order.id
+            db.add(
+                OutboxEvent(
+                    event_key=f"position:{order.id}:{profile.id}:{sampled.isoformat()}",
+                    aggregate_id=order.id,
+                    event_type="driver_position",
+                    payload_json={
+                        "order_id": str(order.id),
+                        "version": order.version,
+                        "collected_at": aware(sampled).isoformat(),
+                    },
+                )
+            )
         if existing is None:
             db.add(
                 DriverLocation(
                     driver_id=profile.id,
+                    order_id=scoped_order_id,
                     longitude=body.longitude,
                     latitude=body.latitude,
                     coord_system=body.coord_system.value,
@@ -554,6 +621,7 @@ def record_location(
                 )
             )
         else:
+            existing.order_id = scoped_order_id
             existing.longitude = body.longitude
             existing.latitude = body.latitude
             existing.coord_system = body.coord_system.value

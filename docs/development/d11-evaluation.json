@@ -1,0 +1,188 @@
+{
+  "report": {
+    "dataset": {
+      "batches": [
+        {
+          "batch_id": "batch-20270102",
+          "count": 500,
+          "date": "2027-01-02",
+          "split": "train"
+        },
+        {
+          "batch_id": "batch-20270103",
+          "count": 500,
+          "date": "2027-01-03",
+          "split": "train"
+        },
+        {
+          "batch_id": "batch-20270104",
+          "count": 500,
+          "date": "2027-01-04",
+          "split": "train"
+        },
+        {
+          "batch_id": "batch-20270105",
+          "count": 500,
+          "date": "2027-01-05",
+          "split": "train"
+        },
+        {
+          "batch_id": "batch-20270106",
+          "count": 500,
+          "date": "2027-01-06",
+          "split": "train"
+        },
+        {
+          "batch_id": "batch-20270107",
+          "count": 500,
+          "date": "2027-01-07",
+          "split": "train"
+        },
+        {
+          "batch_id": "batch-20270108",
+          "count": 500,
+          "date": "2027-01-08",
+          "split": "train"
+        },
+        {
+          "batch_id": "batch-20270109",
+          "count": 375,
+          "date": "2027-01-09",
+          "split": "validation"
+        },
+        {
+          "batch_id": "batch-20270110",
+          "count": 375,
+          "date": "2027-01-10",
+          "split": "validation"
+        },
+        {
+          "batch_id": "batch-20270111",
+          "count": 375,
+          "date": "2027-01-11",
+          "split": "test"
+        },
+        {
+          "batch_id": "batch-20270112",
+          "count": 375,
+          "date": "2027-01-12",
+          "split": "test"
+        }
+      ],
+      "counts": {
+        "test": 750,
+        "train": 3500,
+        "validation": 750
+      },
+      "manifest_sha256": "01df676aeac1eac40e69352a205d9efafc7df9dbea5a778a43cc75907d765047",
+      "minimum_satisfied": true,
+      "network_version": "campus-demo-v1",
+      "seed": 42,
+      "simulator_version": "sim-c10-v1",
+      "trajectories_sha256": "ceb9ec1ce7bd86bf4f142db2f0cbeea06c82df7174a5785bfdd2ebfceb59cae2"
+    },
+    "fit_split": "train",
+    "latency": {
+      "per_prediction_ms": 0.23343000000265116,
+      "total_seconds": 0.17507250000198837
+    },
+    "model_version": "rf-e689d0fd957e91fd78f59874",
+    "note": "Independent date/batch holdout; synthetic metrics do not measure real-road accuracy.",
+    "segments": {
+      "PICKUP": {
+        "fallback_count": 0,
+        "historical": {
+          "count": 375,
+          "failure_count": 0,
+          "mae_minutes": 0.6013035481406465,
+          "mape_percent": 12.530120914279937,
+          "positive_label_count": 375,
+          "predicted_count": 375,
+          "zero_label_count": 0
+        },
+        "rf": {
+          "count": 375,
+          "failure_count": 0,
+          "mae_minutes": 0.608068650662297,
+          "mape_percent": 12.66608302587057,
+          "positive_label_count": 375,
+          "predicted_count": 375,
+          "zero_label_count": 0
+        },
+        "target_met": true
+      },
+      "SERVICE": {
+        "fallback_count": 0,
+        "historical": {
+          "count": 375,
+          "failure_count": 0,
+          "mae_minutes": 0.6392046658233745,
+          "mape_percent": 13.555608336620795,
+          "positive_label_count": 375,
+          "predicted_count": 375,
+          "zero_label_count": 0
+        },
+        "rf": {
+          "count": 375,
+          "failure_count": 0,
+          "mae_minutes": 0.650666019052447,
+          "mape_percent": 13.483413321420109,
+          "positive_label_count": 375,
+          "predicted_count": 375,
+          "zero_label_count": 0
+        },
+        "target_met": true
+      }
+    },
+    "selection_split": "validation",
+    "synthetic": true,
+    "test_evaluations": 1
+  },
+  "selected_parameters": {
+    "max_depth": 10,
+    "min_samples_leaf": 5,
+    "n_estimators": 100
+  },
+  "dependencies": {
+    "joblib": "1.6.0",
+    "numpy": "2.6.0",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.18.1",
+    "threadpoolctl": "3.8.0"
+  },
+  "python": "3.14.4",
+  "code_revision": "4cc5ce6a285a655a971aeed2deec6e8be0ef8c60",
+  "code_sha256": {
+    "features.py": "67d178a7ae222cfba8ea409a1320a1ffc75433cd520c80fd5f36ff831de318a8",
+    "forest.py": "50dda1bed3acc9c0608a42efc5def12694ac189341d5e6ecab99f510fbd995f2",
+    "simulation.py": "3a44b80437c21555cce1ab8362edb122705d988fe704dbc37e5e9cb48e605d1d",
+    "training.py": "4ef0f682791cddf6a79f4ea4680a670f7c90ed5acb82c724f532740f46902168"
+  },
+  "observed_until": "2027-01-10T14:08:13+00:00",
+  "valid_until": "2027-07-09T14:08:13+00:00",
+  "network_sha256": "d01454a788c0da8d3024553e4b45551c45caae4b276048e2cb79c4a37f234987",
+  "artifact_directory": "artifacts/eta/d11-seed42-v1",
+  "artifacts": {
+    "manifest.json": {
+      "sha256": "22bcbea62ef8c3f2872007646656d48799a077344302f2bcb2b111e71fd24ccf",
+      "bytes": 90082
+    },
+    "manifest.sha256": {
+      "sha256": "a8f434dc4f4f4c0f286bac6837ae95ed6a2cf4e027ed1c9cdfec2dfd46b8ac4a",
+      "bytes": 66
+    },
+    "model.json": {
+      "sha256": "f131f45e5a899f9486b8fd5a8e33fd7d0649075f2f99d217e738e29eba174b99",
+      "bytes": 1793458
+    },
+    "predictions.jsonl": {
+      "sha256": "aea319dcbfba9f14f2374845f5ad06922718a403fe7af3518a412095c953f413",
+      "bytes": 142659
+    },
+    "report.json": {
+      "sha256": "6da590b98ff796290e108b13926c51bc0c0247d704ca16bdf346142cf3ac1a5a",
+      "bytes": 2357
+    }
+  },
+  "scope": "Synthetic C10 data; RF MAE is slightly higher than baseline; no production promotion."
+}

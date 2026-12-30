@@ -21,8 +21,11 @@ from app.modules.order.models import (
     DispatchOffer,
     OrderStatusLog,
     OutboxEvent,
+    PaymentRecord,
+    PromotionHold,
     RequestDedup,
     RideOrder,
+    SettlementEntry,
     TripSample,
 )
 from app.seed import seed
@@ -44,7 +47,7 @@ def environment():
     ids = {"PASSENGER": [], "DRIVER": []}
     with factory.begin() as db:
         kind = db.scalar(sa.select(VehicleType).filter_by(code="DEMO"))
-        for role, number in (("PASSENGER", 24), ("DRIVER", 50)):
+        for role, number in (("PASSENGER", 32), ("DRIVER", 50)):
             for i in range(number):
                 account = UserAccount(
                     phone=f"197{1 if role == 'PASSENGER' else 2}{i:07d}",
@@ -88,7 +91,14 @@ def environment():
         db.execute(sa.delete(OrderStatusLog))
         db.execute(sa.delete(DispatchOffer))
         db.execute(sa.delete(TripSample))
+        db.execute(sa.delete(SettlementEntry))
+        db.execute(sa.delete(PaymentRecord))
+        db.execute(sa.delete(PromotionHold))
         db.execute(sa.delete(RideOrder))
-        db.execute(sa.delete(RequestDedup).where(RequestDedup.action.like("order.%")))
+        db.execute(
+            sa.delete(RequestDedup).where(
+                sa.or_(RequestDedup.action.like("order.%"), RequestDedup.action == "payment.initiate")
+            )
+        )
         # Retain the test accounts until the disposable DB is destroyed by the runner.
     engine.dispose()

@@ -2,12 +2,15 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { ArrowRight, Switch } from "@element-plus/icons-vue";
-import { contacts, vehicleTypes } from "../../api/passenger";
+import type { Types } from "../../api/http";
+import type { QuoteRequest } from "../../types/passenger";
+import { contacts, vehicleTypes, availableCoupons } from "../../api/passenger";
 import { presets, samePoint } from "../../components/mapGeometry";
 import { useAuth } from "../../stores/auth";
 import type { MapStop } from "../../types/passenger";
 import MapPicker from "./MapPicker.vue";
 import QuoteCard from "./QuoteCard.vue";
+import CouponList from "./CouponList.vue";
 import { businessTime, reservationMessage } from "./trip";
 import { useQuery } from "./useQuery";
 import { useBooking } from "./useBooking";
@@ -38,26 +41,28 @@ const {
   load: loadContacts,
 } = useQuery(contacts);
 const quote = useQuote();
-const {
-  offer,
-  loading,
-  error,
-  change,
-  expired,
-  confirmed,
-  tick,
-  load,
-  reset,
-  confirm,
-} = quote;
+const { offer, loading, error, expired, tick, load, reset, confirm } = quote;
 const router = useRouter();
 const { submit, busy, pending, message, locked } = useBooking(quote, () =>
   auth.user?.role === "PASSENGER" ? auth.user.id : undefined,
 );
 async function book() {
-  if (props.reservation) return;
-  const id = await submit();
+  if (busy.value) return;
+  const submittedId = pending.value?.id ?? offer.value?.quote_id;
+  if (!pending.value) {
+    if (!ready.value) return;
+    confirm();
+  }
+  const id = props.reservation
+    ? await submit("RESERVATION", departure.value + ":00+08:00")
+    : await submit();
   if (id) await router.push("/passenger/orders/" + id);
+  else if (
+    offer.value &&
+    offer.value.quote_id !== submittedId &&
+    quote.change.value
+  )
+    bookingChange.value = quote.change.value;
 }
 let clock: number;
 onMounted(() => {
@@ -67,6 +72,8 @@ onMounted(() => {
   document.addEventListener("visibilitychange", tick);
 });
 onUnmounted(() => {
+  clearCoupons();
+  reset();
   window.clearInterval(clock);
   document.removeEventListener("visibilitychange", tick);
 });
@@ -74,11 +81,59 @@ watch(
   [origin, destination, departure, vehicle, () => props.reservation],
   () => {
     validation.value = "";
+    wantsCoupon.value = true;
+    preferredCoupon.value = "";
+    clearCoupons();
     reset();
   },
   { flush: "sync" },
 );
-function query() {
+const couponList = ref<Types["AvailablePromotionDTO"][]>([]);
+const baseRequest = ref<QuoteRequest>();
+const listStatus = ref("");
+const bookingChange = ref("");
+const selectedCoupon = ref("");
+const preferredCoupon = ref("");
+const wantsCoupon = ref(true);
+const findingCoupons = ref(false);
+const ready = computed(
+  () =>
+    !!offer.value &&
+    !loading.value &&
+    !expired.value &&
+    !findingCoupons.value &&
+    (offer.value.promotion_version_id ?? "") === selectedCoupon.value,
+);
+function toggleCoupon(event: Event) {
+  wantsCoupon.value = (event.target as HTMLInputElement).checked;
+  selectedCoupon.value = wantsCoupon.value
+    ? preferredCoupon.value || couponList.value[0]?.promotion_version_id || ""
+    : "";
+  void applyCoupon();
+}
+function selectCoupon(id: string) {
+  wantsCoupon.value = true;
+  selectedCoupon.value = preferredCoupon.value = id;
+  return applyCoupon();
+}
+let generation = 0;
+function clearCoupons() {
+  generation++;
+  bookingChange.value = "";
+  findingCoupons.value = false;
+  couponList.value = [];
+  baseRequest.value = undefined;
+  listStatus.value = selectedCoupon.value = "";
+}
+async function applyCoupon() {
+  if (!baseRequest.value || locked.value) return;
+  bookingChange.value = "";
+  await load({
+    ...baseRequest.value,
+    promotion_version_id: selectedCoupon.value || null,
+  });
+}
+async function query() {
   if (
     locked.value ||
     loading.value ||
@@ -91,15 +146,51 @@ function query() {
   validation.value = props.reservation
     ? reservationMessage(departure.value)
     : "";
-  if (!validation.value)
-    void load(
-      quoteBody(
-        origin.value,
-        destination.value,
-        vehicle.value,
-        props.reservation ? departure.value : undefined,
-      ),
+  if (validation.value) return;
+  clearCoupons();
+  const revision = generation;
+  findingCoupons.value = true;
+  const body = quoteBody(
+    origin.value,
+    destination.value,
+    vehicle.value,
+    props.reservation ? departure.value : undefined,
+  );
+  await load(body);
+  if (revision !== generation) return;
+  if (!offer.value) {
+    findingCoupons.value = false;
+    return;
+  }
+  baseRequest.value = body;
+  listStatus.value = "正在查询可用优惠券…";
+  try {
+    const items = await availableCoupons({
+      vehicle_type_id: body.vehicle_type_id,
+      fare: offer.value.fare.total,
+      departure_at: body.departure_at,
+    });
+    if (revision !== generation) return;
+    couponList.value = [...items].sort(
+      (a, b) => Number(b.discount_amount) - Number(a.discount_amount),
     );
+    if (
+      !items.some((item) => item.promotion_version_id === preferredCoupon.value)
+    )
+      preferredCoupon.value = "";
+    if (items.length && wantsCoupon.value) {
+      selectedCoupon.value =
+        preferredCoupon.value || couponList.value[0].promotion_version_id;
+      await applyCoupon();
+      if (revision !== generation) return;
+    }
+    listStatus.value = items.length ? "" : "本行程暂无可用优惠券";
+  } catch {
+    if (revision === generation)
+      listStatus.value = "优惠券加载失败，可重新获取报价。";
+  } finally {
+    if (revision === generation) findingCoupons.value = false;
+  }
 }
 function swap() {
   [origin.value, destination.value] = [destination.value, origin.value];
@@ -121,7 +212,9 @@ function source(place: MapStop) {
 }
 </script>
 <template>
-  <h1>{{ reservation ? "预约用车" : "你好，" + auth.user?.display_name }}</h1>
+  <h1 class="passenger-title">
+    {{ reservation ? "预约用车" : "你好，" + auth.user?.display_name }}
+  </h1>
   <div class="planner">
     <section class="panel booking">
       <div class="modes" role="group" aria-label="用车方式">
@@ -210,7 +303,15 @@ function source(place: MapStop) {
         </div>
         <button
           class="primary"
-          :disabled="loading || sameStop || !origin || !destination || !vehicle"
+          :class="{ secondary: !!offer }"
+          :disabled="
+            findingCoupons ||
+            loading ||
+            sameStop ||
+            !origin ||
+            !destination ||
+            !vehicle
+          "
           @click="query"
         >
           {{
@@ -231,15 +332,42 @@ function source(place: MapStop) {
           {{ error }}
           <button class="link" @click="loadVehicles">刷新车型</button>
         </p>
-        <QuoteCard
-          v-if="offer"
-          :offer="offer"
-          :confirmed="confirmed"
-          :pending="!!pending"
-          :expired="expired"
-          :change="change"
-          @confirm="confirm"
-        />
+        <p v-if="bookingChange && offer" role="status" class="notice">
+          {{ bookingChange }}
+        </p>
+        <QuoteCard v-if="offer" :offer="offer" :expired="expired">
+          <div class="coupon" v-if="baseRequest">
+            <label v-if="couponList.length" class="coupon-toggle">
+              <input
+                type="checkbox"
+                :checked="!!selectedCoupon"
+                :disabled="loading || findingCoupons || locked"
+                @change="toggleCoupon"
+              />
+              使用优惠券
+              <span class="coupon-saving" v-if="offer.promotion_version_id"
+                >−¥{{ offer.fare.discount }}</span
+              >
+            </label>
+            <small v-if="selectedCoupon">
+              {{
+                couponList.find(
+                  (item) => item.promotion_version_id === selectedCoupon,
+                )?.name
+              }}
+              · 每单限用一张
+            </small>
+            <CouponList
+              v-if="couponList.length"
+              :items="couponList"
+              :vehicles="vehicles ?? []"
+              :selected="selectedCoupon"
+              :disabled="loading || findingCoupons || locked"
+              @choose="selectCoupon"
+            />
+            <small v-if="listStatus" role="status">{{ listStatus }}</small>
+          </div>
+        </QuoteCard>
       </div>
       <div v-if="pending" class="notice" role="status">
         <template v-if="busy">正在提交叫车请求…</template>
@@ -248,12 +376,7 @@ function source(place: MapStop) {
           <RouterLink class="link" to="/passenger/history"
             >查看本人订单</RouterLink
           >，或用原请求重试。
-          <button v-if="!reservation" class="primary" @click="book">
-            重试原请求
-          </button>
-          <RouterLink v-else class="link" to="/passenger"
-            >返回即时用车</RouterLink
-          >
+          <button class="primary" @click="book">重试原请求</button>
         </template>
       </div>
       <p v-if="message" class="error" role="alert">
@@ -262,29 +385,14 @@ function source(place: MapStop) {
           >查看本人订单</RouterLink
         >
       </p>
-      <template v-if="!reservation">
-        <button
-          v-if="confirmed && !pending"
-          class="primary"
-          :disabled="locked"
-          @click="book"
-        >
-          立即叫车
-        </button>
-        <small v-if="!pending" class="note">
-          {{
-            confirmed
-              ? "点击立即叫车后将创建即时订单。"
-              : "确认报价后，可选择立即叫车。"
-          }}
-          <template v-if="auth.user?.identity_status !== 'APPROVED'"
-            >无需实名即可用车。</template
-          >
-        </small>
-      </template>
-      <small v-else-if="!pending" class="note"
-        >当前仅支持预约报价，暂未开放预约下单。</small
+      <button
+        v-if="offer && !pending"
+        class="primary"
+        :disabled="locked || !ready"
+        @click="book"
       >
+        {{ reservation ? "预约叫车" : "立即叫车" }}
+      </button>
     </section>
     <MapPicker
       :inert="locked"
@@ -324,6 +432,83 @@ function source(place: MapStop) {
   </div>
 </template>
 <style scoped>
+.coupon {
+  display: grid;
+  gap: 4px;
+  margin: 12px -5px -5px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #eff6f2;
+}
+.coupon-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  color: #234e3f;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.coupon-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #146650;
+}
+.coupon-saving {
+  margin-left: auto;
+  font:
+    600 14px/1.4 "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.coupon small {
+  font-size: 12px;
+  color: #51675d;
+  margin: 0;
+}
+.coupon-toggle ~ small {
+  padding-left: 24px;
+}
+
+.planner > .panel {
+  padding: clamp(16px, 2vw, 22px);
+  border-radius: 14px;
+  border-color: #dae4de;
+}
+.planner :deep(h2) {
+  font-size: 16px;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+.planner .booking .primary {
+  height: 44px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.planner .booking .secondary {
+  color: #325c4c;
+  background: #f5f8f6;
+  border: 1px solid #d4e1d9;
+}
+h1.passenger-title {
+  font-size: clamp(20px, 2vw, 24px);
+  line-height: 1.35;
+  margin-bottom: 18px;
+}
+.planner .stops select,
+.planner .time input {
+  height: 40px;
+  border-radius: 8px;
+}
+.planner .stops button {
+  height: 40px;
+}
+.planner .source {
+  font-size: 12px;
+}
 h1,
 .panel p {
   overflow-wrap: anywhere;
@@ -332,7 +517,7 @@ h1,
   align-items: start;
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 5.3fr);
-  gap: 20px;
+  gap: 16px;
   clear: both;
 }
 .planner > section {
@@ -351,7 +536,8 @@ h1,
   font-weight: 600;
   text-align: center;
   border-radius: 9px;
-  padding: 9px 0;
+  padding: 7px 0;
+  font-size: 14px;
   text-decoration: none;
   box-shadow: none;
 }

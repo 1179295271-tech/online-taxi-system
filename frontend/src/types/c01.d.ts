@@ -101,6 +101,8 @@ export interface components {
             driver_id: string;
             /** Online */
             online: boolean;
+            /** @default null */
+            pending_offer: components["schemas"]["PendingOfferDTO"] | null;
             qualification_status: components["schemas"]["ReviewStatus"];
             /** Review Summary */
             review_summary: components["schemas"]["MaterialReviewSummary"][];
@@ -173,6 +175,41 @@ export interface components {
             online: boolean;
             /** Online At */
             online_at: string | null;
+        };
+        /** PendingOfferDTO */
+        PendingOfferDTO: {
+            /** Appointment At */
+            appointment_at: string | null;
+            /**
+             * Deadline
+             * Format: date-time
+             */
+            deadline: string;
+            destination: components["schemas"]["PlaceDTO"];
+            /** Estimated Fare */
+            estimated_fare: string;
+            /** Expected Version */
+            expected_version: number;
+            /** Id */
+            id: string;
+            /** Order Id */
+            order_id: string;
+            origin: components["schemas"]["PlaceDTO"];
+        };
+        /** PlaceDTO */
+        PlaceDTO: {
+            coord_system: components["schemas"]["CoordinateSystem"];
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Name */
+            name: string;
+            /**
+             * Node Id
+             * @default null
+             */
+            node_id: string | null;
         };
         /**
          * PositionSource

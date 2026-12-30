@@ -36,7 +36,7 @@ def principal(db, identity):
     return Principal(db.get(UserAccount, identity[0]), db.get(AuthSession, identity[1]))
 
 
-def quoted(environment, passenger=0):
+def quoted(environment, passenger=0, *, promotion_version_id=None, appointment=None):
     factory, ids = environment
     with factory() as db:
         q = create_quote(
@@ -57,11 +57,16 @@ def quoted(environment, passenger=0):
                         "coord_system": "GCJ02",
                     },
                     "vehicle_type_id": str(ids["kind"]),
-                    "departure_at": datetime.now(UTC),
+                    "promotion_version_id": promotion_version_id,
+                    "departure_at": appointment or datetime.now(UTC),
                 }
             ),
         )
-    return CreateOrderRequest(quote_id=q.quote_id, type="IMMEDIATE")
+    return CreateOrderRequest(
+        quote_id=q.quote_id,
+        type="RESERVATION" if appointment else "IMMEDIATE",
+        appointment_at=appointment,
+    )
 
 
 def created(environment, passenger=0):

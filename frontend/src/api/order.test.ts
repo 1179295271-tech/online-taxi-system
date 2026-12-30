@@ -6,10 +6,13 @@ import {
   cancelOrder,
   createOrder,
   createQuote,
+  createPayment,
   getOrder,
+  getPayment,
   listOrders,
   startOrder,
   endOrder,
+  rejectOffer,
 } from "./order";
 
 vi.mock("./http", () => ({ get: vi.fn(), post: vi.fn() }));
@@ -31,6 +34,42 @@ const body: Types["QuoteRequest"] = {
   vehicle_type_id: "9007199254740993",
   departure_at: "2027-01-02T08:00:00+08:00",
 };
+
+it("D06 预约保留带时区的出发时刻，指派应答复用原键和版本", async () => {
+  const reservation = {
+    quote_id: "9007199254740993",
+    type: "RESERVATION" as const,
+    appointment_at: "2027-01-02T08:00:00+08:00",
+  };
+  await createOrder(reservation, "reservation-key");
+  expect(post).toHaveBeenLastCalledWith(
+    "/orders",
+    reservation,
+    "reservation-key",
+  );
+  await acceptOrder(
+    "1",
+    { expected_version: 2, offer_id: "9007199254740994" },
+    "accept-key",
+  );
+  expect(post).toHaveBeenLastCalledWith(
+    "/orders/1/accept",
+    { expected_version: 2, offer_id: "9007199254740994" },
+    "accept-key",
+  );
+  await rejectOffer("9007199254740994", { reason: "暂不便接单" }, "reject-key");
+  await rejectOffer("9007199254740994", { reason: "暂不便接单" }, "reject-key");
+  expect(post).toHaveBeenLastCalledWith(
+    "/offers/9007199254740994/reject",
+    { reason: "暂不便接单" },
+    "reject-key",
+  );
+  const error = { error: { code: "STATE_CONFLICT" } };
+  vi.mocked(post).mockRejectedValue(error);
+  await expect(rejectOffer("1", { reason: "暂不便" }, "key")).rejects.toBe(
+    error,
+  );
+});
 
 it("D02 使用统一请求封装提交报价，ID 和时区保持原值", async () => {
   const response = { quote_id: "9007199254740994", simulated: true };
@@ -114,4 +153,31 @@ it("D03 详情和列表保留 ID、时区、筛选，状态冲突原样交给页
   await expect(
     acceptOrder("1", { expected_version: 1 }, "same-key"),
   ).rejects.toBe(error);
+});
+
+it("D05 发起支付保留操作键与 ID，未知结果查询不重新发起扣款", async () => {
+  const body = { channel: "TEST" };
+  const response = { id: "9007199254740995", status: "UNKNOWN" };
+  vi.mocked(post).mockResolvedValue(response);
+  expect(
+    await createPayment("9007199254740993", body, "payment-operation"),
+  ).toBe(response);
+  expect(post).toHaveBeenLastCalledWith(
+    "/orders/9007199254740993/payments",
+    body,
+    "payment-operation",
+  );
+  vi.mocked(get).mockResolvedValue({ ...response, status: "SUCCEEDED" });
+  const result = await getPayment(response.id);
+  expect(result.status).toBe("SUCCEEDED");
+  expect(get).toHaveBeenLastCalledWith("/payments/9007199254740995");
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+it("D05 支付错误交给调用方保留表单与原操作键", async () => {
+  const failure = { error: { code: "PAYMENT_MISMATCH" } };
+  vi.mocked(post).mockRejectedValue(failure);
+  await expect(
+    createPayment("1", { channel: "TEST" }, "original-key"),
+  ).rejects.toBe(failure);
 });

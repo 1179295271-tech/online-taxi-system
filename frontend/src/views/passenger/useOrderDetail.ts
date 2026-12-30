@@ -1,10 +1,14 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import type { Types } from "../../api/http";
 import { cancelOrder, getOrder } from "../../api/order";
+import { useOrderStream } from "../../composables/orderStream";
 import { isOrderId, orderFailure, requestKey } from "./orderCommand";
+import { useReview } from "./useReview";
+import { usePayment } from "./usePayment";
 
 type Order = Types["OrderDTO"];
 const waiting = new Set<Order["status"]>([
+  "SCHEDULED",
   "DISPATCHING",
   "OFFERED",
   "ACCEPTED",
@@ -24,13 +28,15 @@ export function useOrderDetail(
   const reason = ref("");
   const confirming = ref(false);
   const polling = computed(
-    () => !!order.value && waiting.has(order.value.status),
+    () =>
+      !!order.value &&
+      (waiting.has(order.value.status) || order.value.status === "IN_TRIP"),
   );
   const canCancel = computed(
     () =>
       !!order.value &&
       !order.value.started_at &&
-      (polling.value || order.value.status === "SCHEDULED"),
+      (waiting.has(order.value.status) || order.value.status === "SCHEDULED"),
   );
   const validReason = computed(
     () =>
@@ -93,7 +99,7 @@ export function useOrderDetail(
     } finally {
       if (current === generation) {
         loading.value = false;
-        if (polling.value && !document.hidden)
+        if (polling.value && !document.hidden && !stream.connected.value)
           timer = setTimeout(refresh, 3000);
       }
     }
@@ -159,9 +165,39 @@ export function useOrderDetail(
     }
   }
 
+  const context = {
+    order: () => order.value,
+    passenger,
+    blocked: () => loading.value || !!error.value,
+    refresh,
+    unavailable,
+  };
+  const payment = usePayment(context);
+  const review = useReview(context);
+  // 复用 B09 订单订阅组件：连上推送后停止 3 秒轮询，断线回退轮询并重新订阅。
+  const stream = useOrderStream(
+    () =>
+      order.value && isOrderId(order.value.id) ? order.value.id : undefined,
+    {
+      version: () => order.value?.version,
+      onNotice: () => {
+        if (document.hidden || payment.busy || review.busy) return;
+        void refresh();
+      },
+    },
+  );
+  watch(stream.connected, (up) => {
+    if (!up && polling.value && !document.hidden) void refresh();
+  });
   function resume() {
     clearTimeout(timer);
-    if (!document.hidden && (polling.value || error.value)) void refresh();
+    if (
+      !document.hidden &&
+      !payment.busy &&
+      !review.busy &&
+      (polling.value || error.value || order.value?.status === "WAIT_PAYMENT")
+    )
+      void refresh();
   }
   watch(
     [id, passenger],
@@ -184,12 +220,15 @@ export function useOrderDetail(
   });
   return {
     order,
+    payment,
+    review,
     denied,
     loading,
     error,
     notice,
     refresh,
     polling,
+    streamConnected: stream.connected,
     canCancel,
     cancelling,
     confirming,

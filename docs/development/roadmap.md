@@ -218,7 +218,7 @@
 - 服务交接为调用 D03，消费 A 身份状态；等待状态先用3秒授权查询轮询。
 - 验收条件为双击不重复建单；报价变更重新确认；只能查本人；接单竞争和取消结果能刷新。
 - 对应需求为FR-05、FR-07、FR-08、FR-12。
-- 当前进行中，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/20。
 
 <a id="c05"></a>
 
@@ -298,7 +298,7 @@
 - 服务交接为消费 D04 状态命令、D05 流水事实、B07 ReviewService；B03 地图。
 - 验收条件为只能操作本人订单；版本冲突刷新；实际观测与预测分开；完成B07/D05后补评价收入联调。
 - 对应需求为FR-07、FR-17、FR-18、FR-19。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/27。
 
 <a id="d05"></a>
 
@@ -311,7 +311,7 @@
 - 服务交接为消费 A PaymentPort；为 C06 收入页提供结算事实，B05完成支付页。
 - 验收条件为重复回调只一次成功收款与收入；金额不符不确认；未知不发起第二扣款；零元账单可追踪。
 - 对应需求为FR-09、FR-18、FR-28。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/26。
 
 <a id="b05"></a>
 
@@ -324,7 +324,7 @@
 - 服务交接为调用 D05，不由浏览器直接把订单改为已完成。
 - 验收条件为预估24.60/实际27.60差额3.00可解释；支付重试复用业务键；未知有查询提示。
 - 对应需求为FR-09、FR-18。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/32。
 
 ## 阶段4 · 预约评价优惠与工单
 
@@ -339,7 +339,7 @@
 - 服务交接为消费 C 资格，向 B06/C04 提供预约与指派；业务时钟可注入测试。
 - 验收条件为预约30分钟后至7天内；区间+前后10分钟冲突；每2秒扫描可重跑；即时5分钟/预约出发后10分钟未接取消。
 - 对应需求为FR-06、FR-16、FR-28、FR-29。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/29。
 
 <a id="b06"></a>
 
@@ -352,7 +352,7 @@
 - 服务交接为调用 D06，按订单version更新，地图 ETA 按段显示。
 - 验收条件为取消预约不再触发；时区和截止时间可读；断线重查不重复下单；预约与即时页均可演示。
 - 对应需求为FR-06、FR-07、FR-08、FR-12。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/31。
 
 <a id="b07"></a>
 
@@ -365,7 +365,7 @@
 - 服务交接为消费 D 完成订单与归属检查，给 C 提供 ReviewService。
 - 验收条件为未完成不可评价；同单最多一次，重复请求可恢复；不能读取其他司机评价私有字段。
 - 对应需求为FR-11、FR-19。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/34。
 
 <a id="c07"></a>
 
@@ -378,7 +378,7 @@
 - 服务交接为文件消费 A03，异常终止/改派/退款调用 D08；给 B08 提供工单页接口。
 - 验收条件为保留原始内容/证据；角色和归属正确；敏感决定留审计；行程开始后通过工单处理。
 - 对应需求为FR-19、FR-21、FR-24。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/33。
 
 <a id="c08"></a>
 
@@ -404,7 +404,7 @@
 - 服务交接为调用 C 的只读版本，D 锁活动/用户额度并记录 promotion_hold。
 - 验收条件为每单最多一项；取消/不达门槛释放；失败支付保留，成功核销一次；并发名额不超卖。
 - 对应需求为FR-09、FR-25、FR-26。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/30。
 
 ## 阶段5 · 完整业务与智能服务
 
@@ -415,11 +415,11 @@
 - 负责人为D，建议分支为`feature/D08-功能英文名`。
 - 前置任务为D05、C07、A05。
 - 实现内容为实现受控异常终止、退款服务和 admin/refunds；保留实际观测、冻结账单、独立退款/收入冲正，渠道未知继续核实。
-- 提供或消费的接口包括`POST /admin/refunds`。
+- 提供或消费的接口包括`POST /admin/refunds`、`GET /admin/refunds/{id}`、`POST /admin/tickets/{id}/resolve`。
 - 服务交接为消费 C 工单决定、A退款适配器；C09承接后台交互。
 - 验收条件为原流水保留，重复退款不重复冲正；失败/未知不假定成功；退款后优惠是否恢复按评审结论处理。
 - 对应需求为FR-09、FR-18、FR-24。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/35。
 
 <a id="b08"></a>
 
@@ -428,11 +428,11 @@
 - 负责人为B，建议分支为`feature/B08-功能英文名`。
 - 前置任务为B07、C07。
 - 实现内容为实现24小时受限分享、撤销、CSV/PDF导出和乘客投诉页；静态 export 路径优先于动态订单ID。
-- 提供或消费的接口包括`GET /orders/export`、`POST /orders/{id}/shares`、`DELETE /orders/{id}/shares/{share_id}`、`GET /shares/{token}`、`POST /tickets`、`GET /tickets`。
+- 提供或消费的接口包括`GET /orders/export`、`POST /orders/{id}/shares`、`DELETE /orders/{id}/shares/{share_id}`、`GET /shares/{token}`、`GET /orders/{id}/shares`、`POST /tickets`、`GET /tickets`、`POST /files`、`GET /files/{id}`、`GET /tickets/{id}`、`POST /tickets/{id}/events`。
 - 服务交接为消费 D 授权订单查询与 C TicketService，文件脱敏。
 - 验收条件为他人不可导出；每次≤1000，目标≤10秒；撤销/过期不可访问；CSV防公式注入；公开页不泄露材料。
 - 对应需求为FR-10、FR-12、FR-24。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/36。
 
 <a id="c09"></a>
 
@@ -445,7 +445,7 @@
 - 服务交接为只读订单/结算事实，取消/退款调用 D，启停调用 A/C已实现服务。
 - 验收条件为样本订单、成功收款、收入、退款冲正可逐项核对；时间区间和统计分母明确；敏感动作审计。
 - 对应需求为FR-18、FR-20、FR-23、FR-24、FR-27。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/38。
 
 <a id="d09"></a>
 
@@ -458,7 +458,7 @@
 - 服务交接为消费 C资格/位置、D Route/Eta；返回建议给OrderService提交。
 - 验收条件为小矩阵穷举最优；空集合/全禁配可解释；不覆盖并发接单；200×200测全轮耗时，版本可追溯。
 - 对应需求为FR-15、FR-16、FR-30、FR-31。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/37。
 
 <a id="a06"></a>
 
@@ -484,7 +484,7 @@
 - 服务交接为调用 A06 传输，B09/C06使用version/event_key去重。
 - 验收条件为回滚事务不推送；重复投递不倒退；断线3秒轮询恢复；95%状态可见≤5秒为待验证目标。
 - 对应需求为FR-07、FR-28、FR-29。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/41。
 
 <a id="b09"></a>
 
@@ -497,7 +497,7 @@
 - 服务交接为消费 A传输/D事件，交C复用，不把每个页面各写一套订阅逻辑。
 - 验收条件为低版本事件丢弃；位置15秒过期标旧；断线查询恢复；隐私和授权生效。
 - 对应需求为FR-07、FR-17。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/42。
 
 <a id="d11"></a>
 
@@ -510,7 +510,7 @@
 - 服务交接为消费 C10 数据，给 D02报价/D09派单统一EtaService。
 - 验收条件为无同轨迹泄漏；特征仅预测时可得；按接驾/载客分别评估；模型缺失/非法值回退；可复现训练。
 - 对应需求为FR-33、FR-34。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/40。
 
 ## 阶段6 · 算法实验
 
@@ -525,7 +525,7 @@
 - 服务交接为给 C11提供run_id/metrics，指标定义见algorithms。
 - 验收条件为同数据种子策略对照；报告等待/成功/空驶，MAE/MAPE零标签失败回退；不达目标如实记录。
 - 对应需求为FR-30、FR-31、FR-32、FR-33、FR-34。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/43。
 
 <a id="c11"></a>
 
@@ -538,7 +538,7 @@
 - 服务交接为调用 D12，启动长任务只返回run_id和状态。
 - 验收条件为角色限制、失败状态和产物版本可见；指标能追溯原始结果，实验与运营报表口径分开。
 - 对应需求为FR-27、FR-31、FR-34。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为待创建。
 
 ## 阶段7 · 全组验收发布
 
@@ -592,7 +592,7 @@
 - 服务交接为四人相互复核，问题回到对应任务修复。
 - 验收条件为需求AC-01至AC-16逐项记录证据，关键失败项修复后重跑；完成发布PR。
 - 对应需求为FR-15、FR-16、FR-18、FR-28、FR-29、FR-30、FR-31、FR-32、FR-33、FR-34。
-- 当前待开发，PR为待创建。
+- 当前进行中，PR为https://github.com/1179295271-tech/online-taxi-system/pull/45。
 
 ## 需求覆盖
 

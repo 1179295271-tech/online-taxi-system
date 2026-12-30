@@ -4,14 +4,15 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
   "cryptography>=46,<52",
-  "pypdf>=7.4,<8", "Pillow>=13,<14", "python-multipart>=0.0.37,<1",
+  "reportlab>=4.5.1,<5", "pypdf>=7.4,<8", "Pillow>=13,<14", "python-multipart>=0.0.37,<1",
   "fastapi>=0.120,<1", "uvicorn[standard]>=0.36,<1",
   "SQLAlchemy>=2.0.43,<2.1", "alembic>=1.16,<2", "pymysql[rsa]>=1.1.2,<2",
   "pydantic-settings>=2.10,<3", "argon2-cffi>=25.1,<26",
 ]
 
 [project.optional-dependencies]
-dev = ["httpx2>=2.18,<3", "pytest>=8,<10", "ruff>=0.13,<1"]
+training = ["scikit-learn>=1.8,<1.9"]
+dev = ["httpx2>=2.18,<3", "pytest>=8,<10", "ruff>=0.13,<1", "scikit-learn>=1.8,<1.9"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
@@ -22,3 +23,6 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 105
+
+[tool.setuptools.package-data]
+"app.modules.passenger" = ["fonts/*.ttf", "fonts/*.txt"]

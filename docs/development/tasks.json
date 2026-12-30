@@ -355,7 +355,7 @@
         "FR-12"
       ],
       "status": "in_progress",
-      "pr": null,
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/20",
       "uses": [
         "POST /quotes",
         "POST /orders",
@@ -364,7 +364,7 @@
         "POST /orders/{id}/cancel"
       ],
       "delivery": "docs/development/B04-passenger-orders.md",
-      "review_note": "已接入 D03 即时订单接口，完成乘客下单、详情、取消、筛选与 C04 本地联调，待组员评审。"
+      "review_note": "已接入 D03 即时订单接口，完成乘客下单、详情、取消、筛选与 C04 本地联调，PR #20 已合入 dev。"
     },
     {
       "id": "C05",
@@ -437,8 +437,8 @@
         "FR-18",
         "FR-19"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/27",
       "uses": [
         "GET /orders/{id}",
         "POST /orders/{id}/arrive",
@@ -446,7 +446,9 @@
         "POST /orders/{id}/end",
         "GET /drivers/me/income",
         "GET /drivers/me/reviews"
-      ]
+      ],
+      "delivery": "docs/development/c06-driver-fulfillment.md",
+      "review_note": "C06履约页已交付（PR #27，useTrip+Trip.vue：到达/开始/结束、接驾送达地图、实测与预估分开、REVIEW_REQUIRED提示）；司机收入 GET /drivers/me/income（API-020，PR #28）已按D05结算事实实现（汇总/流水/冲正+收入页）；评价查询与司机查看页由 B07 接入，待评审。"
     },
     {
       "id": "A04",
@@ -510,13 +512,14 @@
         "FR-18",
         "FR-28"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/26",
       "uses": [
         "POST /orders/{id}/payments",
         "GET /payments/{id}",
         "POST /payment-notifications/{provider}"
-      ]
+      ],
+      "review_note": "支付三接口、原渠道键恢复、内部零元确认、优惠预留唯一核销与收入事务已交付；B05/C06 页面及消费方评审待完成，见 docs/development/d05-payment-settlement.md。"
     },
     {
       "id": "B05",
@@ -534,13 +537,15 @@
         "FR-09",
         "FR-18"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/32",
       "uses": [
         "GET /orders/{id}",
         "POST /orders/{id}/payments",
         "GET /payments/{id}"
-      ]
+      ],
+      "delivery": "docs/development/B05-passenger-payment.md",
+      "review_note": "乘客账单、测试支付与结果查询已接通 D05，核对 C06 收入流水。待组员评审，提交评价由 B07 接入。"
     },
     {
       "id": "D06",
@@ -560,12 +565,13 @@
         "FR-28",
         "FR-29"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/29",
       "uses": [
         "POST /orders",
         "POST /offers/{id}/reject"
-      ]
+      ],
+      "review_note": "预约、确定性指派、接拒单与2秒扫描已交付；B06页面与消费方评审待完成，见 docs/development/d06-scheduling.md。"
     },
     {
       "id": "B06",
@@ -585,15 +591,17 @@
         "FR-08",
         "FR-12"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/31",
       "uses": [
         "POST /quotes",
         "POST /orders",
         "GET /orders",
         "GET /orders/{id}",
         "POST /orders/{id}/cancel"
-      ]
+      ],
+      "delivery": "docs/development/b06-passenger-reservation.md",
+      "review_note": "B06按组长安排由C代做：预约报价确认后提交RESERVATION建单（appointment_at一致）、未决请求记录含类型与预约时刻并同键重试（断线重查不重复下单）、QUOTE_CHANGED按原预约时刻重询、详情展示预约出发/开始派单/最晚接单并对待触发SCHEDULED轮询与取消、历史支持预约类型筛选；消费D06（PR #29）。"
     },
     {
       "id": "B07",
@@ -610,13 +618,15 @@
         "FR-11",
         "FR-19"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/34",
       "uses": [
         "GET /orders/{id}",
         "POST /orders/{id}/reviews",
         "GET /drivers/me/reviews"
-      ]
+      ],
+      "delivery": "docs/development/B07-order-reviews.md",
+      "review_note": "接入 B05 乘客评价与 C06 司机本人查询，mean-v1 全量平均分随提交同步更新。已验证跨账号隔离、并发重放和断网恢复，待组员评审。"
     },
     {
       "id": "C07",
@@ -635,8 +645,8 @@
         "FR-21",
         "FR-24"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/33",
       "uses": [
         "GET /files/{id}",
         "POST /tickets",
@@ -645,7 +655,9 @@
         "GET /admin/tickets",
         "GET /tickets/{id}",
         "POST /tickets/{id}/events"
-      ]
+      ],
+      "delivery": "docs/development/c07-service-tickets.md",
+      "review_note": "C07工单协议已交付：司乘提交（关联订单、EVIDENCE证据归属校验、TERMINATE须行程中）、本人查询、详情/追加事件；管理员列表、首次追加即受理（PROCESSING+handler_id，此后可读受控证据）、expected_status处置+RESOLVED事件+审计；D08已接通异常终止执行；实际观测有效则原子冻结账单/结单，无效保留工单待核查。"
     },
     {
       "id": "C08",
@@ -700,8 +712,8 @@
         "FR-25",
         "FR-26"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/30",
       "uses": [
         "POST /quotes",
         "POST /orders",
@@ -728,11 +740,15 @@
         "FR-18",
         "FR-24"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/35",
       "uses": [
-        "POST /admin/refunds"
-      ]
+        "POST /admin/refunds",
+        "GET /admin/refunds/{id}",
+        "POST /admin/tickets/{id}/resolve"
+      ],
+      "delivery": "docs/development/d08-refund-recovery.md",
+      "review_note": "异常终止、退款独立流水、未知恢复与唯一收入冲正已交付；C09后台页面与C07消费方评审待完成，优惠恢复规则仍待评审。"
     },
     {
       "id": "B08",
@@ -751,16 +767,23 @@
         "FR-12",
         "FR-24"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/36",
       "uses": [
         "POST /orders/{id}/shares",
         "DELETE /orders/{id}/shares/{share_id}",
         "GET /shares/{token}",
         "GET /orders/export",
         "POST /tickets",
-        "GET /tickets"
-      ]
+        "GET /tickets",
+        "GET /orders/{id}/shares",
+        "POST /files",
+        "GET /files/{id}",
+        "GET /tickets/{id}",
+        "POST /tickets/{id}/events"
+      ],
+      "delivery": "docs/development/B08-passenger-services.md",
+      "review_note": "接入24小时受限分享与撤销、本人筛选导出和 C07 乘客投诉，待组员评审。"
     },
     {
       "id": "C09",
@@ -782,8 +805,8 @@
         "FR-24",
         "FR-27"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/38",
       "uses": [
         "GET /admin/overview",
         "GET /admin/accounts",
@@ -791,7 +814,9 @@
         "GET /admin/reports",
         "POST /admin/refunds",
         "GET /drivers/me/income"
-      ]
+      ],
+      "delivery": "docs/development/c09-admin-monitor-reports.md",
+      "review_note": "C09已交付（监控与报表 PR #38；退款处理页 PR #39）：GET /admin/orders（时间/状态/类型/订单号/order_id/异常筛选+全流程状态轨迹+未结工单与待核查标记+payment_id）、GET /admin/reports（订单/成功收款/司机结算汇总、按状态、北京时间日序列与口径definitions，车型可选过滤）、后台 /admin/orders、/admin/reports 与退款处理页 /admin/refunds（消费D08退款接口：工单依据→发起退款同键重试→按编号刷新核实）；报表不含refund_record明细（冲正走settlements）。"
     },
     {
       "id": "C10",
@@ -838,9 +863,11 @@
         "FR-30",
         "FR-31"
       ],
-      "status": "planned",
-      "pr": null,
-      "uses": []
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/37",
+      "uses": [],
+      "delivery": "docs/development/d09-weighted-dispatch.md",
+      "review_note": "已接入 D06 扫描、D02 接驾路线与 ETA、D03 提交复核，附 C10 固定种子 200×200 全轮测量和 MySQL 并发测试。待团队评审。"
     },
     {
       "id": "A06",
@@ -884,8 +911,8 @@
         "FR-28",
         "FR-29"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/41",
       "uses": [
         "POST /internal/events"
       ]
@@ -907,12 +934,14 @@
         "FR-07",
         "FR-17"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/42",
       "uses": [
         "WS /ws",
         "GET /orders/{id}"
-      ]
+      ],
+      "delivery": "docs/development/b09-order-tracking-stream.md",
+      "review_note": "B09按组长安排由C完成：可复用useOrderStream（鉴权→订阅→resync、event_key去重、低版本丢弃、1/2/4/8/15秒退避重连、4401/4403/1008停止并标记阻塞）、乘客详情与司机履约页接入（连上停3秒轮询、断线回退并重连）、位置15秒过期标旧与分段ETA展示；以模拟WebSocket测试，真实推送联调需运行D10发布worker。"
     },
     {
       "id": "D11",
@@ -930,9 +959,11 @@
         "FR-33",
         "FR-34"
       ],
-      "status": "planned",
-      "pr": null,
-      "uses": []
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/40",
+      "uses": [],
+      "delivery": "docs/development/d11-random-forest-eta.md",
+      "review_note": "已交付按日期/批次隔离训练、可信JSON模型加载及报价/接驾派单/载客预测接入；5000条合成数据完成独立评估，RF MAE略高于历史基准，D12与真实数据泛化仍待验收。"
     },
     {
       "id": "D12",
@@ -953,13 +984,15 @@
         "FR-33",
         "FR-34"
       ],
-      "status": "planned",
-      "pr": null,
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/43",
       "uses": [
         "POST /admin/algorithm-runs",
         "GET /admin/algorithm-runs",
         "GET /admin/algorithm-runs/{id}"
-      ]
+      ],
+      "review_note": "D12已交付并提PR #43：后端599项、前端138项和独立MySQL 8.4的37项通过；三场景与独立ETA实测已记录，均衡等待改善目标与真实道路泛化仍未达到或验收，C11页面待接入。",
+      "delivery": "docs/development/d12-algorithm-experiments.md"
     },
     {
       "id": "C11",
@@ -978,13 +1011,15 @@
         "FR-31",
         "FR-34"
       ],
-      "status": "planned",
+      "status": "in_progress",
       "pr": null,
       "uses": [
         "POST /admin/algorithm-runs",
         "GET /admin/algorithm-runs",
         "GET /admin/algorithm-runs/{id}"
-      ]
+      ],
+      "delivery": "docs/development/c11-algorithm-runs.md",
+      "review_note": "已接入 C09 管理端和 D12 实验服务，逐行核验三场景、ETA、路径与性能数据。与 D12 已提交报告的对照结果见交付文档，待团队复核。"
     },
     {
       "id": "A90",
@@ -1098,9 +1133,11 @@
         "FR-33",
         "FR-34"
       ],
-      "status": "planned",
-      "pr": null,
-      "uses": []
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/45",
+      "uses": [],
+      "delivery": "docs/development/d90-core-acceptance.md",
+      "review_note": "D90已交付并提PR #45：AC-01至AC-16自动证据映射、核心竞态和规模性能；615后端/163前端/39MySQL通过。均衡算法目标、真实供应商及A90/B90/C90联合发布验收仍待完成，未发布main。"
     }
   ]
 }

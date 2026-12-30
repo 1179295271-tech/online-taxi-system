@@ -40,6 +40,17 @@ export const acceptOrder = (
     key,
   );
 
+export const rejectOffer = (
+  id: string,
+  body: Types["RejectOfferRequest"],
+  key: string,
+) =>
+  post<Types["OrderDTO"]>(
+    `/offers/${encodeURIComponent(id)}/reject`,
+    body,
+    key,
+  );
+
 export const arriveOrder = (
   id: string,
   body: Types["OrderCommand"],
@@ -63,3 +74,18 @@ export const endOrder = (
   key: string,
 ) =>
   post<Types["OrderDTO"]>(`/orders/${encodeURIComponent(id)}/end`, body, key);
+
+// Keep the operation key through an unknown outcome. Use getPayment for live status;
+// reusing the creation key replays its original response, which can still be UNKNOWN.
+export const createPayment = (
+  id: string,
+  body: Types["CreatePaymentRequest"],
+  key: string,
+) =>
+  post<Types["PaymentDTO"]>(
+    `/orders/${encodeURIComponent(id)}/payments`,
+    body,
+    key,
+  );
+export const getPayment = (id: string) =>
+  get<Types["PaymentDTO"]>(`/payments/${encodeURIComponent(id)}`);

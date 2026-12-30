@@ -29,6 +29,9 @@ jobs:
       - run: npm install --global pnpm@11.25.0
       - run: python scripts/dev.py --setup
       - run: python scripts/dev.py --check
+      - name: D90 synthetic route scale (1000 nodes, 5000 edges, 100 queries)
+        working-directory: backend
+        run: .venv/bin/python -m app.modules.intelligent.acceptance_benchmark --routes-only --out ../outputs/d90-ci-routes.json
       - name: Verify generated development plan
         run: |
           python scripts/render_team_plan.py
@@ -48,7 +51,7 @@ jobs:
           (cd backend && .venv/bin/python -m app.export_c01)
           (cd frontend && pnpm run api:c01)
           git diff --exit-code -- docs/api/c01/contracts.openapi.json frontend/src/types/c01.d.ts
-      - name: Check MySQL 8.4 migrations and D03/D04 concurrency in ephemeral service
+      - name: Check MySQL 8.4 migrations and D03-D90 concurrency in ephemeral service
         working-directory: backend
         env:
           DATABASE_URL: mysql+pymysql://ride:ci_local_only@127.0.0.1:3307/ride_ci?charset=utf8mb4
@@ -58,7 +61,16 @@ jobs:
           .venv/bin/python -m app.seed
           .venv/bin/python -m app.seed
           .venv/bin/python -m pytest mysql_tests -q
+          .venv/bin/python -m alembic downgrade d060001
+          .venv/bin/python -m alembic upgrade head
+          .venv/bin/python -m alembic check
+          .venv/bin/python -m alembic downgrade d050002
+          .venv/bin/python -m alembic upgrade head
+          .venv/bin/python -m alembic check
           .venv/bin/python -m alembic downgrade d030001
+          .venv/bin/python -m alembic upgrade head
+          .venv/bin/python -m alembic check
+          .venv/bin/python -m alembic downgrade d040001
           .venv/bin/python -m alembic upgrade head
           .venv/bin/python -m alembic check
           .venv/bin/python -m alembic downgrade dde49d9e1056

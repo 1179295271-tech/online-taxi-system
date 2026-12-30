@@ -40,3 +40,27 @@ C 的退款页面 → POST /admin/refunds（D 提供）→ C 工单授权 → A 
 ## 无可用依赖时
 
 消费者使用任务中的 schema fixture 或依赖注入测试替身，写明 simulated/source/method。真实 HTTP 路由只在后端能力完成时注册。开发替身可以推进测试库的业务，但测试支付确认仍走服务端标准可信结果校验。路网与模型失败不能返回伪造零距离或零 ETA。生产配置禁用演示入口。
+
+## D05 支付交接
+
+支付后端见 [D05 说明](d05-payment-settlement.md)。B05 使用 createPayment/getPayment 和冻结账单；C06 从 settlement_entry 的 INCOME 事实读取收入，金额为本单实际实收，退款由 D08 独立冲正。D05 只核销 D07 已预留并结束复核的优惠，不承担优惠预留。A05 PaymentPort 调用在业务锁释放后执行；D05 用原渠道键查询恢复。A06 可消费带订单 version 的 payment_changed Outbox，发布扫描留 D10。
+
+## D09 批量指派交接
+
+`order.schedule.scan` 逐单处理定时转换，再调用 [D09](d09-weighted-dispatch.md) 的 `DispatchService.propose` 生成只读建议。释放快照后由 `DispatchService.commit` 加锁并调用 C 的资格服务复核，订单服务在同一事务创建指派、占用司机、推进订单并写日志和 Outbox。拒绝和超时的司机在本订单周期内排除。D06 的单对 `schedule.propose` 仅保留为基础策略和兼容测试入口。B06 和 C04 的接口及司机应答流程不变。
+
+## D06 预约与指派交接（原基础策略）
+
+B06/C04 调用方法与 worker 运行见 [D06 说明](d06-scheduling.md)。`order.schedule.scan` 每单提交，消费 C 资格服务；`propose` 在同一事务创建指派、占用司机、推进订单并写日志/Outbox。司机通过 `GET /drivers/me` 获取本人 `pending_offer`，接受需订单版本和 offer_id，拒绝需 offer_id、原因和幂等键。D09 可替换候选计算，必须保留提交时锁序、资格复核、唯一有效指派和超时排除规则。
+
+## D08 异常终止与退款交接
+
+C07 批准 TERMINATE 时在持工单锁前委托 `order.termination.resolve`，实际账单、司机释放、工单和审计原子提交。C09 通过 `POST /admin/refunds` 执行有效工单退款，`GET /admin/refunds/{id}` 按原键核实；`order.refund.reconcile_pending` 支持 worker 恢复。A05 渠道调用在持久意图提交、业务锁释放后执行；只有可信确认写独立负收入流水。接口、锁序和失败处理见 [D08 说明](d08-refund-recovery.md)。
+
+## D11 分段 ETA 交接
+
+报价、D09 接驾派单、载客开始复用 `EtaService.from_db` / `from_history(...,db=db)`；模型由部署方配置可信 manifest 和 pin，失败走有效历史均速，无依据返回 UNAVAILABLE。训练 CLI 消费 C10 日期/批次，不在请求中训练。产物、特征和独立评估见 [D11](d11-random-forest-eta.md)，D12 可消费 report/predictions，但不能把合成成绩作为真实效果。
+
+## D12 实验与 C11 交接
+
+`intelligent.experiments.create/listing/detail` 提供管理员持久化实验任务及分页产物，HTTP 登记仅返回 202 的 run_id/status。独立 `python -m app.modules.intelligent.experiments --watch` 消费任务；`experiment_register` 登记经审核摘要的数据/模型。C11 从生成的 ExperimentDetail 读取三场景派单、分段 ETA、路径、完整轮性能及代码/数据/模型版本。任务执行成功与指标达标分开展示，逐行核验接口、错误/中断恢复和真实适用范围见 [D12](d12-algorithm-experiments.md)。

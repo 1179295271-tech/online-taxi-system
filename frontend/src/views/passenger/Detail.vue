@@ -1,13 +1,21 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { Refresh } from "@element-plus/icons-vue";
 import TripMap from "../../components/TripMap.vue";
 import { useAuth } from "../../stores/auth";
 import { sampleOrder } from "./fixtures";
 import { historyQuery, historySearch } from "./historyFilters";
-import { businessTime, etaDisplay, orderLabels, pageNumber } from "./trip";
+import {
+  businessTime,
+  etaDisplay,
+  orderLabels,
+  pageNumber,
+  positionFreshness,
+} from "./trip";
 import { useOrderDetail } from "./useOrderDetail";
+import SharePanel from "./SharePanel.vue";
+import OrderBill from "./OrderBill.vue";
 
 const route = useRoute();
 const auth = useAuth();
@@ -18,12 +26,15 @@ const back = computed(() => ({
 }));
 const {
   order,
+  payment,
+  review,
   denied,
   loading,
   error,
   notice,
   refresh,
   polling,
+  streamConnected,
   canCancel,
   cancelling,
   confirming,
@@ -38,6 +49,25 @@ const data = computed(() => (sample.value ? sampleOrder : order.value));
 const pickup = computed(() => etaDisplay(data.value?.pickup_eta ?? null));
 const service = computed(() => etaDisplay(data.value?.service_eta ?? null));
 const time = (value: string) => businessTime.format(new Date(value));
+// 位置 15 秒过期标旧：每秒推进时钟，按 position_updated_at 判断新鲜度。
+const now = ref(Date.now());
+let clock: ReturnType<typeof setInterval> | undefined;
+onMounted(() => {
+  now.value = Date.now();
+  clock = setInterval(() => {
+    now.value = Date.now();
+  }, 1000);
+});
+onUnmounted(() => clearInterval(clock));
+const freshness = computed(() =>
+  positionFreshness(data.value?.position_updated_at, now.value),
+);
+const positionStale = computed(() => freshness.value?.stale === true);
+const positionAgeText = computed(() => {
+  if (!freshness.value) return "";
+  const seconds = Math.floor(freshness.value.ageMs / 1000);
+  return seconds < 1 ? "刚刚" : `${seconds} 秒前`;
+});
 </script>
 <template>
   <h1>订单详情</h1>
@@ -57,19 +87,43 @@ const time = (value: string) => businessTime.format(new Date(value));
         <button
           v-if="!sample"
           class="link"
-          :disabled="loading || cancelling"
+          :disabled="loading || cancelling || payment.busy || review.busy"
           @click="refresh"
         >
           <Refresh /> 刷新状态
         </button>
       </div>
-      <small v-if="polling">等待期间每 3 秒自动刷新</small>
+      <small v-if="streamConnected">实时推送已连接</small>
+      <small v-else-if="polling">每 3 秒自动刷新行程状态</small>
       <p v-if="sample">固定示例，以下均为模拟数据，不会生成真实行程。</p>
       <p v-else-if="data.simulated" class="simulation">含教学模拟数据</p>
+      <small v-if="data.status === 'SCHEDULED'">
+        将于 {{ time(data.dispatch_at) }} 自动开始派单（预约出发前 15
+        分钟），开始前可随时取消。
+      </small>
       <div class="route">
         <div><span>起</span>{{ data.origin.name }}</div>
         <div><span>终</span>{{ data.destination.name }}</div>
       </div>
+      <OrderBill
+        v-if="
+          !sample &&
+          order &&
+          (order.status === 'WAIT_PAYMENT' || order.status === 'COMPLETED')
+        "
+        :key="order.id"
+        :order="order"
+        :payment="payment"
+        :review="review"
+        :disabled="loading || !!error"
+      />
+      <p
+        v-else-if="data.billing_status === 'REVIEW_REQUIRED'"
+        role="status"
+        class="warning"
+      >
+        行程数据待核查，暂未生成账单，无需支付。
+      </p>
       <dl>
         <dt>下单时间</dt>
         <dd>
@@ -79,14 +133,27 @@ const time = (value: string) => businessTime.format(new Date(value));
         <template v-if="data.appointment_at">
           <dt>预约出发</dt>
           <dd>{{ time(data.appointment_at) }}</dd>
+          <dt>开始派单</dt>
+          <dd>{{ time(data.dispatch_at) }}</dd>
+          <dt>最晚接单</dt>
+          <dd>{{ time(data.accept_deadline) }}</dd>
         </template>
         <dt>司机与车辆</dt>
         <dd v-if="data.driver && data.vehicle">
-          {{ data.driver.display_name }}　{{ data.vehicle.plate_no }}<br />
+          {{ data.driver.display_name }}　<span class="plate">{{
+            data.vehicle.plate_no
+          }}</span
+          ><br />
           {{ data.driver.phone_masked }}
         </dd>
         <dd v-else>暂未分配</dd>
-        <template v-if="data.status !== 'CANCELLED'">
+        <template v-if="data.started_at && data.ended_at">
+          <dt>上车时间</dt>
+          <dd>{{ time(data.started_at) }}</dd>
+          <dt>送达时间</dt>
+          <dd>{{ time(data.ended_at) }}</dd>
+        </template>
+        <template v-else-if="data.status !== 'CANCELLED'">
           <dt>接驾</dt>
           <dd v-if="data.started_at">已上车，接驾结束</dd>
           <dd v-else-if="data.arrived_at">司机已到达</dd>
@@ -99,25 +166,19 @@ const time = (value: string) => businessTime.format(new Date(value));
           <dt>位置更新</dt>
           <dd v-if="data.position_updated_at && data.position_source">
             {{ data.position_source === "SIMULATED" ? "模拟位置" : "设备定位" }}
-            · 非实时<br />{{ time(data.position_updated_at) }}
+            ·
+            {{ positionStale ? "位置已过期（超过 15 秒未更新）" : "位置有效" }}
+            · {{ positionAgeText }}<br />{{ time(data.position_updated_at) }}
           </dd>
           <dd v-else>暂无位置</dd>
         </template>
-        <dt>预估费用</dt>
-        <dd>¥{{ data.estimated_fare }}</dd>
-        <dt>实际费用</dt>
-        <dd>
-          {{
-            data.actual_fare !== null
-              ? "¥" + data.actual_fare
-              : data.status === "CANCELLED"
-                ? "未产生账单"
-                : "待结算"
-          }}
-        </dd>
-        <template v-if="data.fare_difference !== null">
-          <dt>费用差额</dt>
-          <dd>¥{{ data.fare_difference }}</dd>
+        <template
+          v-if="data.status !== 'WAIT_PAYMENT' && data.status !== 'COMPLETED'"
+        >
+          <dt>预估费用</dt>
+          <dd>¥{{ data.estimated_fare }}</dd>
+          <dt>实际费用</dt>
+          <dd>{{ data.status === "CANCELLED" ? "未产生账单" : "待结算" }}</dd>
         </template>
         <template v-if="data.cancel_reason">
           <dt>取消原因</dt>
@@ -125,6 +186,14 @@ const time = (value: string) => businessTime.format(new Date(value));
         </template>
       </dl>
       <small>订单号 {{ data.order_no }}</small>
+      <template v-if="!sample && order">
+        <SharePanel :key="order.id" :order-id="order.id" />
+        <RouterLink
+          class="link"
+          :to="{ path: '/passenger/tickets', query: { order_id: order.id } }"
+          >投诉与工单</RouterLink
+        >
+      </template>
       <p v-if="notice" role="alert" class="warning">{{ notice }}</p>
       <template v-if="canCancel && !sample">
         <button
@@ -296,6 +365,10 @@ dd {
   margin: 0;
   text-align: right;
   font-weight: 600;
+}
+.plate {
+  display: inline-block;
+  max-width: 100%;
 }
 form {
   margin-top: 18px;

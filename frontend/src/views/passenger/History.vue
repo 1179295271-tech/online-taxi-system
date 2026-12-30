@@ -5,6 +5,7 @@ import { listOrders } from "../../api/order";
 import { useAuth } from "../../stores/auth";
 import { orderLabels } from "./trip";
 import { historyFilters, historyQuery, historySearch } from "./historyFilters";
+import ExportTrips from "./ExportTrips.vue";
 import { useQuery } from "./useQuery";
 
 const route = useRoute();
@@ -44,7 +45,10 @@ async function apply(clear = false) {
 <template>
   <h1>历史行程</h1>
   <section class="panel">
-    <h2>本人订单</h2>
+    <div class="paging">
+      <h2>本人订单</h2>
+      <RouterLink class="link" to="/passenger/tickets">我的工单</RouterLink>
+    </div>
     <form @submit.prevent="apply()">
       <label
         >订单状态
@@ -57,6 +61,14 @@ async function apply(clear = false) {
           >
             {{ label }}
           </option>
+        </select>
+      </label>
+      <label
+        >用车类型
+        <select v-model="form.type">
+          <option value="">全部类型</option>
+          <option value="IMMEDIATE">即时</option>
+          <option value="RESERVATION">预约</option>
         </select>
       </label>
       <label
@@ -80,6 +92,18 @@ async function apply(clear = false) {
     </form>
     <p v-if="invalid" role="alert">开始日期不能晚于结束日期。</p>
     <small v-else>按北京时间的下单日期筛选，包含结束当天。</small>
+    <ExportTrips
+      v-if="page && !loading"
+      :filters="historyFilters(route.query)"
+      :total="page.total"
+      :dirty="
+        invalid ||
+        form.start !== applied.start ||
+        form.end !== applied.end ||
+        form.type !== applied.type ||
+        form.status !== applied.status
+      "
+    />
     <p v-if="loading" role="status">正在加载行程…</p>
     <p v-else-if="failed" role="alert">
       行程加载失败。 <button class="link" @click="load">重新加载</button>
@@ -89,7 +113,7 @@ async function apply(clear = false) {
         {{
           page.page > 1
             ? "本页暂无记录"
-            : applied.status || applied.start || applied.end
+            : applied.status || applied.start || applied.end || applied.type
               ? "没有符合条件的行程"
               : "暂无行程记录"
         }}
@@ -140,7 +164,7 @@ async function apply(clear = false) {
 <style scoped>
 form {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   gap: 14px;
   align-items: end;
   margin: 16px 0 8px;

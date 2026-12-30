@@ -13,6 +13,7 @@ export const credential = {
   clear: () => sessionStorage.removeItem(tokenKey),
 };
 http.interceptors.request.use((config) => {
+  if (config.url?.startsWith("/shares/")) return config;
   const token = credential.read();
   if (token && config.url !== "/auth/login")
     config.headers.Authorization = "Bearer " + token;
@@ -30,12 +31,20 @@ http.interceptors.response.use(
       credential.clear();
       window.dispatchEvent(new Event("session-expired"));
     }
-    // 地图、报价和乘客订单操作有页内错误提示，避免轮询时反复弹窗。
+    // 地图、报价、乘客订单与司机收入与评价有页内错误提示，避免轮询时反复弹窗。
     const url = err.config?.url ?? "";
     if (
       !url.startsWith("/map/") &&
+      !url.startsWith("/admin/algorithm-runs") &&
       url !== "/quotes" &&
-      !/^\/orders\/\d+(\/cancel)?$/.test(url) &&
+      url !== "/orders/export" &&
+      !url.startsWith("/shares/") &&
+      !/^\/orders\/\d+\/shares(?:\/\d+)?$/.test(url) &&
+      !/^\/tickets(?:\/|$)/.test(url) &&
+      url !== "/drivers/me/income" &&
+      url !== "/drivers/me/reviews" &&
+      !/^\/orders\/\d+(\/(cancel|payments|reviews))?$/.test(url) &&
+      !/^\/payments\/\d+$/.test(url) &&
       !(url === "/orders" && err.config?.method === "post")
     )
       ElMessage.error(detail?.message || "无法连接服务，请检查后端是否启动");
@@ -75,4 +84,27 @@ export async function mapImage(params: object): Promise<Blob> {
   return (
     await http.get<Blob>("/map/static-map", { params, responseType: "blob" })
   ).data;
+}
+
+export async function downloadTrips(params: object): Promise<Blob> {
+  try {
+    const result = await http.get<Blob>("/orders/export", {
+      params,
+      responseType: "blob",
+      timeout: 15000,
+    });
+    return result.data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+      const text = await error.response.data.text();
+      let failure: Types["ErrorResponse"] | undefined;
+      try {
+        failure = JSON.parse(text);
+      } catch {
+        /* Network gateway returned a non-JSON body. */
+      }
+      if (failure?.error?.message) throw new Error(failure.error.message);
+    }
+    throw new Error("导出失败，请稍后重试。");
+  }
 }
