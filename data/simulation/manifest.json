@@ -1,0 +1,103 @@
+{
+  "simulator_version": "sim-c10-v1",
+  "network_version": "campus-demo-v1",
+  "seed": 42,
+  "total": 60,
+  "splits": {
+    "train": 42,
+    "validation": 9,
+    "test": 9
+  },
+  "batches": [
+    {
+      "batch_id": "batch-20270102",
+      "split": "train",
+      "date": "2027-01-02",
+      "count": 6
+    },
+    {
+      "batch_id": "batch-20270103",
+      "split": "train",
+      "date": "2027-01-03",
+      "count": 6
+    },
+    {
+      "batch_id": "batch-20270104",
+      "split": "train",
+      "date": "2027-01-04",
+      "count": 6
+    },
+    {
+      "batch_id": "batch-20270105",
+      "split": "train",
+      "date": "2027-01-05",
+      "count": 6
+    },
+    {
+      "batch_id": "batch-20270106",
+      "split": "train",
+      "date": "2027-01-06",
+      "count": 6
+    },
+    {
+      "batch_id": "batch-20270107",
+      "split": "train",
+      "date": "2027-01-07",
+      "count": 6
+    },
+    {
+      "batch_id": "batch-20270108",
+      "split": "train",
+      "date": "2027-01-08",
+      "count": 6
+    },
+    {
+      "batch_id": "batch-20270109",
+      "split": "validation",
+      "date": "2027-01-09",
+      "count": 5
+    },
+    {
+      "batch_id": "batch-20270110",
+      "split": "validation",
+      "date": "2027-01-10",
+      "count": 4
+    },
+    {
+      "batch_id": "batch-20270111",
+      "split": "test",
+      "date": "2027-01-11",
+      "count": 5
+    },
+    {
+      "batch_id": "batch-20270112",
+      "split": "test",
+      "date": "2027-01-12",
+      "count": 4
+    }
+  ],
+  "plan": {
+    "total": 5000,
+    "train": 3500,
+    "validation": 750,
+    "test": 750
+  },
+  "minimum_required": {
+    "train+validation": 1000,
+    "test": 200
+  },
+  "parameters": {
+    "speed_factor_range": [
+      0.45,
+      0.95
+    ],
+    "signal_wait_range_s": [
+      0.0,
+      45.0
+    ]
+  },
+  "note": "合成观测标签：受限速度+信号等待+独立扰动；不含 ETA 预测或模型输出。",
+  "files": {
+    "trajectories": "trajectories.jsonl"
+  }
+}

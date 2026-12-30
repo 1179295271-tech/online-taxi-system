@@ -808,9 +808,11 @@
         "FR-32",
         "FR-34"
       ],
-      "status": "planned",
-      "pr": null,
-      "uses": []
+      "status": "in_progress",
+      "pr": "https://github.com/1179295271-tech/online-taxi-system/pull/21",
+      "uses": [],
+      "delivery": "docs/development/c10-simulation.md",
+      "review_note": "C10仿真数据生成器与60条小样例已交付，可复现且批次不跨集合；5000条全量按计划用同一CLI扩充。"
     },
     {
       "id": "D09",
