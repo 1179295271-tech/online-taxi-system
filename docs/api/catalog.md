@@ -24,8 +24,8 @@
 | API-014 | `GET /drivers/me` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 骨架扩展 |
 | API-015 | `POST /drivers/me/materials` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 设计已有 |
 | API-016 | `GET /drivers/me/materials` | C | C | [C03](../development/roadmap.md#c03) | 已有能力 | 建议补全 |
-| API-017 | `POST /drivers/me/online` | C | C | [C04](../development/roadmap.md#c04) | 待开发 | 设计已有 |
-| API-018 | `GET /drivers/me/hall` | C | C | [C04](../development/roadmap.md#c04) | 待开发 | 设计已有 |
+| API-017 | `POST /drivers/me/online` | C | C | [C04](../development/roadmap.md#c04) | 已有能力 | 设计已有 |
+| API-018 | `GET /drivers/me/hall` | C | C | [C04](../development/roadmap.md#c04) | 已有能力 | 设计已有 |
 | API-019 | `POST /drivers/me/locations` | C | C | [C05](../development/roadmap.md#c05) | 待开发 | 设计已有 |
 | API-020 | `GET /drivers/me/income` | C | C | [C06](../development/roadmap.md#c06) | 待开发 | 设计已有 |
 | API-021 | `GET /drivers/me/reviews` | B | C | [B07](../development/roadmap.md#b07) | 待开发 | 设计已有 |
@@ -255,20 +255,20 @@
 - 操作为`POST /drivers/me/online`，后端负责人C，调用方C。
 - 权限要求为司机本人。
 - 请求要点为online/vehicle_id。
-- 返回要点为出车状态。
+- 返回要点为出车状态（OnlineStatusDTO）。
 - 主要异常为未审核/车辆停用/占用。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C04](../development/roadmap.md#c04)，当前待开发，来源为设计已有。
+- 交付任务[C04](../development/roadmap.md#c04)，当前已有能力，来源为设计已有。
 
 ### API-018 · 接单大厅
 
 - 操作为`GET /drivers/me/hall`，后端负责人C，调用方C。
 - 权限要求为合格出车司机。
 - 请求要点为服务端读取位置及车型；分页契约C01确认。
-- 返回要点为可接Order摘要分页。
+- 返回要点为可接Order摘要分页（HallOrderSummary）。
 - 主要异常为资格/位置过期。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[C04](../development/roadmap.md#c04)，当前待开发，来源为设计已有。
+- 交付任务[C04](../development/roadmap.md#c04)，当前已有能力，来源为设计已有。
 
 ### API-019 · 上传位置
 

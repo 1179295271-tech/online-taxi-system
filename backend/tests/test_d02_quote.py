@@ -27,7 +27,7 @@ client = TestClient(app)
 API = "/api/v1"
 
 
-def test_published_api_keeps_d02_quotes_and_c03_review_contracts():
+def test_published_api_keeps_quote_review_driver_and_trip_contracts():
     """Regenerate shared artifacts after merging dev; retain both modules' API."""
     root = Path(__file__).resolve().parents[2]
     spec = json.loads((root / "docs/api/openapi.json").read_text("utf8"))
@@ -37,6 +37,11 @@ def test_published_api_keeps_d02_quotes_and_c03_review_contracts():
         ("/api/v1/drivers/me/materials", "post"),
         ("/api/v1/admin/qualifications", "post"),
         ("/api/v1/admin/accounts/{id}", "patch"),
+        ("/api/v1/drivers/me/online", "post"),
+        ("/api/v1/drivers/me/hall", "get"),
+        ("/api/v1/orders/{id}/arrive", "post"),
+        ("/api/v1/orders/{id}/start", "post"),
+        ("/api/v1/orders/{id}/end", "post"),
     ]:
         assert method in spec["paths"][path]
     quote = spec["components"]["schemas"]["QuoteDTO"]["properties"]
@@ -44,6 +49,17 @@ def test_published_api_keeps_d02_quotes_and_c03_review_contracts():
     types = (root / "frontend/src/types/api.d.ts").read_text("utf8")
     assert '"/api/v1/quotes"' in types and '"/api/v1/admin/qualifications"' in types
     assert "historical_basis_version" in types and "QualificationReviewCommand" in types
+    for path in (
+        "/api/v1/drivers/me/online",
+        "/api/v1/drivers/me/hall",
+        "/api/v1/orders/{id}/arrive",
+        "/api/v1/orders/{id}/start",
+        "/api/v1/orders/{id}/end",
+    ):
+        assert f'"{path}"' in types
+    assert {"billing_status", "billing_review_reason", "observation_source"} <= (
+        spec["components"]["schemas"]["OrderDTO"]["properties"].keys()
+    )
 
 
 def login(i=1):

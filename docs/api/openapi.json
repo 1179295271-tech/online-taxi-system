@@ -604,6 +604,90 @@
         "title": "FareDTO",
         "type": "object"
       },
+      "HallOrderSummary": {
+        "additionalProperties": false,
+        "description": "可抢订单摘要：待派单且车型匹配当前司机出车车辆，接单命令使用 id 与 version。",
+        "properties": {
+          "accept_deadline": {
+            "format": "date-time",
+            "title": "Accept Deadline",
+            "type": "string"
+          },
+          "appointment_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/PlaceDTO"
+          },
+          "estimated_fare": {
+            "anyOf": [
+              {
+                "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Fare"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "order_no": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Order No",
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/PlaceDTO"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "vehicle_type_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Vehicle Type Id",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "order_no",
+          "status",
+          "version",
+          "vehicle_type_id",
+          "origin",
+          "destination",
+          "appointment_at",
+          "accept_deadline",
+          "created_at"
+        ],
+        "title": "HallOrderSummary",
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "demo": {
@@ -927,6 +1011,91 @@
         ],
         "title": "MaterialType",
         "type": "string"
+      },
+      "OnlineRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          }
+        },
+        "required": [
+          "online"
+        ],
+        "title": "OnlineRequest",
+        "type": "object"
+      },
+      "OnlineStatusDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "active_vehicle_id": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,19}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Vehicle Id"
+          },
+          "driver_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Driver Id",
+            "type": "string"
+          },
+          "eligible_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligible Until"
+          },
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "online_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Online At"
+          }
+        },
+        "required": [
+          "driver_id",
+          "online",
+          "active_vehicle_id",
+          "online_at",
+          "eligible_until"
+        ],
+        "title": "OnlineStatusDTO",
+        "type": "object"
       },
       "OrderCommand": {
         "additionalProperties": false,
@@ -1536,6 +1705,37 @@
           "total"
         ],
         "title": "Page[AccountDTO]",
+        "type": "object"
+      },
+      "Page_HallOrderSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HallOrderSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "title": "Page[HallOrderSummary]",
         "type": "object"
       },
       "Page_OrderSummary_": {
@@ -2528,6 +2728,23 @@
         "title": "Result[MapAddress]",
         "type": "object"
       },
+      "Result_OnlineStatusDTO_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OnlineStatusDTO"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[OnlineStatusDTO]",
+        "type": "object"
+      },
       "Result_OrderDTO_": {
         "properties": {
           "data": {
@@ -2577,6 +2794,23 @@
           "trace_id"
         ],
         "title": "Result[Page[AccountDTO]]",
+        "type": "object"
+      },
+      "Result_Page_HallOrderSummary__": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Page_HallOrderSummary_"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[Page[HallOrderSummary]]",
         "type": "object"
       },
       "Result_Page_OrderSummary__": {
@@ -5061,6 +5295,165 @@
         ]
       }
     },
+    "/api/v1/drivers/me/hall": {
+      "get": {
+        "operationId": "hall_api_v1_drivers_me_hall_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_Page_HallOrderSummary__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "接单大厅（可抢订单）",
+        "tags": [
+          "司机业务"
+        ]
+      }
+    },
     "/api/v1/drivers/me/materials": {
       "get": {
         "operationId": "list_materials_api_v1_drivers_me_materials_get",
@@ -5389,6 +5782,168 @@
           }
         ],
         "summary": "提交驾驶证或车辆材料",
+        "tags": [
+          "司机业务"
+        ]
+      }
+    },
+    "/api/v1/drivers/me/online": {
+      "post": {
+        "operationId": "set_online_api_v1_drivers_me_online_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnlineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_OnlineStatusDTO_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "出车或收车",
         "tags": [
           "司机业务"
         ]

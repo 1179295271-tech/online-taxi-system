@@ -7,7 +7,10 @@ from app.core.http import Page, Result, error_responses, ok
 from app.modules.driver import service
 from app.modules.driver.schemas import (
     DriverProfileDTO,
+    HallOrderSummary,
     MaterialType,
+    OnlineRequest,
+    OnlineStatusDTO,
     QualificationSubmissionDTO,
     ReviewStatus,
     SubmitMaterialsRequest,
@@ -62,3 +65,31 @@ def list_materials(
             db, user, material_type=material_type, status=status, page=page, page_size=page_size
         ),
     )
+
+
+@router.post(
+    "/drivers/me/online",
+    responses=error_responses(404, 409, 422),
+    response_model=Result[OnlineStatusDTO],
+    summary="出车或收车",
+)
+def set_online(request: Request, db: DB, user: User, body: OnlineRequest):
+    driver_role(user)
+    return ok(request, service.set_online(db, user, body))
+
+
+@router.get(
+    "/drivers/me/hall",
+    responses=error_responses(409, 422),
+    response_model=Result[Page[HallOrderSummary]],
+    summary="接单大厅（可抢订单）",
+)
+def hall(
+    request: Request,
+    db: DB,
+    user: User,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+):
+    driver_role(user)
+    return ok(request, service.hall(db, user, page=page, page_size=page_size))

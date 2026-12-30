@@ -193,6 +193,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/drivers/me/hall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 接单大厅（可抢订单） */
+        get: operations["hall_api_v1_drivers_me_hall_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/drivers/me/materials": {
         parameters: {
             query?: never;
@@ -205,6 +222,23 @@ export interface paths {
         put?: never;
         /** 提交驾驶证或车辆材料 */
         post: operations["submit_materials_api_v1_drivers_me_materials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drivers/me/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 出车或收车 */
+        post: operations["set_online_api_v1_drivers_me_online_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -780,6 +814,37 @@ export interface components {
             /** Total */
             total: string;
         };
+        /**
+         * HallOrderSummary
+         * @description 可抢订单摘要：待派单且车型匹配当前司机出车车辆，接单命令使用 id 与 version。
+         */
+        HallOrderSummary: {
+            /**
+             * Accept Deadline
+             * Format: date-time
+             */
+            accept_deadline: string;
+            /** Appointment At */
+            appointment_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            destination: components["schemas"]["PlaceDTO"];
+            /** Estimated Fare */
+            estimated_fare?: string | null;
+            /** Id */
+            id: string;
+            /** Order No */
+            order_no: string;
+            origin: components["schemas"]["PlaceDTO"];
+            status: components["schemas"]["OrderStatus"];
+            /** Vehicle Type Id */
+            vehicle_type_id: string;
+            /** Version */
+            version: number;
+        };
         /** Health */
         Health: {
             /** Demo */
@@ -890,6 +955,26 @@ export interface components {
          * @enum {string}
          */
         MaterialType: "IDENTITY" | "DRIVING" | "VEHICLE";
+        /** OnlineRequest */
+        OnlineRequest: {
+            /** Online */
+            online: boolean;
+            /** Vehicle Id */
+            vehicle_id?: string | null;
+        };
+        /** OnlineStatusDTO */
+        OnlineStatusDTO: {
+            /** Active Vehicle Id */
+            active_vehicle_id: string | null;
+            /** Driver Id */
+            driver_id: string;
+            /** Eligible Until */
+            eligible_until: string | null;
+            /** Online */
+            online: boolean;
+            /** Online At */
+            online_at: string | null;
+        };
         /** OrderCommand */
         OrderCommand: {
             /** Expected Version */
@@ -1047,6 +1132,17 @@ export interface components {
         Page_AccountDTO_: {
             /** Items */
             items: components["schemas"]["AccountDTO"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[HallOrderSummary] */
+        Page_HallOrderSummary_: {
+            /** Items */
+            items: components["schemas"]["HallOrderSummary"][];
             /** Page */
             page: number;
             /** Page Size */
@@ -1403,6 +1499,12 @@ export interface components {
             /** Trace Id */
             trace_id: string;
         };
+        /** Result[OnlineStatusDTO] */
+        Result_OnlineStatusDTO_: {
+            data: components["schemas"]["OnlineStatusDTO"];
+            /** Trace Id */
+            trace_id: string;
+        };
         /** Result[OrderDTO] */
         Result_OrderDTO_: {
             data: components["schemas"]["OrderDTO"];
@@ -1418,6 +1520,12 @@ export interface components {
         /** Result[Page[AccountDTO]] */
         Result_Page_AccountDTO__: {
             data: components["schemas"]["Page_AccountDTO_"];
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** Result[Page[HallOrderSummary]] */
+        Result_Page_HallOrderSummary__: {
+            data: components["schemas"]["Page_HallOrderSummary_"];
             /** Trace Id */
             trace_id: string;
         };
@@ -2724,6 +2832,95 @@ export interface operations {
             };
         };
     };
+    hall_api_v1_drivers_me_hall_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_Page_HallOrderSummary__"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_materials_api_v1_drivers_me_materials_get: {
         parameters: {
             query?: {
@@ -2824,6 +3021,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Result_QualificationSubmissionDTO_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_online_api_v1_drivers_me_online_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnlineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_OnlineStatusDTO_"];
                 };
             };
             /** @description Unauthorized */
