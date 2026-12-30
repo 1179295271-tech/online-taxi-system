@@ -60,3 +60,7 @@ C07 批准 TERMINATE 时在持工单锁前委托 `order.termination.resolve`，�
 ## D11 分段 ETA 交接
 
 报价、D09 接驾派单、载客开始复用 `EtaService.from_db` / `from_history(...,db=db)`；模型由部署方配置可信 manifest 和 pin，失败走有效历史均速，无依据返回 UNAVAILABLE。训练 CLI 消费 C10 日期/批次，不在请求中训练。产物、特征和独立评估见 [D11](d11-random-forest-eta.md)，D12 可消费 report/predictions，但不能把合成成绩作为真实效果。
+
+## D12 实验与 C11 交接
+
+`intelligent.experiments.create/listing/detail` 提供管理员持久化实验任务及分页产物，HTTP 登记仅返回 202 的 run_id/status。独立 `python -m app.modules.intelligent.experiments --watch` 消费任务；`experiment_register` 登记经审核摘要的数据/模型。C11 从生成的 ExperimentDetail 读取三场景派单、分段 ETA、路径、完整轮性能及代码/数据/模型版本。任务执行成功与指标达标分开展示，逐行核验接口、错误/中断恢复和真实适用范围见 [D12](d12-algorithm-experiments.md)。

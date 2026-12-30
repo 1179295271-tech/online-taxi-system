@@ -22,6 +22,7 @@ from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
 from app.modules.order.models import DispatchOffer, RideOrder
 from app.modules.order.schedule import scan
 
+from .features import digest
 from .hungarian import ALGORITHM, MAX_BATCH, WEIGHT_VERSION
 from .models import RouteQuote
 from .network_import import DATA, import_network
@@ -210,6 +211,8 @@ def measure(size: int = MAX_BATCH, repeats: int = 30, seed: int = DEFAULT_SEED) 
         **info,
         "milliseconds": stats,
         "totals_ms": [round(r["total"] * 1000, 3) for r in rounds],
+        "rounds_ms": [{key: value * 1000 for key, value in row.items()} for row in rounds],
+        "matching_sha256": digest({"pairs": pairs, "waiting": waiting}),
         "scope": "C10 synthetic inputs; SQLite file, scan through transaction commits; excludes setup and restore",
     }
 

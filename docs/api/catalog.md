@@ -69,9 +69,9 @@
 | API-059 | `GET /admin/promotions` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-060 | `GET /admin/reports` | C | C | [C09](../development/roadmap.md#c09) | 已有能力 | 设计已有 |
 | API-061 | `POST /admin/refunds` | D | C | [D08](../development/roadmap.md#d08) | 已有能力 | 设计已有 |
-| API-062 | `POST /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 设计已有 |
-| API-063 | `GET /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 设计已有 |
-| API-064 | `GET /admin/algorithm-runs/{id}` | D | C | [D12](../development/roadmap.md#d12) | 待开发 | 建议补全 |
+| API-062 | `POST /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 已有能力 | 设计已有 |
+| API-063 | `GET /admin/algorithm-runs` | D | C | [D12](../development/roadmap.md#d12) | 已有能力 | 设计已有 |
+| API-064 | `GET /admin/algorithm-runs/{id}` | D | C | [D12](../development/roadmap.md#d12) | 已有能力 | 建议补全 |
 | API-065 | `GET /vehicle-types` | C | B | [C02](../development/roadmap.md#c02) | 已有能力 | 建议补全 |
 | API-066 | `GET /promotions` | C | B | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-067 | `GET /map/search` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
@@ -707,31 +707,31 @@
 
 - 操作为`POST /admin/algorithm-runs`，后端负责人D，调用方C。
 - 权限要求为ADMIN。
-- 请求要点为type/dataset/config。
-- 返回要点为run_id/status。
-- 主要异常为数据模型无效。
+- 请求要点为CreateExperiment：type、已登记dataset_version、config（10至30个不同seeds、size≤200）；Idempotency-Key。
+- 返回要点为202 ExperimentReceipt：run_id/status；持久化CREATED，由独立worker执行。
+- 主要异常为未登记/未配置数据集、配置无效、同键不同内容冲突。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D12](../development/roadmap.md#d12)，当前待开发，来源为设计已有。
+- 交付任务[D12](../development/roadmap.md#d12)，当前已有能力，来源为设计已有。
 
 ### API-063 · 实验列表
 
 - 操作为`GET /admin/algorithm-runs`，后端负责人D，调用方C。
 - 权限要求为ADMIN。
-- 请求要点为type/status/分页。
-- 返回要点为实验分页。
+- 请求要点为type/status/page/page_size≤100。
+- 返回要点为Page[ExperimentSummary]：run_id、状态、数据版本、创建/开始/结束时间。
 - 主要异常为筛选。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D12](../development/roadmap.md#d12)，当前待开发，来源为设计已有。
+- 交付任务[D12](../development/roadmap.md#d12)，当前已有能力，来源为设计已有。
 
 ### API-064 · 实验详情
 
 - 操作为`GET /admin/algorithm-runs/{id}`，后端负责人D，调用方C。
 - 权限要求为ADMIN。
-- 请求要点为run_id。
-- 返回要点为参数/指标/版本/产物。
-- 主要异常为不存在/权限。
+- 请求要点为run_id；可选artifact（已登记jsonl文件名）、offset、limit≤500。
+- 返回要点为ExperimentDetail：配置、指标、版本、产物摘要、失败代码及分页逐行结果；不暴露本地路径。
+- 主要异常为不存在/权限/产物缺失或摘要不符。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
-- 交付任务[D12](../development/roadmap.md#d12)，当前待开发，来源为建议补全。
+- 交付任务[D12](../development/roadmap.md#d12)，当前已有能力，来源为建议补全。
 
 ### API-065 · 可用车型目录
 
