@@ -13,7 +13,7 @@ export const locate: MapPort["locate"] = () =>
           collected_at: new Date(timestamp).toISOString(),
         }),
       reject,
-      { timeout: 8000 },
+      { timeout: 10000, enableHighAccuracy: true, maximumAge: 30000 },
     );
   });
 

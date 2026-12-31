@@ -33,7 +33,7 @@ export function samePoint(a: Point | undefined, b: Point | undefined) {
   );
 }
 
-// Web Mercator 仅用于把 GCJ02 点映射到 640×400 像素画布，不计算距离、时长或价格。
+// Web Mercator 仅用于把 GCJ02 点映射到地图画布，不计算距离、时长或价格。
 function world(p: Point) {
   const lat = Math.max(-85.05112878, Math.min(85.05112878, p.latitude));
   return {
@@ -70,7 +70,6 @@ export function viewport(
     bottom = Math.max(bottom, y);
   }
   const center = unproject((left + right) / 2, (top + bottom) / 2);
-  const mid = world(center);
   const fit = Math.min(
     17,
     Math.floor(
@@ -83,10 +82,18 @@ export function viewport(
     ),
   );
   const zoom = Math.max(1, Math.min(17, fit + offset));
+  return camera(center, zoom, width, height);
+}
+
+// The same projection drives both the provider image and interactive overlays.
+export function camera(center: Point, zoom: number, width = 640, height = 400) {
+  const mid = world(center);
   const scale = 256 * 2 ** zoom;
   return {
     center,
     zoom,
+    width,
+    height,
     pixel(p: Point) {
       const { x, y } = world(p);
       return {
@@ -100,5 +107,20 @@ export function viewport(
         mid.y + (y - height / 2) / scale,
       );
     },
+  };
+}
+
+// Keep the previous static image aligned while a new frame loads, even on resize.
+export function imagePlacement(
+  view: ReturnType<typeof camera>,
+  loaded: ReturnType<typeof camera>,
+) {
+  const ratio = 2 ** (view.zoom - loaded.zoom);
+  const center = view.pixel(loaded.center);
+  return {
+    left: center.x - (loaded.width * ratio) / 2,
+    top: center.y - (loaded.height * ratio) / 2,
+    width: loaded.width * ratio,
+    height: loaded.height * ratio,
   };
 }

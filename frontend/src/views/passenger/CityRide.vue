@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { isAxiosError } from "axios";
 import { cityApi, cities } from "../../api/city";
 import { useCity } from "../../composables/useCity";
@@ -11,6 +11,7 @@ import CarIcon from "../../components/CarIcon.vue";
 import { vehicleTypes } from "../../api/passenger";
 import { samePoint } from "../../components/mapGeometry";
 import { loadCityQuotes } from "./cityQuotes";
+import { currentLocation } from "./currentLocation";
 import { passengerNavigationHidden } from "../../composables/passengerNavigation";
 import {
   ArrowLeft,
@@ -31,6 +32,14 @@ const cityName = ref("杭州"),
   stage = ref<"home" | "places" | "cars">("home");
 const showCity = ref(false),
   autoStarting = ref(false);
+const locationStatus = ref("当前显示所选城市；点击定位按钮可获取当前位置。");
+const locationBlocked = ref(false);
+const tripMap = ref<InstanceType<typeof TripMap>>();
+const locationSession = () => `rider-location-attempt:${auth.user?.id}`;
+let alive = true;
+onUnmounted(() => {
+  alive = false;
+});
 watch(stage, (value) => (passengerNavigationHidden.value = value !== "home"));
 onUnmounted(() => (passengerNavigationHidden.value = false));
 const quotes = ref<Awaited<ReturnType<typeof loadCityQuotes>>["items"]>([]);
@@ -49,11 +58,26 @@ watch(selected, (value) => {
   offer.value = value?.quote;
 });
 watch(loading, async (value) => {
-  if (!value && !scene.value && !message.value) {
-    autoStarting.value = true;
-    await create();
-    autoStarting.value = false;
+  if (value) return;
+  await nextTick();
+  if (!alive || message.value) return;
+  autoStarting.value = true;
+  if (
+    !active.value &&
+    !pendingBooking.value &&
+    !sessionStorage.getItem(locationSession()) &&
+    capabilities.value?.amap_configured
+  ) {
+    sessionStorage.setItem(locationSession(), "attempted");
+    await locate();
   }
+  if (!alive) return;
+  if (!scene.value) await create(undefined, false);
+  if (scene.value && !scene.value.automatic) {
+    const updated = await run(() => cityApi.automatic(scene.value!.id, true));
+    if (updated && alive) scene.value = updated;
+  }
+  autoStarting.value = false;
 });
 const origin = ref<Types["PlaceDTO"]>(),
   destination = ref<Types["PlaceDTO"]>();
@@ -96,6 +120,21 @@ watch(
     cityName.value = scene.value.city;
 
     origin.value = scene.value.stops[4];
+    try {
+      const saved = JSON.parse(
+        sessionStorage.getItem(`rider-origin:${scene.value.id}`) ?? "null",
+      );
+      if (
+        saved &&
+        saved.coord_system === "GCJ02" &&
+        Number.isFinite(saved.longitude) &&
+        Number.isFinite(saved.latitude) &&
+        typeof saved.name === "string"
+      )
+        origin.value = saved;
+    } catch {
+      /* Use the scene centre when no valid saved pickup exists. */
+    }
     destination.value = undefined;
     stage.value = "home";
     try {
@@ -112,10 +151,6 @@ watch(
     } catch {
       clearPending();
     }
-    if (!scene.value.automatic) {
-      const updated = await run(() => cityApi.automatic(scene.value!.id, true));
-      if (updated) scene.value = updated;
-    }
   },
 );
 watch([origin, destination], () => {
@@ -127,8 +162,9 @@ watch([origin, destination], () => {
 const expired = computed(
   () => !offer.value || now.value >= Date.parse(offer.value.expires_at),
 );
-async function create(center?: Point) {
+async function create(center?: Point, manual = true) {
   if (pendingBooking.value) return;
+  if (manual) sessionStorage.setItem(locationSession(), "manual");
   const result = await run(async () => {
     const name = cityName.value.trim();
     if (!name) throw new Error("请输入城市名称");
@@ -151,18 +187,59 @@ async function create(center?: Point) {
     scene.value = result;
     offer.value = undefined;
     showCity.value = false;
+    if (manual)
+      locationStatus.value =
+        "已显示手动选择的城市；点击定位按钮可切换到当前位置。";
   }
 }
 async function locate() {
-  const result = await run(async () =>
-    mapPort.reverse_geocode(await mapPort.locate()),
-  );
+  if (active.value || pendingBooking.value || busy.value) return;
+  locationBlocked.value = false;
+  locationStatus.value = "正在获取当前位置，请允许浏览器定位…";
+  const result = await run(async () => {
+    const located = await currentLocation();
+    if (!alive) return;
+    const fleet = await cityApi
+      .create({
+        city: located.city,
+        center: located.point,
+        drivers: count.value,
+        mode: "PLATFORM",
+        automatic: true,
+        seed: 42,
+      })
+      .catch((error: unknown) => {
+        locationBlocked.value =
+          isAxiosError(error) &&
+          error.response?.data?.error?.code === "ACTIVE_ORDER_EXISTS";
+        throw error;
+      });
+    return { fleet, located };
+  });
+  if (!alive) return;
   if (result) {
-    cityName.value = result.address?.includes("市")
-      ? result.address.split("市")[0] + "市"
-      : "当前位置";
-    await create(result);
-  }
+    const pickup = {
+      ...result.located.point,
+      name: result.located.name,
+      node_id: null,
+    };
+    sessionStorage.setItem(locationSession(), "located");
+    sessionStorage.setItem(
+      `rider-origin:${result.fleet.id}`,
+      JSON.stringify(pickup),
+    );
+    scene.value = result.fleet;
+    await nextTick();
+    origin.value = pickup;
+    cityName.value = result.located.city;
+    locationStatus.value = `已定位到当前位置${result.located.accuracy > 200 ? "（设备定位较粗略，请核对上车点）" : ""}`;
+    showCity.value = false;
+    await nextTick();
+    tripMap.value?.recenter();
+  } else
+    locationStatus.value = locationBlocked.value
+      ? "账号有未完成行程，暂时保留原城市。请到我的行程查看后重试定位。"
+      : message.value || "暂时无法定位，保留原城市，请手动选择或重试。";
 }
 function pick(p: Types["PlaceDTO"]) {
   if (active.value || pendingBooking.value) return;
@@ -328,6 +405,7 @@ const tripStops = computed(() =>
       </div>
       <div class="rider-map" v-if="scene">
         <TripMap
+          ref="tripMap"
           immersive
           :origin="tripStops.origin"
           :destination="tripStops.destination"
@@ -351,10 +429,6 @@ const tripStops = computed(() =>
           重新加载
         </button>
       </div>
-      <div class="location-label" v-if="scene && stage === 'home' && !active">
-        <span>推荐上车点</span><b>{{ origin?.name || "选择上车点" }}</b
-        ><i></i>
-      </div>
       <div class="map-action-stack">
         <button
           title="定位我的城市"
@@ -372,6 +446,12 @@ const tripStops = computed(() =>
           ? "高德底图 · 模拟车队"
           : "高德未配置 · 当前为模拟示意图"
       }}</span>
+      <span class="location-status" v-if="locationStatus" role="status">
+        {{ locationStatus }}
+        <RouterLink v-if="locationBlocked" to="/passenger/history"
+          >查看我的行程 ›</RouterLink
+        >
+      </span>
     </div>
     <div class="city-dialog" v-if="showCity">
       <h3>选择出发城市</h3>
