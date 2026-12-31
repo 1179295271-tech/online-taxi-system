@@ -8,15 +8,27 @@ from sqlalchemy import delete, select, update
 from test_d03_orders import API, actors, client  # noqa: F401
 
 from app.db.session import SessionLocal
+from app.modules.admin.models import PricingRuleVersion, Promotion, PromotionVersion, VehicleType
 from app.modules.auth.models import AuthSession, UserAccount
 from app.modules.driver.models import DriverLocation, DriverProfile, DriverShift, Vehicle
 from app.modules.intelligent.models import CityScenario, RoadEdge, RoadNetwork, RoadNode, RouteQuote
 from app.modules.order.dispatch import DispatchService
-from app.modules.order.models import DispatchOffer, OrderStatusLog, OutboxEvent, RequestDedup, RideOrder
+from app.modules.order.models import (
+    DispatchOffer,
+    OrderStatusLog,
+    OutboxEvent,
+    PromotionHold,
+    PromotionQuota,
+    RequestDedup,
+    RideOrder,
+)
 
 
 @pytest.fixture
 def fleet(actors):  # noqa: F811
+    with SessionLocal() as db:
+        original_types = set(db.scalars(select(VehicleType.id)))
+        original_promotions = set(db.scalars(select(Promotion.id)))
     yield actors
     # Remove only the scenes and simulated identities created by these tests.
     with SessionLocal.begin() as db:
@@ -44,6 +56,7 @@ def fleet(actors):  # noqa: F811
         db.execute(delete(DispatchOffer).where(DispatchOffer.order_id.in_(orders)))
         db.execute(delete(OrderStatusLog).where(OrderStatusLog.order_id.in_(orders)))
         db.execute(delete(OutboxEvent).where(OutboxEvent.aggregate_id.in_(orders)))
+        db.execute(delete(PromotionHold).where(PromotionHold.order_id.in_(orders)))
         db.execute(delete(RideOrder).where(RideOrder.id.in_(orders)))
         db.execute(delete(RouteQuote).where(RouteQuote.network_id.in_(networks)))
         db.execute(
@@ -57,6 +70,15 @@ def fleet(actors):  # noqa: F811
         db.execute(delete(RoadNode).where(RoadNode.network_id.in_(networks)))
         db.execute(delete(RoadNetwork).where(RoadNetwork.id.in_(networks)))
         db.execute(delete(UserAccount).where(UserAccount.id.in_(accounts)))
+        added_promotions = list(
+            db.scalars(select(Promotion.id).where(~Promotion.id.in_(original_promotions)))
+        )
+        db.execute(delete(PromotionQuota).where(PromotionQuota.promotion_id.in_(added_promotions)))
+        db.execute(delete(PromotionVersion).where(PromotionVersion.promotion_id.in_(added_promotions)))
+        db.execute(delete(Promotion).where(Promotion.id.in_(added_promotions)))
+        added_types = list(db.scalars(select(VehicleType.id).where(~VehicleType.id.in_(original_types))))
+        db.execute(delete(PricingRuleVersion).where(PricingRuleVersion.vehicle_type_id.in_(added_types)))
+        db.execute(delete(VehicleType).where(VehicleType.id.in_(added_types)))
 
 
 def call(fleet, path, body=None, role="PASSENGER", key=None, status=200):
@@ -151,6 +173,9 @@ def test_hall_no_background_dispatch_one_winner_and_driver_join(fleet):
     real = next(d for d in scene["drivers"] if not d["simulated"])
     assert real["controllable"]
     assert not next(d for d in scene["drivers"] if d["simulated"])["controllable"]
+    call(fleet, path + "/preference", {"mode": "HALL"}, status=403)
+    scene = call(fleet, path + "/preference", {"mode": "HALL"}, role="DRIVER")
+    assert next(d for d in scene["drivers"] if d["id"] == real["id"])["preference"] == "HALL"
     scene = call(
         fleet,
         path + "/respond",
@@ -163,6 +188,7 @@ def test_hall_no_background_dispatch_one_winner_and_driver_join(fleet):
         role="DRIVER",
     )
     assert scene["orders"][0]["driver"]["id"] == real["id"]
+    call(fleet, path + "/preference", {"mode": "PLATFORM"}, role="DRIVER", status=409)
     other = next(d for d in scene["drivers"] if d["simulated"])
     call(
         fleet,
@@ -230,3 +256,75 @@ def test_city_coordinates_quote_isolation_and_manual_points(fleet):
         {"city": "错误坐标", "center": {"longitude": 120.1, "latitude": 30.2, "coord_system": "WGS84"}},
         status=422,
     )
+
+
+def test_driver_preference_controls_matching_without_passenger_choice(fleet):
+    scene = create(fleet, "HALL")  # Simulated drivers stay out of matching.
+    path = "/city/scenarios/" + scene["id"]
+    scene = call(fleet, "/city/join", {"scenario_id": scene["id"]}, role="DRIVER")
+    real = next(d for d in scene["drivers"] if not d["simulated"])
+    call(fleet, path + "/preference", {"mode": "HALL"}, role="DRIVER")
+    _, order = book(fleet, scene)
+    scene = call(fleet, path + "/tick")
+    assert scene["orders"][0]["status"] == "DISPATCHING"
+    call(fleet, path + "/preference", {"mode": "PLATFORM"}, role="DRIVER")
+    scene = call(fleet, path + "/tick")
+    assert next(d for d in scene["drivers"] if d["state"] == "OFFERED")["id"] == real["id"]
+    assert scene["orders"][0]["id"] == order["id"]
+
+
+def test_vehicle_quotes_include_real_coupon_and_automatic_acceptance(fleet):
+    from decimal import Decimal
+
+    scene = create(fleet)
+    path = "/city/scenarios/" + scene["id"]
+    scene = call(fleet, path + "/automatic", {"automatic": True})
+    assert len(scene["vehicle_type_ids"]) == 3
+    for kind in scene["vehicle_type_ids"]:
+        assert any(d["vehicle_type_id"] == kind for d in scene["drivers"]) or len(scene["drivers"]) < 6
+        body = {
+            "origin": scene["stops"][4],
+            "destination": scene["stops"][2],
+            "vehicle_type_id": kind,
+            "departure_at": datetime.now(UTC).isoformat(),
+        }
+        gross = call(fleet, path + "/quotes", body, status=201)
+        coupons = client.get(
+            API + "/promotions",
+            params={
+                "vehicle_type_id": kind,
+                "fare": gross["fare"]["total"],
+                "departure_at": body["departure_at"],
+            },
+            headers=fleet["PASSENGER"],
+        ).json()["data"]
+        assert coupons
+        quote = call(
+            fleet,
+            path + "/quotes",
+            dict(body, promotion_version_id=coupons[0]["promotion_version_id"]),
+            status=201,
+        )
+        assert Decimal(quote["fare"]["total"]) + Decimal(quote["fare"]["discount"]) == Decimal(
+            gross["fare"]["total"]
+        )
+        assert quote["fare"]["discount"] == "3.00"
+        if kind != scene["vehicle_type_id"]:
+            continue
+        order = call(
+            fleet, path + "/orders", {"quote_id": quote["quote_id"], "type": "IMMEDIATE"}, status=201
+        )
+        assert order["estimated_fare"] == quote["fare"]["total"]
+        scene = call(fleet, path + "/tick")
+        with SessionLocal.begin() as db:
+            db.scalar(select(DispatchOffer).where(DispatchOffer.status == "PENDING")).created_at = (
+                datetime.now(UTC).replace(tzinfo=None) - timedelta(seconds=6)
+            )
+        scene = call(fleet, path + "/tick")
+        assert scene["orders"][0]["status"] == "ACCEPTED"
+        order = scene["orders"][0]
+        call(
+            fleet,
+            "/orders/" + order["id"] + "/cancel",
+            {"expected_version": order["version"], "reason": "优惠订单测试结束"},
+        )

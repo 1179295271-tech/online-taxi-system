@@ -5,6 +5,7 @@ import { createTicket, appendTicket } from "../../api/passengerServices";
 import { orderFailure } from "./orderCommand";
 
 export const ticketNames: Record<Types["TicketType"], string> = {
+  REFUND: "申请退款",
   COMPLAINT: "服务投诉",
   NO_SHOW: "爽约反馈",
   APPEAL: "申诉",

@@ -13,6 +13,10 @@ export const cityApi = {
   join: (scenario_id: string) => post<CityState>("/city/join", { scenario_id }),
   mode: (id: string, mode: "PLATFORM" | "HALL") =>
     post<CityState>(path(id) + "/mode", { mode }),
+  preference: (id: string, mode: "PLATFORM" | "HALL") =>
+    post<CityState>(path(id) + "/preference", { mode }),
+  automatic: (id: string, automatic: boolean) =>
+    post<CityState>(path(id) + "/automatic", { automatic }),
   tick: (id: string) => post<CityState>(path(id) + "/tick"),
   quote: (id: string, body: Types["QuoteRequest"]) =>
     post<Types["QuoteDTO"]>(path(id) + "/quotes", body),

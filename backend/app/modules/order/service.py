@@ -416,6 +416,10 @@ def mutate(
             city = db.scalar(select(CityScenario).where(CityScenario.network_id == quote.network_id))
             if city and not any(d["driver_id"] == driver_id for d in city.fleet_json):
                 raise BusinessError(404, "RESOURCE_NOT_FOUND", "请先加入该城市场景")
+            if city and candidate.status == "DISPATCHING":
+                membership = next(d for d in city.fleet_json if d["driver_id"] == driver_id)
+                if not membership["simulated"] and membership.get("preference", "PLATFORM") != "HALL":
+                    raise BusinessError(409, "STATE_CONFLICT", "请先在司机端开启自主抢单")
         driver_account = (
             db.scalar(select(DriverProfile.account_id).filter_by(id=driver_id)) if driver_id else None
         )

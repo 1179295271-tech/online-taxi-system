@@ -64,6 +64,28 @@ def admin_id():
         return str(db.scalar(select(UserAccount.id).filter_by(role="ADMIN")))
 
 
+def test_refund_application_is_owned_paid_order_and_keeps_payment_unchanged(actors, cleanup):
+    from datetime import UTC, datetime
+
+    from app.modules.order.models import RideOrder
+
+    order = d03.create(actors).json()["data"]
+    body = {"order_id": order["id"], "ticket_type": "REFUND", "content": "申请退还多收车费"}
+    assert create_ticket(actors["OTHER"], body).status_code == 404
+    assert create_ticket(actors["PASSENGER"], body).status_code == 422
+    with SessionLocal.begin() as db:
+        row = db.get(RideOrder, int(order["id"]))
+        row.status, row.paid_at = "COMPLETED", datetime.now(UTC).replace(tzinfo=None)
+    response = create_ticket(actors["PASSENGER"], body)
+    assert response.status_code == 201, response.text
+    assert response.json()["data"]["ticket_type"] == "REFUND"
+    assert response.json()["data"]["status"] == "OPEN"
+    assert create_ticket(actors["PASSENGER"], body).status_code == 409
+    with SessionLocal() as db:
+        row = db.get(RideOrder, int(order["id"]))
+        assert row.status == "COMPLETED" and row.paid_at
+
+
 def test_passenger_ticket_create_evidence_and_own_visibility(actors, cleanup):
     order = d03.create(actors).json()["data"]
     first = upload(actors["PASSENGER"], cleanup)

@@ -56,7 +56,7 @@ def driving(
 @router.get(
     "/static-map",
     response_class=Response,
-    summary="高德选点底图（640×400）",
+    summary="高德选点底图（支持自适应尺寸）",
     responses={
         200: {
             "content": {
@@ -71,8 +71,10 @@ def static_map(
     latitude: Latitude,
     coord_system: Literal["GCJ02"],
     zoom: Annotated[int, Query(ge=1, le=17)],
+    width: Annotated[int, Query(ge=100, le=1024)] = 640,
+    height: Annotated[int, Query(ge=100, le=1024)] = 400,
 ):
     content, mime = service.static_map(
-        MapPoint(longitude=longitude, latitude=latitude, coord_system=coord_system), zoom
+        MapPoint(longitude=longitude, latitude=latitude, coord_system=coord_system), zoom, width, height
     )
     return Response(content, media_type=mime, headers={"X-Content-Type-Options": "nosniff"})

@@ -51,7 +51,12 @@ function unproject(x: number, y: number): Point {
     coord_system: "GCJ02",
   };
 }
-export function viewport(points: Point[], offset = 0) {
+export function viewport(
+  points: Point[],
+  offset = 0,
+  width = 640,
+  height = 400,
+) {
   const checked = displayPoints(points);
   let left = Infinity,
     right = -Infinity,
@@ -69,7 +74,12 @@ export function viewport(points: Point[], offset = 0) {
   const fit = Math.min(
     17,
     Math.floor(
-      Math.log2(Math.min(486 / (right - left), 270 / (bottom - top)) / 256),
+      Math.log2(
+        Math.min(
+          (width * 0.76) / (right - left),
+          (height * 0.675) / (bottom - top),
+        ) / 256,
+      ),
     ),
   );
   const zoom = Math.max(1, Math.min(17, fit + offset));
@@ -79,10 +89,16 @@ export function viewport(points: Point[], offset = 0) {
     zoom,
     pixel(p: Point) {
       const { x, y } = world(p);
-      return { x: 320 + (x - mid.x) * scale, y: 200 + (y - mid.y) * scale };
+      return {
+        x: width / 2 + (x - mid.x) * scale,
+        y: height / 2 + (y - mid.y) * scale,
+      };
     },
     point(x: number, y: number) {
-      return unproject(mid.x + (x - 320) / scale, mid.y + (y - 200) / scale);
+      return unproject(
+        mid.x + (x - width / 2) / scale,
+        mid.y + (y - height / 2) / scale,
+      );
     },
   };
 }

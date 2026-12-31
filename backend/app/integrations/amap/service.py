@@ -142,8 +142,10 @@ def driving(origin: MapPoint, destination: MapPoint) -> ReferenceDriving:
         raise unavailable() from None
 
 
-def static_map(center: MapPoint, zoom: int) -> tuple[bytes, str]:
-    image = _fetch("/v3/staticmap", location=_pair(center), zoom=str(zoom), size="640*400", scale="1")
+def static_map(center: MapPoint, zoom: int, width: int = 640, height: int = 400) -> tuple[bytes, str]:
+    image = _fetch(
+        "/v3/staticmap", location=_pair(center), zoom=str(zoom), size=f"{width}*{height}", scale="1"
+    )
     if image.startswith(b"\x89PNG\r\n\x1a\n"):
         return image, "image/png"
     if image.startswith(b"\xff\xd8\xff"):

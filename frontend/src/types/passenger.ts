@@ -32,7 +32,11 @@ export interface MapPort {
     origin: Point,
     destination: Point,
   ): Promise<Types["ReferenceDriving"]>;
-  static_map(center: Point, zoom: number): Promise<Blob>;
+  static_map(
+    center: Point,
+    zoom: number,
+    size?: { width: number; height: number },
+  ): Promise<Blob>;
   to_display_coordinates(points: Point[]): Point[];
 }
 

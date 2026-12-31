@@ -504,6 +504,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/city/scenarios/{id}/automatic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 切换模拟司机自动应答 */
+        post: operations["automatic_api_v1_city_scenarios__id__automatic_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/city/scenarios/{id}/mode": {
         parameters: {
             query?: never;
@@ -532,6 +549,23 @@ export interface paths {
         put?: never;
         /** Book */
         post: operations["book_api_v1_city_scenarios__id__orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/city/scenarios/{id}/preference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 司机切换本人接单偏好 */
+        post: operations["preference_api_v1_city_scenarios__id__preference_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -835,7 +869,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 高德选点底图（640×400） */
+        /** 高德选点底图（支持自适应尺寸） */
         get: operations["static_map_api_v1_map_static_map_get"];
         put?: never;
         post?: never;
@@ -1251,7 +1285,7 @@ export interface paths {
         /** 查看本人工单 */
         get: operations["list_own_tickets_api_v1_tickets_get"];
         put?: never;
-        /** 提交投诉申诉工单 */
+        /** 提交投诉、申诉或已支付订单退款申请 */
         post: operations["create_ticket_api_v1_tickets_post"];
         delete?: never;
         options?: never;
@@ -1587,6 +1621,11 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** CityAutomatic */
+        CityAutomatic: {
+            /** Automatic */
+            automatic: boolean;
+        };
         /** CityCenter */
         CityCenter: {
             /** Adcode */
@@ -1607,6 +1646,11 @@ export interface components {
         };
         /** CityCreate */
         CityCreate: {
+            /**
+             * Automatic
+             * @default false
+             */
+            automatic: boolean;
             center: components["schemas"]["PointDTO"];
             /** City */
             city: string;
@@ -1646,6 +1690,12 @@ export interface components {
             /** Plate */
             plate: string;
             position: components["schemas"]["PointDTO"];
+            /**
+             * Preference
+             * @default PLATFORM
+             * @enum {string}
+             */
+            preference: "PLATFORM" | "HALL";
             /** Rating */
             rating: number;
             /** Simulated */
@@ -1655,6 +1705,8 @@ export interface components {
              * @enum {string}
              */
             state: "OFFLINE" | "IDLE" | "OFFERED" | "BUSY";
+            /** Vehicle Type Id */
+            vehicle_type_id?: string | null;
         };
         /** CityJoin */
         CityJoin: {
@@ -1690,6 +1742,11 @@ export interface components {
              * @default D09_HUNGARIAN_V1
              */
             algorithm: string;
+            /**
+             * Automatic
+             * @default false
+             */
+            automatic: boolean;
             center: components["schemas"]["PointDTO"];
             /** City */
             city: string;
@@ -1718,6 +1775,8 @@ export interface components {
             trace: components["schemas"]["CityTrace"][];
             /** Vehicle Type Id */
             vehicle_type_id: string;
+            /** Vehicle Type Ids */
+            vehicle_type_ids?: string[];
         };
         /** CityTrace */
         CityTrace: {
@@ -3784,7 +3843,7 @@ export interface components {
          * TicketType
          * @enum {string}
          */
-        TicketType: "COMPLAINT" | "NO_SHOW" | "APPEAL" | "TERMINATE";
+        TicketType: "REFUND" | "COMPLAINT" | "NO_SHOW" | "APPEAL" | "TERMINATE";
         /** VehicleChangeResult */
         VehicleChangeResult: {
             /** Audit Id */
@@ -7115,6 +7174,109 @@ export interface operations {
             };
         };
     };
+    automatic_api_v1_city_scenarios__id__automatic_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CityAutomatic"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_CityState_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     mode_api_v1_city_scenarios__id__mode_post: {
         parameters: {
             query?: never;
@@ -7242,6 +7404,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Result_OrderDTO_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preference_api_v1_city_scenarios__id__preference_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CityMode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_CityState_"];
                 };
             };
             /** @description Unauthorized */
@@ -8891,6 +9156,8 @@ export interface operations {
                 latitude: number;
                 coord_system: "GCJ02";
                 zoom: number;
+                width?: number;
+                height?: number;
             };
             header?: never;
             path?: never;
@@ -11692,6 +11959,17 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;

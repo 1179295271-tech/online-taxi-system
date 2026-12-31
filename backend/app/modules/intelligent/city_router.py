@@ -15,6 +15,7 @@ from app.modules.order.schemas import CreateOrderRequest, OrderDTO, QuoteDTO, Qu
 
 from . import city
 from .city_schemas import (
+    CityAutomatic,
     CityCenter,
     CityCreate,
     CityJoin,
@@ -107,6 +108,59 @@ def mode(request: Request, db: DB, user: User, id: str, body: CityMode):
 @router.post("/city/scenarios/{id}/quotes", response_model=Result[QuoteDTO], status_code=201)
 def quote(request: Request, db: DB, user: User, id: str, body: QuoteRequest):
     return ok(request, city.quote(db, city.scene(db, id, user, owner=True), user, body))
+
+
+@router.post(
+    "/city/scenarios/{id}/automatic", response_model=Result[CityState], summary="切换模拟司机自动应答"
+)
+def automatic(request: Request, db: DB, user: User, id: str, body: CityAutomatic):
+    from app.modules.admin.models import VehicleType
+    from app.modules.driver.models import DriverProfile, Vehicle
+
+    from .city_catalog import ensure_catalog
+
+    row = city.scene(db, id, user, owner=True)
+    db.refresh(row, with_for_update=True)
+    config = dict(row.config_json, automatic=body.automatic)
+    kinds = ensure_catalog(db, db.get(VehicleType, int(config["vehicle_type_id"])))
+    config["vehicle_type_ids"] = [str(k.id) for k in kinds]
+    row.config_json = config
+    for i, entry in enumerate(row.fleet_json):
+        driver = db.get(DriverProfile, entry["driver_id"])
+        if entry["simulated"] and not driver.busy_order_id and not driver.pending_offer_id:
+            vehicle = db.get(Vehicle, driver.active_vehicle_id) if driver.active_vehicle_id else None
+            if vehicle:
+                vehicle.vehicle_type_id = kinds[(i // 2) % len(kinds)].id
+    db.commit()
+    return ok(request, city.state(db, row, user))
+
+
+@router.post(
+    "/city/scenarios/{id}/preference", response_model=Result[CityState], summary="司机切换本人接单偏好"
+)
+def preference(request: Request, db: DB, user: User, id: str, body: CityMode):
+    from app.modules.driver.models import DriverProfile
+
+    row = city.scene(db, id, user)
+    if user.account.role != "DRIVER":
+        raise BusinessError(403, "FORBIDDEN", "接单偏好仅由司机本人设置")
+    driver = db.scalar(
+        select(DriverProfile).where(DriverProfile.account_id == user.account.id).with_for_update()
+    )
+    if not driver or driver.busy_order_id or driver.pending_offer_id:
+        raise BusinessError(409, "STATE_CONFLICT", "请先完成当前任务或应答指派")
+    db.refresh(row, with_for_update=True)
+    row.fleet_json = [
+        dict(d, preference=body.mode) if d["account_id"] == user.account.id else d
+        for d in row.fleet_json
+    ]
+    city.note(
+        row,
+        "司机接单偏好更新",
+        user.account.display_name + (" · 平台派单" if body.mode == "PLATFORM" else " · 自主抢单"),
+    )
+    db.commit()
+    return ok(request, city.state(db, row, user))
 
 
 @router.post("/city/scenarios/{id}/orders", response_model=Result[OrderDTO], status_code=201)

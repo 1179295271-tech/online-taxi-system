@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useCity } from "../../composables/useCity";
 import { cityApi } from "../../api/city";
 import { driverInfo } from "../../api/driver";
@@ -35,10 +35,27 @@ async function loadProfile() {
   if (result) myDriverId.value = result.driver_id;
 }
 void loadProfile();
-const hallOrders = computed(() =>
-  scene.value?.mode === "HALL"
-    ? scene.value.orders.filter((o) => o.status === "DISPATCHING")
-    : [],
+watch(
+  () => me.value?.preference,
+  (value) => {
+    if (value) tab.value = value;
+  },
+);
+async function choosePreference(value: "PLATFORM" | "HALL") {
+  if (!scene.value || !me.value) return;
+  const result = await run(() => cityApi.preference(scene.value!.id, value));
+  if (result) {
+    scene.value = result;
+    tab.value = value;
+  }
+}
+const hallOrders = computed(
+  () =>
+    scene.value?.orders.filter(
+      (o) =>
+        o.status === "DISPATCHING" &&
+        o.vehicle_type_id === me.value?.vehicle_type_id,
+    ) ?? [],
 );
 const myOffer = computed(() =>
   scene.value?.orders.find(
@@ -69,7 +86,7 @@ const myOffer = computed(() =>
         >城市场景
         <input
           v-model="code"
-          placeholder="粘贴乘客端场景码"
+          placeholder="粘贴演示工具中的场景码"
           style="width: min(300px, 46vw)"
           aria-label="司机场景码" /></label
       ><button
@@ -104,16 +121,29 @@ const myOffer = computed(() =>
           <div class="ride-tabs">
             <button
               :class="{ selected: tab === 'PLATFORM' }"
-              @click="tab = 'PLATFORM'"
+              @click="choosePreference('PLATFORM')"
+              :disabled="
+                busy || !me || me.state === 'BUSY' || me.state === 'OFFERED'
+              "
             >
               平台派单</button
             ><button
               :class="{ selected: tab === 'HALL' }"
-              @click="tab = 'HALL'"
+              @click="choosePreference('HALL')"
+              :disabled="
+                busy || !me || me.state === 'BUSY' || me.state === 'OFFERED'
+              "
             >
               抢单大厅
             </button>
           </div>
+          <p class="fine">
+            {{
+              me?.preference === "HALL"
+                ? "自主抢单已开启，不参与平台自动匹配。"
+                : "平台派单已开启，系统综合接驾效率与服务质量为你匹配。"
+            }}
+          </p>
           <template v-if="tab === 'PLATFORM'"
             ><article class="hall-order" v-if="myOffer && me">
               <span class="sim-badge">平台为你推荐</span>
@@ -153,8 +183,8 @@ const myOffer = computed(() =>
               </h3>
               <p>
                 {{
-                  scene.mode === "HALL"
-                    ? "当前场景使用抢单模式，请前往抢单大厅。"
+                  me?.preference === "HALL"
+                    ? "你已选择自主抢单，可切换平台派单参与智能匹配。"
                     : "新订单到达后，平台按接驾效率与服务质量匹配。"
                 }}
               </p>
@@ -178,7 +208,9 @@ const myOffer = computed(() =>
               </p>
               <button
                 class="orange"
-                :disabled="busy || !me || me.state !== 'IDLE'"
+                :disabled="
+                  busy || !me || me.state !== 'IDLE' || me.preference !== 'HALL'
+                "
                 @click="me && respond(me, o, 'ACCEPT')"
               >
                 立即抢单
@@ -189,8 +221,8 @@ const myOffer = computed(() =>
               <h3>暂无可抢订单</h3>
               <p>
                 {{
-                  scene.mode === "PLATFORM"
-                    ? "当前城市采用平台派单，匹配结果在平台派单页展示。"
+                  me?.preference === "PLATFORM"
+                    ? "你当前选择平台派单，切换抢单大厅后可主动接单。"
                     : "新订单将自动出现，无需反复刷新。"
                 }}
               </p>
@@ -236,9 +268,7 @@ const myOffer = computed(() =>
     <section v-else-if="!loading" class="card city-welcome">
       <span class="status-orbit">◎</span>
       <h2>加入城市，开启听单</h2>
-      <p>
-        在乘客首页创建车队，将场景码复制到这里。司机接单结果会同步回乘客端。
-      </p>
+      <p>在“我的 → 演示工具”复制场景码到这里。司机接单结果会同步回乘客端。</p>
     </section>
   </div>
 </template>

@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import type { Types } from "../../api/http";
 import { useTicketForm, ticketNames } from "./ticketForm";
 const props = defineProps<{
   orderId: string;
   ticketId?: string;
   inTrip?: boolean;
+  paid?: boolean;
+  initialKind?: Types["TicketType"];
 }>();
 const emit = defineEmits<{ done: [message: string]; refresh: [] }>();
 const {
@@ -18,6 +21,7 @@ const {
   uncertain,
   submit,
 } = useTicketForm(props.orderId, props.ticketId, (m) => emit("done", m));
+if (props.initialKind) kind.value = props.initialKind;
 function selectFile(event: Event) {
   file.value = (event.target as HTMLInputElement).files?.[0];
 }
@@ -32,7 +36,10 @@ function selectFile(event: Event) {
             v-for="(name, value) in ticketNames"
             :key="value"
             :value="value"
-            :disabled="value === 'TERMINATE' && !inTrip"
+            :disabled="
+              (value === 'TERMINATE' && !inTrip) ||
+              (value === 'REFUND' && !paid)
+            "
           >
             {{ name }}
           </option>
@@ -40,6 +47,9 @@ function selectFile(event: Event) {
       </label>
       <small v-if="kind === 'TERMINATE'"
         >提交后需等待平台处理，申请本身不会结束行程。</small
+      >
+      <small v-if="kind === 'REFUND'"
+        >退款申请提交后由平台审核，通过后执行退款；提交申请不会立即扣退资金。</small
       >
       <label
         >{{ ticketId ? "补充说明" : "问题描述" }}

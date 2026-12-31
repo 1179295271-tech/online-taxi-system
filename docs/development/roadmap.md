@@ -454,7 +454,7 @@
 - 负责人为D，建议分支为`feature/D09-功能英文名`。
 - 前置任务为D02、D03、D06、C10。
 - 实现内容为实现资格过滤、单源接驾路线/ETA、固定归一化权重、虚拟等待/禁配、匈牙利与提交复核。
-- 提供或消费的接口包括`GET /city/capabilities`、`GET /city/current`、`POST /city/join`、`GET /city/resolve`、`POST /city/scenarios`、`POST /city/scenarios/{id}/mode`、`POST /city/scenarios/{id}/orders`、`POST /city/scenarios/{id}/quotes`、`POST /city/scenarios/{id}/respond`、`POST /city/scenarios/{id}/tick`。
+- 提供或消费的接口包括`GET /city/capabilities`、`GET /city/current`、`POST /city/join`、`GET /city/resolve`、`POST /city/scenarios`、`POST /city/scenarios/{id}/mode`、`POST /city/scenarios/{id}/orders`、`POST /city/scenarios/{id}/quotes`、`POST /city/scenarios/{id}/respond`、`POST /city/scenarios/{id}/tick`、`POST /city/scenarios/{id}/automatic`、`POST /city/scenarios/{id}/preference`。
 - 服务交接为消费 C资格/位置、D Route/Eta；返回建议给OrderService提交。
 - 验收条件为小矩阵穷举最优；空集合/全禁配可解释；不覆盖并发接单；200×200测全轮耗时，版本可追溯。
 - 对应需求为FR-15、FR-16、FR-30、FR-31。

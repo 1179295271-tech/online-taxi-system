@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { isAxiosError } from "axios";
 import { cityApi, cities } from "../../api/city";
 import { useCity } from "../../composables/useCity";
@@ -7,33 +7,61 @@ import { mapPort } from "../../api/map";
 import { cancelOrder } from "../../api/order";
 import { useAuth } from "../../stores/auth";
 import TripMap from "../../components/TripMap.vue";
-import QuoteCard from "./QuoteCard.vue";
+import CarIcon from "../../components/CarIcon.vue";
+import { vehicleTypes } from "../../api/passenger";
+import { samePoint } from "../../components/mapGeometry";
+import { loadCityQuotes } from "./cityQuotes";
+import { passengerNavigationHidden } from "../../composables/passengerNavigation";
+import {
+  ArrowLeft,
+  Search,
+  Location,
+  Aim,
+  Calendar,
+  Service,
+} from "@element-plus/icons-vue";
 import type { Types } from "../../api/http";
 import type { MapStop, Point } from "../../types/passenger";
 
 const auth = useAuth();
-const {
-  scene,
-  capabilities,
-  active,
-  busy,
-  loading,
-  message,
-  run,
-  refresh,
-  respond,
-} = useCity();
+const { scene, capabilities, active, busy, loading, message, run, refresh } =
+  useCity();
 const cityName = ref("杭州"),
   count = ref(8),
-  mode = ref<"PLATFORM" | "HALL">("PLATFORM");
+  stage = ref<"home" | "places" | "cars">("home");
+const showCity = ref(false),
+  autoStarting = ref(false);
+watch(stage, (value) => (passengerNavigationHidden.value = value !== "home"));
+onUnmounted(() => (passengerNavigationHidden.value = false));
+const quotes = ref<Awaited<ReturnType<typeof loadCityQuotes>>["items"]>([]);
+const quoteFailures = ref<string[]>([]),
+  selectedType = ref("");
+const now = ref(Date.now());
+let clock: ReturnType<typeof setInterval>;
+onMounted(() => {
+  clock = setInterval(() => (now.value = Date.now()), 1000);
+});
+onUnmounted(() => clearInterval(clock));
+const selected = computed(() =>
+  quotes.value.find((q) => q.vehicle.id === selectedType.value),
+);
+watch(selected, (value) => {
+  offer.value = value?.quote;
+});
+watch(loading, async (value) => {
+  if (!value && !scene.value && !message.value) {
+    autoStarting.value = true;
+    await create();
+    autoStarting.value = false;
+  }
+});
 const origin = ref<Types["PlaceDTO"]>(),
   destination = ref<Types["PlaceDTO"]>();
 const selecting = ref<"起点" | "终点">("终点"),
   keyword = ref("");
 const results = ref<MapStop[]>([]),
   offer = ref<Types["QuoteDTO"]>();
-const quoteAt = ref(0),
-  searching = ref(false),
+const searching = ref(false),
   pendingKey = ref("");
 const pendingBooking = ref<{ quote_id: string; key: string }>();
 const storageKey = () => `city-booking:${auth.user?.id}:${scene.value?.id}`;
@@ -41,8 +69,14 @@ function clearPending() {
   pendingBooking.value = undefined;
   sessionStorage.removeItem(storageKey());
 }
-watch(active, (value) => {
+watch(active, (value, previous) => {
   if (value) clearPending();
+  else if (previous) {
+    stage.value = "home";
+    quotes.value = [];
+    offer.value = undefined;
+    destination.value = undefined;
+  }
 });
 const shownStops = computed<MapStop[]>(() =>
   (scene.value?.stops.slice(0, 9) ?? []).map((p) => ({
@@ -57,12 +91,13 @@ const idle = computed(
 );
 watch(
   () => scene.value?.id,
-  () => {
+  async () => {
     if (!scene.value) return;
     cityName.value = scene.value.city;
-    mode.value = scene.value.mode;
+
     origin.value = scene.value.stops[4];
-    destination.value = scene.value.stops[2];
+    destination.value = undefined;
+    stage.value = "home";
     try {
       const pending = JSON.parse(
         sessionStorage.getItem(storageKey()) ?? "null",
@@ -77,28 +112,26 @@ watch(
     } catch {
       clearPending();
     }
+    if (!scene.value.automatic) {
+      const updated = await run(() => cityApi.automatic(scene.value!.id, true));
+      if (updated) scene.value = updated;
+    }
   },
 );
 watch([origin, destination], () => {
   offer.value = undefined;
   pendingKey.value = "";
+  quotes.value = [];
+  selectedType.value = "";
 });
 const expired = computed(
-  () => !offer.value || quoteAt.value + 120000 < Date.now(),
+  () => !offer.value || now.value >= Date.parse(offer.value.expires_at),
 );
-async function copyCode() {
-  if (scene.value) {
-    try {
-      await navigator.clipboard.writeText(scene.value.id);
-    } catch {
-      message.value = "复制失败，请手动复制场景码。";
-    }
-  }
-}
 async function create(center?: Point) {
   if (pendingBooking.value) return;
   const result = await run(async () => {
     const name = cityName.value.trim();
+    if (!name) throw new Error("请输入城市名称");
     const known = cities.find((c) => c.name === name || c.name + "市" === name);
     const point = center ?? known ?? (await cityApi.resolve(name));
     return cityApi.create({
@@ -109,13 +142,15 @@ async function create(center?: Point) {
         coord_system: "GCJ02",
       },
       drivers: count.value,
-      mode: mode.value,
+      mode: "PLATFORM",
+      automatic: true,
       seed: 42,
     });
   });
   if (result) {
     scene.value = result;
     offer.value = undefined;
+    showCity.value = false;
   }
 }
 async function locate() {
@@ -127,19 +162,6 @@ async function locate() {
       ? result.address.split("市")[0] + "市"
       : "当前位置";
     await create(result);
-  }
-}
-async function changeMode(next: "PLATFORM" | "HALL") {
-  if (pendingBooking.value) return;
-  if (!scene.value) {
-    mode.value = next;
-    return;
-  }
-  const result = await run(() => cityApi.mode(scene.value!.id, next));
-  if (result) {
-    scene.value = result;
-    mode.value = next;
-    offer.value = undefined;
   }
 }
 function pick(p: Types["PlaceDTO"]) {
@@ -176,22 +198,46 @@ async function quote() {
     pendingBooking.value ||
     !scene.value ||
     !origin.value ||
-    !destination.value
+    !destination.value ||
+    samePoint(origin.value, destination.value)
   )
     return;
-  const result = await run(() =>
-    cityApi.quote(scene.value!.id, {
-      origin: origin.value!,
-      destination: destination.value!,
-      vehicle_type_id: scene.value!.vehicle_type_id,
-      departure_at: new Date().toISOString(),
-      promotion_version_id: null,
-    }),
-  );
+  stage.value = "cars";
+  quotes.value = [];
+  quoteFailures.value = [];
+  selectedType.value = "";
+  const result = await run(async () => {
+    const vehicles = (await vehicleTypes()).filter(
+      (v) =>
+        v.enabled &&
+        (scene.value!.vehicle_type_ids?.length
+          ? scene.value!.vehicle_type_ids!
+          : [scene.value!.vehicle_type_id]
+        ).includes(v.id),
+    );
+    const result = await loadCityQuotes(
+      scene.value!.id,
+      vehicles,
+      origin.value!,
+      destination.value!,
+    );
+    quoteFailures.value = result.failed;
+    if (!result.items.length)
+      throw new Error(
+        result.failed.join("；") || "暂无可用车型报价，请重新选择地点。",
+      );
+    return result.items;
+  });
   if (result) {
-    offer.value = result;
-    quoteAt.value = Date.now();
+    quotes.value = result;
+    selectedType.value = result[0].vehicle.id;
     pendingKey.value = crypto.randomUUID();
+  }
+}
+function openPlaces(target: "起点" | "终点" = "终点") {
+  if (!active.value && !pendingBooking.value) {
+    selecting.value = target;
+    stage.value = "places";
   }
 }
 async function book() {
@@ -241,7 +287,13 @@ async function cancel() {
       crypto.randomUUID(),
     ),
   );
-  if (result) await refresh();
+  if (result) {
+    stage.value = "home";
+    quotes.value = [];
+    offer.value = undefined;
+    destination.value = undefined;
+    await refresh();
+  }
 }
 const tripStops = computed(() =>
   active.value
@@ -251,100 +303,212 @@ const tripStops = computed(() =>
 </script>
 
 <template>
-  <div class="ride-experience">
-    <div class="ride-heading">
-      <div>
-        <span class="eyebrow">同途出行 · 城市出行</span>
-        <h1>{{ auth.user?.display_name }}，今天想去哪里？</h1>
-        <p>选择目的地，让附近的司机来接你。</p>
+  <div
+    class="rider-shell"
+    :class="{ 'choosing-cars': stage === 'cars' && !active }"
+  >
+    <header class="rider-top">
+      <div class="rider-brand">
+        <span class="brand-mark">同</span><b>同途出行</b
+        ><small>每一次出发，都有回应</small>
       </div>
-      <RouterLink to="/passenger/reservation" class="outline"
-        >预约用车 ↗</RouterLink
+      <RouterLink to="/passenger/me" class="rider-user"
+        >{{ auth.user?.display_name }} <span>›</span></RouterLink
       >
+    </header>
+    <div class="rider-map-area">
+      <div class="map-city-row">
+        <button
+          class="city-pill"
+          :disabled="busy || !!active || !!pendingBooking"
+          @click="showCity = !showCity"
+        >
+          {{ scene?.city || cityName }} <span>⌄</span></button
+        ><span class="nearby-pill"><i></i>{{ idle }} 辆空闲车辆在附近</span>
+      </div>
+      <div class="rider-map" v-if="scene">
+        <TripMap
+          immersive
+          :origin="tripStops.origin"
+          :destination="tripStops.destination"
+          :route="active?.service_route.polyline ?? offer?.route.polyline"
+          :stops="shownStops"
+          :drivers="scene.drivers"
+          :auto-load="capabilities?.amap_configured"
+          :selecting="stage === 'places' ? selecting : undefined"
+          @pick="pick"
+          @point="mapPick"
+        />
+      </div>
+      <div class="map-loading" v-else>
+        <Location />
+        <h2>
+          {{
+            loading || autoStarting ? "正在加载附近车辆…" : "选择城市，开启出行"
+          }}
+        </h2>
+        <button v-if="!loading && !autoStarting" @click="create()">
+          重新加载
+        </button>
+      </div>
+      <div class="location-label" v-if="scene && stage === 'home' && !active">
+        <span>推荐上车点</span><b>{{ origin?.name || "选择上车点" }}</b
+        ><i></i>
+      </div>
+      <div class="map-action-stack">
+        <button
+          title="定位我的城市"
+          aria-label="定位我的城市"
+          :disabled="busy || !!active || !!pendingBooking"
+          @click="locate"
+        >
+          <Aim /></button
+        ><RouterLink title="安全中心" to="/passenger/contacts"
+          ><Service
+        /></RouterLink>
+      </div>
+      <span class="map-data-note">{{
+        capabilities?.amap_configured
+          ? "高德底图 · 模拟车队"
+          : "高德未配置 · 当前为模拟示意图"
+      }}</span>
     </div>
-    <div class="city-toolbar">
-      <label
-        >当前城市
+    <div class="city-dialog" v-if="showCity">
+      <h3>选择出发城市</h3>
+      <form @submit.prevent="create()">
         <input
           v-model="cityName"
-          list="city-options"
-          placeholder="输入任意城市"
-          :disabled="!!active || !!pendingBooking"
+          placeholder="输入城市名称"
           aria-label="选择城市"
-      /></label>
-      <datalist id="city-options">
-        <option v-for="c in cities" :key="c.name" :value="c.name" />
-      </datalist>
-      <label
-        >模拟司机
-        <select
-          v-model.number="count"
-          :disabled="!!active || !!pendingBooking"
-          aria-label="模拟司机数量"
+        /><button class="ride-solid" :disabled="busy">切换城市</button>
+      </form>
+      <div>
+        <button
+          v-for="city in cities"
+          :key="city.name"
+          :disabled="busy"
+          @click="
+            cityName = city.name;
+            create();
+          "
         >
-          <option v-for="n in [4, 8, 12, 16, 20]" :key="n">{{ n }}</option>
-        </select></label
-      >
-      <button
-        class="orange"
-        :disabled="busy || loading || !!active || !!pendingBooking"
-        @click="create()"
-      >
-        {{ scene ? "应用城市与车队" : "开启城市出行" }}
-      </button>
-      <button
-        class="outline"
-        :disabled="busy || !!active || !!pendingBooking"
-        @click="locate"
-      >
-        ◎ 定位我的城市
-      </button>
-      <span class="sim-badge">模拟车队 · 真实订单流程</span>
+          {{ city.name }}
+        </button>
+      </div>
+      <button class="text-muted" @click="showCity = false">关闭</button>
     </div>
-    <p v-if="loading" role="status">正在恢复城市与行程…</p>
-    <p v-if="pendingBooking && !active" class="ride-message" role="status">
-      上次叫车结果尚未确认，请使用原请求恢复。<button
-        :disabled="busy"
-        @click="book"
-      >
+    <div class="rider-notice" v-if="message" role="alert">
+      {{ message }}<button @click="refresh">刷新</button>
+    </div>
+    <div
+      class="booking-recovery"
+      v-if="pendingBooking && !active"
+      role="status"
+    >
+      上次叫车结果未确认。<button :disabled="busy" @click="book">
         恢复叫车结果
       </button>
-    </p>
-    <p v-if="message" role="alert" class="ride-message">
-      {{ message }} <button @click="refresh">刷新状态</button>
-    </p>
-    <p v-if="capabilities && !capabilities.amap_configured" class="map-notice">
-      {{ capabilities.message }}
-    </p>
-    <div v-if="scene" class="ride-grid">
-      <section class="ride-booking card">
-        <div class="ride-tabs">
-          <button
-            :class="{ selected: scene.mode === 'PLATFORM' }"
-            :disabled="busy || !!active || !!pendingBooking"
-            @click="changeMode('PLATFORM')"
+    </div>
+    <section class="rider-sheet" v-if="scene">
+      <div class="sheet-handle"></div>
+      <template v-if="active">
+        <div class="sheet-title">
+          <h2>{{ active.display_status }}</h2>
+          <RouterLink :to="'/passenger/orders/' + active.id"
+            >订单详情 ›</RouterLink
           >
-            智能派单</button
+        </div>
+        <div class="driver-matched">
+          <span class="match-avatar">{{
+            active.driver?.display_name[0] || "…"
+          }}</span>
+          <div>
+            <h3>
+              {{
+                active.driver
+                  ? active.driver.display_name + " 已接单"
+                  : active.status === "OFFERED"
+                    ? "正在等待司机应答"
+                    : "正在为你寻找附近车辆"
+              }}
+            </h3>
+            <p>{{ active.vehicle?.plate_no || "匹配合适的司机，请稍候" }}</p>
+          </div>
+        </div>
+        <div class="active-route">
+          <span><i class="point-green"></i>{{ active.origin.name }}</span
+          ><span
+            ><i class="point-orange"></i>{{ active.destination.name }}</span
+          >
+        </div>
+        <div class="active-footer">
+          <span
+            >预估价 <b>¥{{ active.estimated_fare }}</b></span
           ><button
-            :class="{ selected: scene.mode === 'HALL' }"
-            :disabled="busy || !!active || !!pendingBooking"
-            @click="changeMode('HALL')"
+            v-if="
+              ['DISPATCHING', 'OFFERED', 'ACCEPTED', 'ARRIVED'].includes(
+                active.status,
+              )
+            "
+            :disabled="busy"
+            @click="cancel"
           >
-            大厅抢单
+            取消叫车</button
+          ><RouterLink :to="'/passenger/orders/' + active.id" class="ride-solid"
+            >查看行程</RouterLink
+          >
+        </div>
+      </template>
+      <template v-else-if="stage === 'home'">
+        <div class="home-intro">
+          <span>现在出发</span><b>你好，今天想去哪里？</b>
+        </div>
+        <button
+          class="pickup-line"
+          :disabled="!!pendingBooking"
+          @click="openPlaces('起点')"
+        >
+          <i class="point-green"></i>从
+          <b>{{ origin?.name || "选择上车点" }}</b> 上车 <span>›</span>
+        </button>
+        <button
+          class="destination-search"
+          :disabled="!!pendingBooking"
+          @click="openPlaces('终点')"
+        >
+          <Search /><span>输入目的地</span><i>›</i>
+        </button>
+        <div class="home-shortcuts">
+          <RouterLink to="/passenger/reservation"
+            ><Calendar />预约用车</RouterLink
+          ><RouterLink to="/passenger/history"><Location />我的行程</RouterLink
+          ><RouterLink to="/passenger/after-sales"
+            ><Service />客服与售后</RouterLink
+          >
+        </div>
+      </template>
+      <template v-else-if="stage === 'places'">
+        <div class="sheet-title">
+          <button class="back-link" :disabled="busy" @click="stage = 'home'">
+            <ArrowLeft />返回
           </button>
+          <h2>你要去哪里</h2>
+          <span>{{ scene.city }}</span>
         </div>
-        <div class="booking-title">
-          <h2>{{ active ? active.display_status : "快车 · 现在出发" }}</h2>
-          <span>{{ idle }} 辆空闲</span>
-        </div>
-        <template v-if="!active">
-          <label class="place-field"
-            ><i class="dot green"></i><span>从哪里出发</span
-            ><select v-model="origin" aria-label="上车地点">
+        <div class="address-fields">
+          <label
+            :class="{ focused: selecting === '起点' }"
+            @click="selecting = '起点'"
+            ><i class="point-green"></i
+            ><select
+              v-model="origin"
+              aria-label="上车地点"
+              :disabled="busy || !!pendingBooking"
+            >
               <option
                 v-if="
                   origin &&
-                  !scene.stops.some((p) => p.node_id === origin?.node_id)
+                  !scene.stops.some((s) => s.node_id === origin?.node_id)
                 "
                 :value="origin"
               >
@@ -358,14 +522,20 @@ const tripStops = computed(() =>
                 {{ p.name }}
               </option>
             </select></label
-          >
-          <label class="place-field"
-            ><i class="dot orange-dot"></i><span>你要去哪里</span
-            ><select v-model="destination" aria-label="目的地">
+          ><label
+            :class="{ focused: selecting === '终点' }"
+            @click="selecting = '终点'"
+            ><i class="point-orange"></i
+            ><select
+              v-model="destination"
+              aria-label="目的地"
+              :disabled="busy || !!pendingBooking"
+            >
+              <option :value="undefined" disabled>你要去哪里</option>
               <option
                 v-if="
                   destination &&
-                  !scene.stops.some((p) => p.node_id === destination?.node_id)
+                  !scene.stops.some((s) => s.node_id === destination?.node_id)
                 "
                 :value="destination"
               >
@@ -380,269 +550,203 @@ const tripStops = computed(() =>
               </option>
             </select></label
           >
-          <div class="search-target">
-            <button
-              :class="{ selected: selecting === '起点' }"
-              @click="selecting = '起点'"
-            >
-              选择上车点</button
+        </div>
+        <form class="rider-address-search" @submit.prevent="search">
+          <Search /><input
+            v-model="keyword"
+            aria-label="搜索城市地址"
+            :placeholder="'搜索' + selecting + '：地址、商圈、车站'"
+          /><button :disabled="busy || searching || !keyword.trim()">
+            搜索
+          </button>
+        </form>
+        <div class="suggested-places">
+          <template v-if="results.length"
             ><button
-              :class="{ selected: selecting === '终点' }"
-              @click="selecting = '终点'"
-            >
-              选择目的地
-            </button>
-          </div>
-          <form class="address-search" @submit.prevent="search">
-            <input
-              v-model="keyword"
-              placeholder="搜索地址、商圈、车站"
-              aria-label="搜索城市地址"
-            /><button :disabled="busy || searching || !keyword.trim()">
-              搜索
-            </button>
-          </form>
-          <div class="address-results" v-if="results.length">
-            <button
               v-for="p in results"
               :key="p.name + p.longitude"
               @click="pick(p)"
             >
-              <b>{{ p.name }}</b
-              ><small>{{ p.address }}</small>
-            </button>
-          </div>
-          <div class="service-card">
-            <span class="car-illustration">▰</span>
-            <div><b>同途快车</b><small>舒适出行 · 附近车队接驾</small></div>
-            <strong>{{ offer ? "¥" + offer.fare.total : "按行程计价" }}</strong>
-          </div>
-          <QuoteCard v-if="offer" :offer="offer" :expired="expired" />
-          <button
-            v-if="!offer"
-            class="orange call-button"
-            :disabled="
-              busy || !origin || !destination || origin === destination
-            "
-            @click="quote"
+              <Location />
+              <div>
+                <b>{{ p.name }}</b
+                ><small>{{ p.address }}</small>
+              </div>
+              <span>选择</span>
+            </button></template
+          ><template v-else
+            ><span class="place-note">{{
+              capabilities?.amap_configured
+                ? "推荐上车点，也可在地图点选"
+                : "附近模拟站点 · 配置高德后可搜索真实地址"
+            }}</span
+            ><button
+              v-for="p in shownStops
+                .filter((p) => p.name !== origin?.name)
+                .slice(0, 4)"
+              :key="p.name"
+              @click="pick(p)"
+            >
+              <Location />
+              <div>
+                <b>{{ p.name }}</b
+                ><small>{{ scene.city }} · 演示站点</small>
+              </div>
+              <span>›</span>
+            </button></template
           >
-            {{ busy ? "正在计算路线…" : "确认路线与预估费用" }}
-          </button>
-          <button
-            v-else
-            class="orange call-button"
-            :disabled="busy"
-            @click="book"
-          >
-            {{ busy ? "呼叫中…" : "确认并呼叫快车" }}
-          </button>
-          <p class="fine">
-            {{
-              scene.mode === "PLATFORM"
-                ? "平台综合接驾距离、时间、评分与工作负载匹配司机，司机确认后才算接单成功。"
-                : "订单进入司机大厅，由司机主动抢单；平台校验资格和占用后锁定订单。"
-            }}
-          </p>
-        </template>
-        <template v-else>
-          <div class="trip-route">
-            <p><i class="dot green"></i>{{ active.origin.name }}</p>
-            <p><i class="dot orange-dot"></i>{{ active.destination.name }}</p>
-          </div>
-          <div class="match-status">
-            <span class="status-orbit">{{
-              active.status === "OFFERED" ? "↗" : active.driver ? "✓" : "◎"
-            }}</span>
-            <h3>
-              {{
-                active.status === "OFFERED"
-                  ? "已为你找到合适司机"
-                  : active.driver
-                    ? active.driver.display_name + " 已接单"
-                    : "正在寻找附近司机"
-              }}
-            </h3>
-            <p>
-              {{
-                active.status === "OFFERED"
-                  ? "等待司机接受；拒绝或超时后自动重新匹配。"
-                  : active.driver
-                    ? active.vehicle?.plate_no
-                    : scene.mode === "HALL"
-                      ? "司机可以在抢单大厅看到本单。"
-                      : "正在运行加权匈牙利匹配。"
-              }}
-            </p>
-          </div>
-          <div class="fare-row">
-            <span>预估费用</span><b>¥{{ active.estimated_fare }}</b>
-          </div>
-          <RouterLink
-            class="orange call-button"
-            :to="'/passenger/orders/' + active.id"
-            >查看行程详情</RouterLink
-          >
-          <button
-            v-if="
-              ['DISPATCHING', 'OFFERED', 'ACCEPTED', 'ARRIVED'].includes(
-                active.status,
-              )
-            "
-            class="cancel-ride"
-            :disabled="busy"
-            @click="cancel"
-          >
-            取消本次叫车
-          </button>
-        </template>
-        <div class="booking-links">
-          <RouterLink to="/passenger/history">我的行程 →</RouterLink
-          ><RouterLink to="/passenger/contacts">安全联系人 →</RouterLink>
         </div>
-      </section>
-      <section class="ride-map card">
-        <div class="map-title">
-          <div>
-            <span class="live-dot"></span><b>{{ scene.city }} · 附近车辆</b
-            ><small>{{ scene.drivers.length }} 名司机 / 每 4 秒同步</small>
-          </div>
-          <span class="sim-badge">{{
-            scene.mode === "PLATFORM" ? "平台智能调度" : "司机自主抢单"
+        <button
+          class="ride-solid full"
+          :disabled="
+            busy ||
+            !!pendingBooking ||
+            !origin ||
+            !destination ||
+            samePoint(origin, destination)
+          "
+          @click="quote"
+        >
+          查看车型和优惠价
+        </button>
+      </template>
+      <template v-else>
+        <div class="sheet-title">
+          <button
+            class="back-link"
+            :disabled="busy || !!pendingBooking"
+            @click="stage = 'places'"
+          >
+            <ArrowLeft />修改行程</button
+          ><span>{{
+            offer
+              ? (offer.route.distance_m / 1000).toFixed(1) +
+                " 公里 · 约 " +
+                Math.ceil((offer.service_eta.duration_s ?? 0) / 60) +
+                " 分钟"
+              : "正在计算行程"
           }}</span>
         </div>
-        <TripMap
-          :origin="tripStops.origin"
-          :destination="tripStops.destination"
-          :stops="shownStops"
-          :route="active?.service_route.polyline ?? offer?.route.polyline"
-          :drivers="scene.drivers"
-          :auto-load="capabilities?.amap_configured"
-          :selecting="active ? undefined : selecting"
-          @pick="pick"
-          @point="mapPick"
-        />
-        <div class="map-legend">
-          <span>▰ 空闲车辆</span><span class="orange-text">▰ 等待应答</span
-          ><span class="green-text">▰ 服务中</span
-          ><span>道路与车辆为教学模拟</span>
+        <div class="compact-route">
+          <span><i class="point-green"></i>{{ origin?.name }}</span
+          ><span>→</span
+          ><span><i class="point-orange"></i>{{ destination?.name }}</span>
         </div>
-      </section>
-      <section class="fleet-panel card">
-        <div class="section-title">
-          <div>
-            <span class="eyebrow">SIMULATOR</span>
-            <h2>司机模拟控制台</h2>
-          </div>
-          <span>{{ scene.drivers.length }} 名司机</span>
+        <div class="cars-intro">
+          <b>{{ idle ? "附近有车，为你推荐" : "选择适合你的车型" }}</b
+          ><small>展示价格已计入可用优惠</small>
         </div>
-        <p class="fine">
-          在这里扮演模拟司机接受、拒绝或抢单；也可复制场景码，让司机账号加入同一城市。
+        <p v-if="busy && !quotes.length" role="status" class="price-loading">
+          正在查询各车型、路线与可用优惠…
         </p>
-        <div class="scene-code">
-          <span>场景码</span><code>{{ scene.id }}</code
-          ><button @click="copyCode">复制</button>
-        </div>
-        <div class="driver-cards">
-          <article
-            v-for="d in scene.drivers"
-            :key="d.id"
-            :class="{ highlighted: d.state === 'OFFERED' }"
-          >
-            <div class="driver-top">
-              <span class="driver-avatar">{{ d.name[0] }}</span>
-              <div>
-                <b>{{ d.name }}</b
-                ><small
-                  >★ {{ d.rating.toFixed(2) }} ·
-                  {{ d.simulated ? "模拟司机" : "已加入司机" }}</small
-                >
-              </div>
-              <span class="driver-state" :class="d.state.toLowerCase()">{{
-                {
-                  IDLE: "空闲",
-                  OFFERED: "待应答",
-                  BUSY: "服务中",
-                  OFFLINE: "离线",
-                }[d.state]
-              }}</span>
-            </div>
-            <p v-if="d.pickup_s != null" class="pickup-metric">
-              接驾 {{ Math.ceil(d.pickup_s / 60) }} 分钟 ·
-              {{ ((d.pickup_m ?? 0) / 1000).toFixed(1) }} km
-              <small>匹配成本 {{ d.cost?.toFixed(4) }}</small>
-            </p>
-            <div class="driver-actions" v-if="active && d.controllable">
-              <template v-if="d.state === 'OFFERED' && d.order_id === active.id"
-                ><button
-                  class="orange"
-                  :disabled="busy"
-                  @click="respond(d, active, 'ACCEPT')"
-                >
-                  接受指派</button
-                ><button
-                  class="outline"
-                  :disabled="busy"
-                  @click="respond(d, active, 'REJECT')"
-                >
-                  拒绝
-                </button></template
-              ><button
-                v-else-if="
-                  scene.mode === 'HALL' &&
-                  active.status === 'DISPATCHING' &&
-                  d.state === 'IDLE'
-                "
-                class="orange"
-                :disabled="busy"
-                @click="respond(d, active, 'ACCEPT')"
-              >
-                模拟司机抢单
-              </button>
-            </div>
-          </article>
-        </div>
-      </section>
-      <section class="dispatch-log card">
-        <div class="section-title">
-          <div>
-            <span class="eyebrow">DISPATCH LIVE</span>
-            <h2>调度动态</h2>
-          </div>
-          <span class="live-pill">实时</span>
-        </div>
-        <div class="algorithm-note">
-          <b>加权匈牙利匹配</b>
-          <p>接驾距离 30% · 接驾时间 40%<br />服务评分 15% · 工作负载 15%</p>
-        </div>
-        <ol>
-          <li
-            v-for="(event, i) in [...scene.trace].reverse().slice(0, 8)"
-            :key="i"
-          >
-            <small>{{
-              new Date(event.at).toLocaleTimeString("zh-CN", {
-                timeZone: "Asia/Shanghai",
-              })
-            }}</small
-            ><b>{{ event.title }}</b>
-            <p>{{ event.detail }}</p>
-          </li>
-        </ol>
-        <p class="fine">
-          底图来自高德服务；教学道路、位置与 ETA
-          均为模拟，不能作为真实运营结果。
+        <p v-if="quoteFailures.length" class="price-warning" role="status">
+          {{ quoteFailures.join("；") }}
+          <button :disabled="busy" @click="quote">重试报价</button>
         </p>
-      </section>
-    </div>
-    <section v-else-if="!loading" class="city-welcome card">
-      <span class="status-orbit">↗</span>
-      <h2>让城市里的每一次出发，都有回应</h2>
-      <p>选择一个城市，设置 4–20 名司机，开启可交互的叫车与调度体验。</p>
-      <button class="orange" :disabled="busy" @click="create()">
-        在{{ cityName }}创建车队
-      </button>
+        <div class="vehicle-choices" role="radiogroup" aria-label="选择车型">
+          <button
+            v-for="(item, i) in quotes"
+            :key="item.vehicle.id"
+            :class="{ chosen: selectedType === item.vehicle.id }"
+            :disabled="busy || !!pendingBooking"
+            role="radio"
+            :aria-checked="selectedType === item.vehicle.id"
+            @click="selectedType = item.vehicle.id"
+          >
+            <CarIcon :color="['#d9dfe5', '#8c91a2', '#68778a'][i % 3]" />
+            <div class="vehicle-info">
+              <b>{{
+                item.vehicle.code === "DEMO" ? "同途快车" : item.vehicle.name
+              }}</b
+              ><small
+                >{{
+                  scene.drivers.filter(
+                    (d) =>
+                      d.vehicle_type_id === item.vehicle.id &&
+                      d.state === "IDLE",
+                  ).length
+                }}
+                辆空闲 ·
+                {{
+                  item.vehicle.code === "CITY_SIX"
+                    ? "宽敞六座"
+                    : item.vehicle.code === "CITY_COMFORT"
+                      ? "舒适出行"
+                      : "经济实惠"
+                }}</small
+              ><em v-if="i === 0">价格优选</em>
+            </div>
+            <div class="vehicle-price">
+              <span
+                >预估 <strong>¥{{ item.quote.fare.total }}</strong></span
+              ><small v-if="Number(item.quote.fare.discount) > 0"
+                ><del
+                  >¥{{
+                    (
+                      Number(item.quote.fare.total) +
+                      Number(item.quote.fare.discount)
+                    ).toFixed(2)
+                  }}</del
+                >
+                已优惠 ¥{{ item.quote.fare.discount }}</small
+              ><small v-else>当前暂无可用优惠</small>
+            </div>
+            <span class="car-radio">{{
+              selectedType === item.vehicle.id ? "✓" : ""
+            }}</span>
+          </button>
+        </div>
+        <div class="coupon-applied" v-if="selected?.coupon">
+          <span>券</span>
+          <div>
+            <b>{{ selected.coupon.name }}</b
+            ><small
+              >已自动选用，预估价已减 ¥{{ selected.quote.fare.discount }}</small
+            >
+          </div>
+          <em>已计入</em>
+        </div>
+        <details v-if="offer" class="rider-fare-detail">
+          <summary>费用明细与价格说明</summary>
+          <dl>
+            <dt>起步费</dt>
+            <dd>¥{{ offer.fare.base }}</dd>
+            <dt>里程费</dt>
+            <dd>¥{{ offer.fare.distance }}</dd>
+            <dt>时长费</dt>
+            <dd>¥{{ offer.fare.duration }}</dd>
+            <dt>优惠抵扣</dt>
+            <dd>−¥{{ offer.fare.discount }}</dd>
+            <dt>预估合计</dt>
+            <dd>¥{{ offer.fare.total }}</dd>
+          </dl>
+          <p>
+            最终费用按实际行程结算。当前道路与车辆为教学模拟，底图来源单独标识。
+          </p>
+        </details>
+        <div class="booking-bottom">
+          <div>
+            <small>{{ expired ? "报价已过期" : "含优惠预估价" }}</small
+            ><strong>{{ offer ? "¥" + offer.fare.total : "—" }}</strong>
+          </div>
+          <button
+            v-if="expired && quotes.length"
+            class="ride-solid"
+            :disabled="busy || !!pendingBooking"
+            @click="quote"
+          >
+            重新获取价格</button
+          ><button
+            v-else
+            class="ride-solid"
+            :disabled="busy || !offer || !!pendingBooking"
+            @click="book"
+          >
+            {{ busy ? "正在呼叫…" : "立即打车" }}
+          </button>
+        </div>
+      </template>
     </section>
   </div>
 </template>
-
-<style src="../../styles/city-ride.css"></style>
+<style src="../../styles/rider.css"></style>

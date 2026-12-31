@@ -5,6 +5,21 @@ const meta = { passengerOnly: true };
 
 export const passengerRoutes: RouteRecordRaw[] = [
   {
+    path: "/passenger/me",
+    component: () => import("../views/passenger/Me.vue"),
+    meta,
+  },
+  {
+    path: "/passenger/after-sales",
+    component: () => import("../views/passenger/AfterSales.vue"),
+    meta,
+  },
+  {
+    path: "/passenger/simulator",
+    component: () => import("../views/passenger/Simulator.vue"),
+    meta,
+  },
+  {
     path: "/share",
     component: () => import("../views/passenger/SharedTrip.vue"),
   },

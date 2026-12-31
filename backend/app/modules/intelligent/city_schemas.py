@@ -14,6 +14,7 @@ class CityCreate(ContractModel):
     drivers: int = Field(default=8, ge=2, le=20, strict=True)
     seed: int = Field(default=42, ge=0, le=2**31 - 1, strict=True)
     mode: Literal["PLATFORM", "HALL"] = "PLATFORM"
+    automatic: bool = False
 
 
 class CityDriver(ContractModel):
@@ -29,6 +30,8 @@ class CityDriver(ContractModel):
     pickup_m: float | None = None
     pickup_s: float | None = None
     cost: float | None = None
+    preference: Literal["PLATFORM", "HALL"] = "PLATFORM"
+    vehicle_type_id: Identifier | None = None
 
 
 class CityTrace(ContractModel):
@@ -44,12 +47,18 @@ class CityState(ContractModel):
     mode: Literal["PLATFORM", "HALL"]
     network_version: str
     vehicle_type_id: Identifier
+    vehicle_type_ids: list[Identifier] = Field(default_factory=list)
     stops: list[PlaceDTO]
     drivers: list[CityDriver]
     orders: list[OrderDTO]
     trace: list[CityTrace]
     algorithm: str = "D09_HUNGARIAN_V1"
     synthetic: Literal[True] = True
+    automatic: bool = False
+
+
+class CityAutomatic(ContractModel):
+    automatic: bool
 
 
 class CityMode(ContractModel):

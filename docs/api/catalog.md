@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共92项操作。每项仅一名后端负责人，页面调用方单列。
+共94项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -100,6 +100,8 @@
 | API-CITY-08 | `POST /city/scenarios/{id}/quotes` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
 | API-CITY-09 | `POST /city/scenarios/{id}/respond` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
 | API-CITY-10 | `POST /city/scenarios/{id}/tick` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-11 | `POST /city/scenarios/{id}/automatic` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-12 | `POST /city/scenarios/{id}/preference` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -493,13 +495,13 @@
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[B08](../development/roadmap.md#b08)，当前已有能力，来源为设计已有。
 
-### API-040 · 提交投诉申诉
+### API-040 · 提交投诉、申诉及已支付订单退款申请
 
 - 操作为`POST /tickets`，后端负责人C，调用方B、C。
 - 权限要求为相关司乘。
-- 请求要点为order_id/type/content/受控证据file_id。
+- 请求要点为CreateTicketRequest，REFUND 仅限乘客本人已支付完成订单。
 - 返回要点为TicketDTO（原始内容、证据与事件；TERMINATE 须行程已开始）。
-- 主要异常为归属/证据/类型。
+- 主要异常为404 订单不可见；409 重复待处理退款申请；422 状态或参数错误。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C07](../development/roadmap.md#c07)，当前已有能力，来源为设计已有。
 
@@ -1020,5 +1022,25 @@
 - 请求要点为city_schemas.py / order.schemas.py。
 - 返回要点为CityState / QuoteDTO / OrderDTO。
 - 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-11 · 切换模拟司机自动应答
+
+- 操作为`POST /city/scenarios/{id}/automatic`，后端负责人D，调用方B、C。
+- 权限要求为开发环境场景所有者（automatic）或已加入的司机本人（preference）。
+- 请求要点为CityAutomatic / CityMode。
+- 返回要点为CityState。
+- 主要异常为401/403/404/409/422。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-12 · 司机本人切换平台派单与抢单偏好
+
+- 操作为`POST /city/scenarios/{id}/preference`，后端负责人D，调用方B、C。
+- 权限要求为开发环境场景所有者（automatic）或已加入的司机本人（preference）。
+- 请求要点为CityAutomatic / CityMode。
+- 返回要点为CityState。
+- 主要异常为401/403/404/409/422。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。

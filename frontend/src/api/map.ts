@@ -58,9 +58,9 @@ export const mapPort: MapPort = {
     displayPoints(route.polyline);
     return route;
   },
-  static_map(center, zoom) {
+  static_map(center, zoom, size) {
     displayPoints([center]);
-    return mapImage({ ...coords(center), zoom });
+    return mapImage({ ...coords(center), zoom, ...size });
   },
   to_display_coordinates: displayPoints,
 };

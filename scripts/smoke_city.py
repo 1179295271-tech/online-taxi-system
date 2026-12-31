@@ -120,19 +120,36 @@ def main():
             page.goto(BASE)
             page.get_by_role("button", name="乘客", exact=True).click()
             page.get_by_role("button", name="登录", exact=True).click()
-            page.get_by_role("button", name="开启城市出行", exact=True).click()
-            expect(page.get_by_role("heading", name="司机模拟控制台")).to_be_visible()
-            expect(page.locator(".fleet-car")).to_have_count(8)
-            layout(page)
-            page.screenshot(path=output / "passenger-desktop.png", full_page=True)
-            page.get_by_role("button", name="确认路线与预估费用", exact=True).click()
             expect(
-                page.get_by_role("button", name="确认并呼叫快车", exact=True)
+                page.get_by_role("button", name="输入目的地", exact=False)
+            ).to_be_visible(timeout=20000)
+            expect(page.locator(".fleet-car")).to_have_count(8)
+            expect(
+                page.get_by_role("button", name="智能派单", exact=True)
+            ).to_have_count(0)
+            expect(
+                page.get_by_role("button", name="大厅抢单", exact=True)
+            ).to_have_count(0)
+            layout(page)
+            page.screenshot(path=output / "rider-home-desktop.png", full_page=True)
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.screenshot(path=output / "rider-home-mobile.png", full_page=True)
+            page.get_by_role("button", name="输入目的地", exact=False).click()
+            page.get_by_label("目的地", exact=True).select_option(label="东北接驾点")
+            page.get_by_role("button", name="查看车型和优惠价", exact=True).click()
+            expect(page.get_by_role("radio")).to_have_count(3, timeout=20000)
+            expect(
+                page.get_by_role("button", name="立即打车", exact=True)
             ).to_be_enabled()
+            expect(page.locator(".coupon-applied")).to_contain_text("已自动选用")
+            layout(page)
+            page.screenshot(path=output / "rider-cars-desktop.png", full_page=True)
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.screenshot(path=output / "rider-cars-mobile.png", full_page=True)
             page.route(
                 "**/city/scenarios/*/orders", lambda route: route.abort(), times=1
             )
-            page.get_by_role("button", name="确认并呼叫快车", exact=True).click()
+            page.get_by_role("button", name="立即打车", exact=True).click()
             expect(
                 page.get_by_role("button", name="恢复叫车结果", exact=True)
             ).to_be_enabled()
@@ -149,26 +166,42 @@ def main():
             assert (
                 recovered.value.headers["idempotency-key"] == json.loads(saved)["key"]
             )
+            expect(page.locator(".driver-matched h3")).to_contain_text(
+                "已接单", timeout=20000
+            )
+            page.screenshot(path=output / "rider-accepted-mobile.png", full_page=True)
+            page.get_by_role("button", name="取消叫车", exact=True).click()
             expect(
-                page.get_by_role("button", name="接受指派", exact=True)
-            ).to_be_visible(timeout=15000)
-            page.get_by_role("button", name="拒绝", exact=True).click()
-            expect(page.get_by_text("司机拒绝指派", exact=True)).to_be_visible()
+                page.get_by_role("button", name="输入目的地", exact=False)
+            ).to_be_visible(timeout=10000)
+            page.get_by_role("navigation", name="乘客导航").get_by_role(
+                "link", name="我的", exact=True
+            ).click()
             expect(
-                page.get_by_role("button", name="接受指派", exact=True)
-            ).to_be_visible(timeout=15000)
-            page.get_by_role("button", name="接受指派", exact=True).click()
-            expect(page.get_by_text("司机已接单", exact=True).first).to_be_visible()
-            page.screenshot(path=output / "passenger-dispatch.png", full_page=True)
-            page.get_by_role("button", name="取消本次叫车", exact=True).click()
-            expect(page.get_by_role("heading", name="快车 · 现在出发")).to_be_visible()
-            page.get_by_role("button", name="大厅抢单", exact=True).click()
-            page.get_by_role("button", name="确认路线与预估费用", exact=True).click()
-            page.get_by_role("button", name="确认并呼叫快车", exact=True).click()
+                page.get_by_role("link", name="申请退款", exact=False)
+            ).to_be_visible()
+            layout(page)
+            page.screenshot(path=output / "rider-me-desktop.png", full_page=True)
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.screenshot(path=output / "rider-me-mobile.png", full_page=True)
+            page.get_by_role("link", name="申请退款", exact=False).click()
             expect(
-                page.get_by_role("button", name="模拟司机抢单", exact=True).first
-            ).to_be_visible(timeout=15000)
+                page.get_by_role("heading", name="申请退款", exact=True)
+            ).to_be_visible()
+            expect(
+                page.get_by_text("暂无可申请退款的已支付行程", exact=True)
+            ).to_be_visible()
+            page.get_by_role("navigation", name="乘客导航").get_by_role(
+                "link", name="我的", exact=True
+            ).click()
+            page.get_by_role("link", name="演示工具", exact=False).click()
+            expect(page.get_by_role("heading", name="模拟车队工具")).to_be_visible()
             code = page.locator(".scene-code code").inner_text()
+            page.get_by_role(
+                "button", name="关闭自动应答，改为手动", exact=True
+            ).click()
+            page.locator("summary").click()
+            page.get_by_role("button", name="模拟司机仅手动接取", exact=True).click()
             dp = driver.new_page()
             dp.on("pageerror", lambda error: errors.append(str(error)))
             dp.goto(BASE)
@@ -179,33 +212,61 @@ def main():
             expect(dp.get_by_text("正在听单", exact=True)).to_be_visible()
             dp.get_by_role("button", name="抢单大厅", exact=True).click()
             expect(
-                dp.get_by_role("button", name="立即抢单", exact=True)
-            ).to_be_enabled()
+                dp.get_by_text("自主抢单已开启，不参与平台自动匹配。", exact=True)
+            ).to_be_visible()
+            # Create an order through the actual passenger booking screen; only the
+            # driver's own preference selects hall participation.
+            page.get_by_role("link", name="返回叫车", exact=True).click()
+            page.get_by_role("button", name="输入目的地", exact=False).click()
+            page.get_by_label("目的地", exact=True).select_option(label="东北接驾点")
+            page.get_by_role("button", name="查看车型和优惠价", exact=True).click()
+            expect(
+                page.get_by_role("button", name="立即打车", exact=True)
+            ).to_be_enabled(timeout=20000)
+            page.get_by_role("button", name="立即打车", exact=True).click()
+            expect(dp.get_by_role("button", name="立即抢单", exact=True)).to_be_enabled(
+                timeout=15000
+            )
             layout(dp)
             dp.screenshot(path=output / "driver-hall.png", full_page=True)
             dp.set_viewport_size({"width": 390, "height": 844})
             dp.screenshot(path=output / "driver-mobile.png", full_page=True)
             dp.get_by_role("button", name="立即抢单", exact=True).click()
-            expect(
-                dp.get_by_text("你有一笔服务中的订单", exact=True)
-            ).not_to_be_visible()
-            expect(page.get_by_text("司机陈师傅 已接单", exact=True)).to_be_visible(
-                timeout=15000
+            expect(page.locator(".driver-matched h3")).to_contain_text(
+                "司机陈师傅 已接单", timeout=15000
             )
-            page.set_viewport_size({"width": 390, "height": 844})
-            layout(page)
-            page.set_viewport_size({"width": 390, "height": 844})
-            page.screenshot(path=output / "passenger-mobile.png", full_page=True)
-            page.get_by_role("button", name="取消本次叫车", exact=True).click()
-            expect(page.get_by_role("heading", name="快车 · 现在出发")).to_be_visible()
+            page.get_by_role("button", name="取消叫车", exact=True).click()
+            expect(
+                page.get_by_role("button", name="输入目的地", exact=False)
+            ).to_be_visible()
+            dp.get_by_role("button", name="平台派单", exact=True).click()
+            expect(
+                dp.get_by_text(
+                    "平台派单已开启，系统综合接驾效率与服务质量为你匹配。", exact=True
+                )
+            ).to_be_visible()
+            page.get_by_role("button", name="输入目的地", exact=False).click()
+            page.get_by_label("目的地", exact=True).select_option(label="东北接驾点")
+            page.get_by_role("button", name="查看车型和优惠价", exact=True).click()
+            expect(
+                page.get_by_role("button", name="立即打车", exact=True)
+            ).to_be_enabled(timeout=20000)
+            page.get_by_role("button", name="立即打车", exact=True).click()
+            expect(
+                dp.get_by_role("button", name="接受平台派单", exact=True)
+            ).to_be_visible(timeout=15000)
+            dp.get_by_role("button", name="接受平台派单", exact=True).click()
+            expect(page.locator(".driver-matched h3")).to_contain_text(
+                "司机陈师傅 已接单", timeout=15000
+            )
+            page.get_by_role("button", name="取消叫车", exact=True).click()
             page.reload()
-            expect(page.get_by_role("heading", name="司机模拟控制台")).to_be_visible()
-            page.get_by_label("选择城市").fill("成都")
-            page.get_by_role("button", name="应用城市与车队", exact=True).click()
-            expect(page.get_by_text("成都 · 附近车辆", exact=True)).to_be_visible()
+            expect(
+                page.get_by_role("button", name="输入目的地", exact=False)
+            ).to_be_visible()
             assert not errors, errors
             print(
-                "City browser smoke passed: interrupted booking recovery with original key, platform, reject/rematch, accept, cancel, hall, driver join/grab, reload/city switch, 320/390/820/1440px layouts."
+                "City browser smoke passed: map home, coupon-inclusive vehicle quotes, interrupted booking recovery, automatic simulated acceptance, My services/refund eligibility, driver preference hall/platform, real driver grab/offer acceptance, 320/390/820/1440px layouts."
             )
             print(output)
 

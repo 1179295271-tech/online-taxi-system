@@ -34,6 +34,7 @@ from app.modules.order.schemas import (
     RejectOfferRequest,
 )
 
+from .city_catalog import ensure_catalog
 from .city_schemas import CityCreate, CityDriver, CityRespond, CityState
 from .models import CityScenario, RoadEdge, RoadNetwork, RoadNode, RouteQuote
 from .routing import ground_distance
@@ -103,6 +104,7 @@ def create(db: Session, user: Principal, body: CityCreate):
     kind = db.scalar(select(VehicleType).where(VehicleType.enabled.is_(True)).order_by(VehicleType.id))
     if kind is None:
         raise BusinessError(503, "VEHICLE_TYPE_UNAVAILABLE", "请先配置车型和计价规则")
+    kinds = ensure_catalog(db, kind)
     identity = uuid4().hex
     lng, lat = body.center.longitude, body.center.latitude
     now = datetime.now(UTC)
@@ -181,7 +183,7 @@ def create(db: Session, user: Principal, body: CityCreate):
         db.flush()
         vehicle = Vehicle(
             driver_id=driver.id,
-            vehicle_type_id=kind.id,
+            vehicle_type_id=kinds[(i // 2) % len(kinds)].id,
             plate_no="模拟" + uuid4().hex[:10],
             approval_status="APPROVED",
             enabled=True,
@@ -211,8 +213,10 @@ def create(db: Session, user: Principal, body: CityCreate):
             "center": body.center.model_dump(mode="json"),
             "mode": body.mode,
             "vehicle_type_id": str(kind.id),
+            "vehicle_type_ids": [str(k.id) for k in kinds],
             "last_tick": now.timestamp(),
             "tick": 0,
+            "automatic": body.automatic,
         },
         fleet_json=fleet,
         trace_json=[],
@@ -275,6 +279,8 @@ def state(db, row, user):
                 pickup_m=audit.get("pickup_m"),
                 pickup_s=audit.get("pickup_s"),
                 cost=audit.get("cost"),
+                preference=entry.get("preference", row.config_json["mode"]),
+                vehicle_type_id=str(vehicle.vehicle_type_id) if vehicle else None,
             )
         )
     return CityState(
@@ -284,15 +290,19 @@ def state(db, row, user):
         mode=row.config_json["mode"],
         network_version=network.version_tag,
         vehicle_type_id=row.config_json["vehicle_type_id"],
+        vehicle_type_ids=row.config_json.get("vehicle_type_ids", [row.config_json["vehicle_type_id"]]),
         stops=[PlaceDTO(name=n.name, node_id=str(n.id), **point(n).model_dump()) for n in nodes],
         drivers=fleet,
         orders=[order_dto(db, o) for o in orders],
         trace=row.trace_json,
+        automatic=row.config_json.get("automatic", False),
     )
 
 
 def quote(db, row, user, body: QuoteRequest):
-    if body.vehicle_type_id != row.config_json["vehicle_type_id"]:
+    if body.vehicle_type_id not in row.config_json.get(
+        "vehicle_type_ids", [row.config_json["vehicle_type_id"]]
+    ):
         raise BusinessError(422, "VEHICLE_TYPE_UNAVAILABLE", "该场景使用创建时选择的车型")
     # Add selected addresses to this scene's synthetic network, never mutate shared/real roads.
     db.refresh(row, with_for_update=True)
@@ -389,12 +399,17 @@ def tick(db, row, user):
     db.commit()
     for identity in ids:
         schedule.timed_transition(db, identity, now)
-    if row.config_json["mode"] == "PLATFORM":
+    platform_ids = {
+        d["driver_id"]
+        for d in row.fleet_json
+        if d.get("preference", row.config_json["mode"]) == "PLATFORM"
+    }
+    if platform_ids:
         plan = DispatchService.propose(
             db,
             now,
             network_version=db.get(RoadNetwork, row.network_id).version_tag,
-            driver_ids={d["driver_id"] for d in row.fleet_json},
+            driver_ids=platform_ids,
         )
         db.commit()
         results = DispatchService.commit(db, plan, utcnow)
@@ -408,14 +423,44 @@ def tick(db, row, user):
                     f"订单 {p.order_id} → 司机 {p.driver_id} · 接驾 {p.pickup_route.distance_m:.0f}m / {p.pickup_eta.duration_s:.0f}s · 综合成本 {p.cost:.4f}，等待司机应答",
                 )
             db.commit()
+    if row.config_json.get("automatic"):
+        offers = list(
+            db.scalars(
+                select(DispatchOffer)
+                .join(RideOrder, RideOrder.id == DispatchOffer.order_id)
+                .join(RouteQuote, RouteQuote.id == RideOrder.quote_id)
+                .where(
+                    RouteQuote.network_id == row.network_id,
+                    DispatchOffer.status == "PENDING",
+                    DispatchOffer.created_at <= now - timedelta(seconds=4),
+                )
+            )
+        )
+        simulated_ids = {d["driver_id"] for d in row.fleet_json if d["simulated"]}
+        for offer in offers:
+            if offer.driver_id in simulated_ids:
+                order = db.get(RideOrder, offer.order_id, populate_existing=True)
+                respond(
+                    db,
+                    row,
+                    user,
+                    CityRespond(
+                        driver_id=str(offer.driver_id),
+                        order_id=str(order.id),
+                        expected_version=order.version,
+                        action="ACCEPT",
+                    ),
+                    f"city-auto-{offer.id}",
+                    internal=True,
+                )
     return state(db, row, user)
 
 
-def respond(db, row, user, body: CityRespond, key):
+def respond(db, row, user, body: CityRespond, key, *, internal=False):
     entry = next((d for d in row.fleet_json if str(d["driver_id"]) == body.driver_id), None)
     if entry is None or not (
         entry["account_id"] == user.account.id
-        or (entry["simulated"] and user.account.id == row.owner_id)
+        or (entry["simulated"] and (user.account.id == row.owner_id or internal))
     ):
         raise denied()
     order = db.get(RideOrder, int(body.order_id))
@@ -486,7 +531,14 @@ def join(db, row, user):
     vehicle = db.scalar(
         select(Vehicle).where(
             Vehicle.driver_id == driver.id,
-            Vehicle.vehicle_type_id == int(row.config_json["vehicle_type_id"]),
+            Vehicle.vehicle_type_id.in_(
+                [
+                    int(k)
+                    for k in row.config_json.get(
+                        "vehicle_type_ids", [row.config_json["vehicle_type_id"]]
+                    )
+                ]
+            ),
             Vehicle.enabled.is_(True),
             Vehicle.approval_status == "APPROVED",
         )
@@ -515,7 +567,12 @@ def join(db, row, user):
     db.refresh(row, with_for_update=True)
     row.fleet_json = [
         *row.fleet_json,
-        {"driver_id": driver.id, "account_id": user.account.id, "simulated": False},
+        {
+            "driver_id": driver.id,
+            "account_id": user.account.id,
+            "simulated": False,
+            "preference": "PLATFORM",
+        },
     ]
     note(row, "司机加入场景", user.account.display_name + " · 已启用模拟位置，请在司机端应答")
     db.commit()

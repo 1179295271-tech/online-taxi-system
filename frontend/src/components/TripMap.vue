@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import type { MapStop, Point } from "../types/passenger";
 import { mapPort } from "../api/map";
 import { samePoint, viewport } from "./mapGeometry";
@@ -14,8 +14,26 @@ const props = defineProps<{
   selecting?: "起点" | "终点";
   drivers?: CityDriver[];
   autoLoad?: boolean;
+  immersive?: boolean;
 }>();
 const emit = defineEmits<{ pick: [stop: MapStop]; point: [point: Point] }>();
+const mapElement = ref<HTMLElement>();
+const size = ref({ width: 640, height: 400 });
+let observer: ResizeObserver | undefined;
+onMounted(() => {
+  if (!props.immersive || !mapElement.value) return;
+  observer = new ResizeObserver(([entry]) => {
+    const { width, height } = entry!.contentRect;
+    if (!width || !height) return;
+    const scale = Math.min(640 / width, 1024 / height, 1);
+    size.value = {
+      width: Math.max(100, Math.round(width * scale)),
+      height: Math.max(100, Math.round(height * scale)),
+    };
+  });
+  observer.observe(mapElement.value);
+});
+onUnmounted(() => observer?.disconnect());
 const online = ref(!!props.autoLoad),
   offset = ref(0),
   image = ref(""),
@@ -44,10 +62,14 @@ const view = computed(() =>
         : []),
     ],
     online.value ? offset.value : 0,
+    size.value.width,
+    size.value.height,
   ),
 );
 const bounds = computed(() =>
-  online.value ? JSON.stringify([view.value.center, view.value.zoom]) : "",
+  online.value
+    ? JSON.stringify([view.value.center, view.value.zoom, size.value])
+    : "",
 );
 watch(
   bounds,
@@ -62,7 +84,11 @@ watch(
       if (url) URL.revokeObjectURL(url);
     });
     try {
-      const blob = await mapPort.static_map(view.value.center, view.value.zoom);
+      const blob = await mapPort.static_map(
+        view.value.center,
+        view.value.zoom,
+        props.immersive ? size.value : undefined,
+      );
       if (active) {
         url = URL.createObjectURL(blob);
         image.value = url;
@@ -104,13 +130,18 @@ function pick(event: MouseEvent) {
   emit(
     "point",
     view.value.point(
-      (640 * (event.clientX - box.left)) / box.width,
-      (400 * (event.clientY - box.top)) / box.height,
+      (size.value.width * (event.clientX - box.left)) / box.width,
+      (size.value.height * (event.clientY - box.top)) / box.height,
     ),
   );
 }
 const pins = computed(() =>
-  (compact.value || props.drivers ? (props.stops ?? []) : []).map((stop) => ({
+  (props.immersive
+    ? []
+    : compact.value || props.drivers
+      ? (props.stops ?? [])
+      : []
+  ).map((stop) => ({
     stop,
     ...view.value.pixel(stop),
   })),
@@ -125,9 +156,12 @@ const cars = computed(
     props.drivers?.map((d) => ({ ...d, ...view.value.pixel(d.position) })) ??
     [],
 );
+const streetPins = computed(() =>
+  (props.stops ?? []).slice(0, 9).map((p) => view.value.pixel(p)),
+);
 </script>
 <template>
-  <div class="tools">
+  <div class="tools" v-if="!immersive">
     <span
       >{{
         online
@@ -145,14 +179,15 @@ const cars = computed(
     </button>
   </div>
   <div
+    ref="mapElement"
     class="map"
-    :class="{ interactive: image && selecting }"
+    :class="{ interactive: image && selecting, immersive }"
     @click="pick"
     role="group"
     :aria-label="selecting ? '在地图上选择' + selecting : '行程路线'"
   >
     <img v-if="image" :src="image" alt="高德地图" @error="fallback" />
-    <svg viewBox="0 0 640 400" aria-hidden="true">
+    <svg :viewBox="`0 0 ${size.width} ${size.height}`" aria-hidden="true">
       <g v-if="!image">
         <defs>
           <pattern
@@ -171,7 +206,7 @@ const cars = computed(
             />
           </pattern>
         </defs>
-        <rect width="640" height="400" fill="url(#blocks)" />
+        <rect :width="size.width" :height="size.height" fill="url(#blocks)" />
         <g v-if="compact">
           <path
             d="M-14 72Q88 155 206 80T368 12"
@@ -191,9 +226,18 @@ const cars = computed(
             fill="none"
           />
           <path
-            v-for="pin in pins"
-            :key="pin.stop.name"
-            :d="'M0 ' + pin.y + 'H640M' + pin.x + ' 0V400'"
+            v-for="(pin, i) in immersive ? streetPins : pins"
+            :key="i"
+            :d="
+              'M0 ' +
+              pin.y +
+              'H' +
+              size.width +
+              'M' +
+              pin.x +
+              ' 0V' +
+              size.height
+            "
             stroke="#fffdf6"
             stroke-width="15"
           />
@@ -223,7 +267,7 @@ const cars = computed(
         stroke-width="4"
         stroke-dasharray="10 7"
       />
-      <g v-if="!compact">
+      <g v-if="!compact || immersive">
         <template v-for="(marker, i) in markers" :key="i">
           <g
             v-if="marker"
@@ -253,7 +297,10 @@ const cars = computed(
       :key="car.id"
       class="fleet-car"
       :class="car.state.toLowerCase()"
-      :style="{ left: car.x / 6.4 + '%', top: car.y / 4 + '%' }"
+      :style="{
+        left: (car.x / size.width) * 100 + '%',
+        top: (car.y / size.height) * 100 + '%',
+      }"
       :title="car.name + ' · ' + car.state"
     >
       <svg viewBox="0 0 32 32">
@@ -285,14 +332,17 @@ const cars = computed(
         start: samePoint(stop, origin),
         end: samePoint(stop, destination),
       }"
-      :style="{ left: x / 6.4 + '%', top: y / 4 + '%' }"
+      :style="{
+        left: (x / size.width) * 100 + '%',
+        top: (y / size.height) * 100 + '%',
+      }"
       :aria-label="'选为' + selecting + '：' + stop.name"
       @click.stop="emit('pick', stop)"
     >
       <span>{{ stop.name }}</span>
     </button>
   </div>
-  <div v-if="online" class="tools">
+  <div v-if="online && !immersive" class="tools">
     <span
       >{{
         loading
@@ -322,7 +372,7 @@ const cars = computed(
       </button>
     </div>
   </div>
-  <p v-if="failed" role="status">
+  <p v-if="failed && !immersive" role="status">
     高德底图暂不可用，已切回示意图。保留原选点，可重新加载。
   </p>
 </template>
@@ -336,6 +386,18 @@ const cars = computed(
   width: 100%;
   aspect-ratio: 1.6;
   container-type: inline-size;
+}
+.map.immersive {
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  aspect-ratio: auto;
+}
+.immersive .fleet-car span {
+  display: none;
+}
+.immersive .fleet-car {
+  margin: 0 !important;
 }
 .fleet-car {
   position: absolute;
