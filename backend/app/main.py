@@ -11,6 +11,7 @@ from app.modules.auth import event_routes
 from app.modules.auth import router as auth
 from app.modules.driver import router as driver
 from app.modules.intelligent import router as intelligent
+from app.modules.intelligent.city_router import router as cities
 from app.modules.intelligent.experiment_router import router as experiments
 from app.modules.order import router as order
 from app.modules.passenger import router as passenger
@@ -40,6 +41,7 @@ app.include_router(admin.promotion_router, prefix="/api/v1", responses=error_res
 app.include_router(admin.ticket_router, prefix="/api/v1", responses=error_responses(401, 403))
 app.include_router(experiments, prefix="/api/v1", responses=error_responses(401, 403))
 if settings.app_env != "production":
+    app.include_router(cities, prefix="/api/v1", responses=error_responses(401, 403, 404, 409, 422, 503))
     app.include_router(intelligent.router, prefix="/api/v1", responses=error_responses(401, 403, 422))
 
 

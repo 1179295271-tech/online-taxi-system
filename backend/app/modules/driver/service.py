@@ -35,7 +35,7 @@ from app.modules.driver.schemas import (
     SubmitMaterialsRequest,
     VehicleSummaryDTO,
 )
-from app.modules.intelligent.models import RouteQuote
+from app.modules.intelligent.models import CityScenario, RouteQuote
 from app.modules.intelligent.schemas import CoordinateSystem
 from app.modules.order.models import DispatchOffer, OutboxEvent, RideOrder, TripSample
 from app.modules.order.observation import trip_observations
@@ -464,6 +464,11 @@ def hall(
                 DispatchOffer.status.in_(("REJECTED", "TIMEOUT")),
             )
             .exists(),
+        )
+    )
+    query = query.where(
+        ~RideOrder.quote_id.in_(
+            select(RouteQuote.id).where(RouteQuote.network_id.in_(select(CityScenario.network_id)))
         )
     )
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0

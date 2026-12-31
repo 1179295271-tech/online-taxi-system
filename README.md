@@ -2,6 +2,8 @@
 
 《软件设计与编程实践》四人课程项目。单仓库管理 Vue 3 + TypeScript + Vite 前端、FastAPI + SQLAlchemy 后端及 Alembic 数据库迁移。
 
+乘客首页现已提供城市选择、4–20 名模拟司机、地图车队、智能派单与大厅抢单。司机工作台可用场景码加入同一城市，应答指派或抢单，接单结果同步乘客端。操作、高德服务端密钥配置、模拟数据边界和验证见 [城市叫车与调度体验](docs/development/city-dispatch-experience.md)。真实高德底图依赖本地 `AMAP_WEB_SERVICE_KEY`；缺失时明确显示模拟地图。
+
 ## 在 VS Code 中启动
 
 打开仓库根目录，安装 Python 3.12 或更新版本和 Node.js 24（含 npm）。推荐 pnpm 11.25.0。找不到 pnpm 时，脚本会通过 npx 调用对应版本。以下命令使用当前终端中的 python。

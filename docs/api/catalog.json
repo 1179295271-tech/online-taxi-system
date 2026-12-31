@@ -1592,6 +1592,206 @@
       "status": "implemented",
       "idempotency": false,
       "expected_version": false
+    },
+    {
+      "id": "API-CITY-01",
+      "method": "GET",
+      "path": "/city/capabilities",
+      "title": "Capabilities",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "开发环境登录司乘，场景所有者或加入司机",
+      "request": "city_schemas.py / order.schemas.py",
+      "response": "CityState / QuoteDTO / OrderDTO",
+      "errors": "角色、归属、版本、占用或城市服务错误",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-CITY-02",
+      "method": "GET",
+      "path": "/city/current",
+      "title": "Current",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "开发环境登录司乘，场景所有者或加入司机",
+      "request": "city_schemas.py / order.schemas.py",
+      "response": "CityState / QuoteDTO / OrderDTO",
+      "errors": "角色、归属、版本、占用或城市服务错误",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-CITY-03",
+      "method": "POST",
+      "path": "/city/join",
+      "title": "Join",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "开发环境登录司乘，场景所有者或加入司机",
+      "request": "city_schemas.py / order.schemas.py",
+      "response": "CityState / QuoteDTO / OrderDTO",
+      "errors": "角色、归属、版本、占用或城市服务错误",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-CITY-04",
+      "method": "GET",
+      "path": "/city/resolve",
+      "title": "Resolve City",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "开发环境登录司乘，场景所有者或加入司机",
+      "request": "city_schemas.py / order.schemas.py",
+      "response": "CityState / QuoteDTO / OrderDTO",
+      "errors": "角色、归属、版本、占用或城市服务错误",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-CITY-05",
+      "method": "POST",
+      "path": "/city/scenarios",
+      "title": "Create",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "开发环境登录司乘，场景所有者或加入司机",
+      "request": "city_schemas.py / order.schemas.py",
+      "response": "CityState / QuoteDTO / OrderDTO",
+      "errors": "角色、归属、版本、占用或城市服务错误",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-CITY-06",
+      "method": "POST",
+      "path": "/city/scenarios/{id}/mode",
+      "title": "Mode",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "开发环境登录司乘，场景所有者或加入司机",
+      "request": "city_schemas.py / order.schemas.py",
+      "response": "CityState / QuoteDTO / OrderDTO",
+      "errors": "角色、归属、版本、占用或城市服务错误",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-CITY-07",
+      "method": "POST",
+      "path": "/city/scenarios/{id}/orders",
+      "title": "Book",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "开发环境登录司乘，场景所有者或加入司机",
+      "request": "city_schemas.py / order.schemas.py",
+      "response": "CityState / QuoteDTO / OrderDTO",
+      "errors": "角色、归属、版本、占用或城市服务错误",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-CITY-08",
+      "method": "POST",
+      "path": "/city/scenarios/{id}/quotes",
+      "title": "Quote",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "开发环境登录司乘，场景所有者或加入司机",
+      "request": "city_schemas.py / order.schemas.py",
+      "response": "CityState / QuoteDTO / OrderDTO",
+      "errors": "角色、归属、版本、占用或城市服务错误",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-CITY-09",
+      "method": "POST",
+      "path": "/city/scenarios/{id}/respond",
+      "title": "Respond",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "开发环境登录司乘，场景所有者或加入司机",
+      "request": "city_schemas.py / order.schemas.py",
+      "response": "CityState / QuoteDTO / OrderDTO",
+      "errors": "角色、归属、版本、占用或城市服务错误",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": true,
+      "expected_version": true
+    },
+    {
+      "id": "API-CITY-10",
+      "method": "POST",
+      "path": "/city/scenarios/{id}/tick",
+      "title": "Tick",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "开发环境登录司乘，场景所有者或加入司机",
+      "request": "city_schemas.py / order.schemas.py",
+      "response": "CityState / QuoteDTO / OrderDTO",
+      "errors": "角色、归属、版本、占用或城市服务错误",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
     }
   ]
 }

@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import type { MapStop, Point } from "../types/passenger";
 import { mapPort } from "../api/map";
 import { samePoint, viewport } from "./mapGeometry";
+import type { CityDriver } from "../api/city";
 
 const props = defineProps<{
   origin?: Point;
@@ -11,9 +12,11 @@ const props = defineProps<{
   reference?: Point[];
   stops?: MapStop[];
   selecting?: "起点" | "终点";
+  drivers?: CityDriver[];
+  autoLoad?: boolean;
 }>();
 const emit = defineEmits<{ pick: [stop: MapStop]; point: [point: Point] }>();
-const online = ref(false),
+const online = ref(!!props.autoLoad),
   offset = ref(0),
   image = ref(""),
   loading = ref(false),
@@ -36,6 +39,9 @@ const view = computed(() =>
       ...(props.destination ? [props.destination] : []),
       ...(props.route ?? []),
       ...(props.reference ?? []),
+      ...(props.drivers?.length
+        ? [...(props.stops ?? []), ...props.drivers.map((d) => d.position)]
+        : []),
     ],
     online.value ? offset.value : 0,
   ),
@@ -43,28 +49,38 @@ const view = computed(() =>
 const bounds = computed(() =>
   online.value ? JSON.stringify([view.value.center, view.value.zoom]) : "",
 );
-watch(bounds, async (key, _, onCleanup) => {
-  image.value = "";
-  loading.value = !!key;
-  if (!key) return;
-  let active = true,
-    url = "";
-  onCleanup(() => {
-    active = false;
-    if (url) URL.revokeObjectURL(url);
-  });
-  try {
-    const blob = await mapPort.static_map(view.value.center, view.value.zoom);
-    if (active) {
-      url = URL.createObjectURL(blob);
-      image.value = url;
+watch(
+  bounds,
+  async (key, _, onCleanup) => {
+    image.value = "";
+    loading.value = !!key;
+    if (!key) return;
+    let active = true,
+      url = "";
+    onCleanup(() => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    });
+    try {
+      const blob = await mapPort.static_map(view.value.center, view.value.zoom);
+      if (active) {
+        url = URL.createObjectURL(blob);
+        image.value = url;
+      }
+    } catch {
+      if (active) fallback();
+    } finally {
+      if (active) loading.value = false;
     }
-  } catch {
-    if (active) fallback();
-  } finally {
-    if (active) loading.value = false;
-  }
-});
+  },
+  { immediate: true },
+);
+watch(
+  () => props.autoLoad,
+  (value) => {
+    if (value) online.value = true;
+  },
+);
 function fallback() {
   failed.value = true;
   online.value = false;
@@ -83,7 +99,7 @@ function path(points: Point[]) {
     .join(" ");
 }
 function pick(event: MouseEvent) {
-  if (!image.value || !props.selecting) return;
+  if ((!image.value && !props.drivers) || !props.selecting) return;
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
   emit(
     "point",
@@ -94,7 +110,7 @@ function pick(event: MouseEvent) {
   );
 }
 const pins = computed(() =>
-  (compact.value ? (props.stops ?? []) : []).map((stop) => ({
+  (compact.value || props.drivers ? (props.stops ?? []) : []).map((stop) => ({
     stop,
     ...view.value.pixel(stop),
   })),
@@ -104,12 +120,25 @@ const markers = computed(() =>
     p ? { ...view.value.pixel(p), label: i ? "终" : "起" } : null,
   ),
 );
+const cars = computed(
+  () =>
+    props.drivers?.map((d) => ({ ...d, ...view.value.pixel(d.position) })) ??
+    [],
+);
 </script>
 <template>
   <div class="tools">
     <span
-      >{{ online ? "高德地图" : compact ? "校园预设示意图" : "坐标示意图" }} ·
-      GCJ02</span
+      >{{
+        online
+          ? "高德地图"
+          : drivers
+            ? "城市模拟示意图"
+            : compact
+              ? "校园预设示意图"
+              : "坐标示意图"
+      }}
+      · GCJ02</span
     >
     <button class="link" @click="toggle">
       {{ online ? "返回示意图" : "加载高德底图" }}
@@ -219,6 +248,35 @@ const markers = computed(() =>
         </template>
       </g>
     </svg>
+    <div
+      v-for="car in cars"
+      :key="car.id"
+      class="fleet-car"
+      :class="car.state.toLowerCase()"
+      :style="{ left: car.x / 6.4 + '%', top: car.y / 4 + '%' }"
+      :title="car.name + ' · ' + car.state"
+    >
+      <svg viewBox="0 0 32 32">
+        <rect
+          x="8"
+          y="3"
+          width="16"
+          height="26"
+          rx="6"
+          fill="currentColor"
+          stroke="white"
+          stroke-width="2"
+        />
+        <path d="M11 10h10l-1-4h-8zM11 22h10v3H11z" fill="#dbeafe" />
+        <path
+          d="M5 10v5m22-5v5"
+          stroke="#243c47"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+      </svg>
+      <span>{{ car.name }}</span>
+    </div>
     <button
       v-for="{ stop, x, y } in pins"
       :key="stop.name"
@@ -279,11 +337,44 @@ const markers = computed(() =>
   aspect-ratio: 1.6;
   container-type: inline-size;
 }
+.fleet-car {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #263d4b;
+  pointer-events: none;
+  z-index: 2;
+  transition:
+    left 2s linear,
+    top 2s linear;
+}
+.fleet-car svg {
+  position: static;
+  width: 29px;
+  height: 29px;
+  filter: drop-shadow(0 2px 3px #18344240);
+}
+.fleet-car span {
+  display: block;
+  font-size: 10px;
+  white-space: nowrap;
+  background: #ffffffeb;
+  border-radius: 4px;
+  padding: 0 3px;
+}
+.fleet-car.offered {
+  color: #f27922;
+}
+.fleet-car.busy {
+  color: #167c66;
+}
+.fleet-car.offline {
+  opacity: 0.35;
+}
 .map.interactive {
   cursor: crosshair;
 }
-.map svg,
-.map img {
+.map > svg,
+.map > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -297,6 +388,12 @@ const markers = computed(() =>
   white-space: nowrap;
   font-weight: 600;
   font-size: clamp(10px, 3.4cqw, 14px);
+}
+.map:has(.fleet-car) .pin {
+  font-size: clamp(9px, 2.2cqw, 12px);
+}
+.map:has(.fleet-car) .fleet-car {
+  margin: 18px 12px 0;
 }
 .pin span {
   display: block;

@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共82项操作。每项仅一名后端负责人，页面调用方单列。
+共92项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -90,6 +90,16 @@
 | API-080 | `POST /admin/pricing-versions/trial` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-081 | `GET /orders/{id}/shares` | B | B | [B08](../development/roadmap.md#b08) | 已有能力 | 建议补全 |
 | API-082 | `GET /admin/refunds/{id}` | D | C | [D08](../development/roadmap.md#d08) | 已有能力 | 建议补全 |
+| API-CITY-01 | `GET /city/capabilities` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-02 | `GET /city/current` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-03 | `POST /city/join` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-04 | `GET /city/resolve` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-05 | `POST /city/scenarios` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-06 | `POST /city/scenarios/{id}/mode` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-07 | `POST /city/scenarios/{id}/orders` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-08 | `POST /city/scenarios/{id}/quotes` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-09 | `POST /city/scenarios/{id}/respond` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-10 | `POST /city/scenarios/{id}/tick` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -912,3 +922,103 @@
 - 主要异常为不存在/渠道不一致/未决。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D08](../development/roadmap.md#d08)，当前已有能力，来源为建议补全。
+
+### API-CITY-01 · Capabilities
+
+- 操作为`GET /city/capabilities`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-02 · Current
+
+- 操作为`GET /city/current`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-03 · Join
+
+- 操作为`POST /city/join`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-04 · Resolve City
+
+- 操作为`GET /city/resolve`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-05 · Create
+
+- 操作为`POST /city/scenarios`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-06 · Mode
+
+- 操作为`POST /city/scenarios/{id}/mode`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-07 · Book
+
+- 操作为`POST /city/scenarios/{id}/orders`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-08 · Quote
+
+- 操作为`POST /city/scenarios/{id}/quotes`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-09 · Respond
+
+- 操作为`POST /city/scenarios/{id}/respond`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键需要，expected_version需要。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-10 · Tick
+
+- 操作为`POST /city/scenarios/{id}/tick`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。

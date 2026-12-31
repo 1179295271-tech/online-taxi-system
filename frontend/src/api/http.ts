@@ -35,6 +35,7 @@ http.interceptors.response.use(
     const url = err.config?.url ?? "";
     if (
       !url.startsWith("/map/") &&
+      !url.startsWith("/city/") &&
       !url.startsWith("/admin/algorithm-runs") &&
       url !== "/quotes" &&
       url !== "/orders/export" &&

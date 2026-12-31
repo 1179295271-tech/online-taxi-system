@@ -1,0 +1,79 @@
+from typing import Literal
+
+from pydantic import Field
+
+from app.common.contracts import ContractModel, Identifier
+from app.modules.order.schemas import OrderDTO
+
+from .schemas import PlaceDTO, PointDTO
+
+
+class CityCreate(ContractModel):
+    city: str = Field(min_length=1, max_length=40)
+    center: PointDTO
+    drivers: int = Field(default=8, ge=2, le=20, strict=True)
+    seed: int = Field(default=42, ge=0, le=2**31 - 1, strict=True)
+    mode: Literal["PLATFORM", "HALL"] = "PLATFORM"
+
+
+class CityDriver(ContractModel):
+    id: Identifier
+    name: str
+    plate: str
+    rating: float
+    position: PointDTO
+    state: Literal["OFFLINE", "IDLE", "OFFERED", "BUSY"]
+    simulated: bool
+    controllable: bool
+    order_id: Identifier | None = None
+    pickup_m: float | None = None
+    pickup_s: float | None = None
+    cost: float | None = None
+
+
+class CityTrace(ContractModel):
+    at: str
+    title: str
+    detail: str
+
+
+class CityState(ContractModel):
+    id: str
+    city: str
+    center: PointDTO
+    mode: Literal["PLATFORM", "HALL"]
+    network_version: str
+    vehicle_type_id: Identifier
+    stops: list[PlaceDTO]
+    drivers: list[CityDriver]
+    orders: list[OrderDTO]
+    trace: list[CityTrace]
+    algorithm: str = "D09_HUNGARIAN_V1"
+    synthetic: Literal[True] = True
+
+
+class CityMode(ContractModel):
+    mode: Literal["PLATFORM", "HALL"]
+
+
+class CityRespond(ContractModel):
+    driver_id: Identifier
+    order_id: Identifier
+    action: Literal["ACCEPT", "REJECT"]
+    expected_version: int = Field(ge=1, strict=True)
+
+
+class CityJoin(ContractModel):
+    scenario_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+
+
+class MapCapabilities(ContractModel):
+    amap_configured: bool
+    city_simulation: bool
+    message: str
+
+
+class CityCenter(PointDTO):
+    name: str
+    adcode: str | None = None
+    source: Literal["AMAP"] = "AMAP"

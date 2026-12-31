@@ -13,7 +13,11 @@ export const passengerRoutes: RouteRecordRaw[] = [
     component: () => import("../views/passenger/Tickets.vue"),
     meta,
   },
-  { path: "/passenger", component: planner, meta },
+  {
+    path: "/passenger",
+    component: () => import("../views/passenger/CityRide.vue"),
+    meta,
+  },
   {
     path: "/passenger/contacts",
     component: () => import("../views/passenger/Contacts.vue"),

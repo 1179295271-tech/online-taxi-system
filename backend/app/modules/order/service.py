@@ -23,7 +23,7 @@ from app.modules.auth.schemas import Role
 from app.modules.auth.service import IdentityService, Principal, utcnow
 from app.modules.driver.models import DriverProfile, QualificationSubmission, Vehicle
 from app.modules.driver.service import driver_eligibility
-from app.modules.intelligent.models import RouteQuote
+from app.modules.intelligent.models import CityScenario, RouteQuote
 
 from . import promotions
 from .models import DispatchOffer, OrderStatusLog, OutboxEvent, RequestDedup, RideOrder
@@ -412,6 +412,10 @@ def mutate(
             driver_id = db.scalar(select(DriverProfile.id).filter_by(account_id=principal.account.id))
             if driver_id is None:
                 raise BusinessError(403, "DRIVER_INELIGIBLE", "缺少司机档案")
+            quote = db.get(RouteQuote, candidate.quote_id)
+            city = db.scalar(select(CityScenario).where(CityScenario.network_id == quote.network_id))
+            if city and not any(d["driver_id"] == driver_id for d in city.fleet_json):
+                raise BusinessError(404, "RESOURCE_NOT_FOUND", "请先加入该城市场景")
         driver_account = (
             db.scalar(select(DriverProfile.account_id).filter_by(id=driver_id)) if driver_id else None
         )

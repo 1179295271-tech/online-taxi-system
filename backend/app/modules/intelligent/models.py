@@ -5,6 +5,28 @@ from app.db.base import Base
 from app.db.timestamp import CreatedAt
 
 
+class CityScenario(Base):
+    """Development-only city simulation, ownership and explicitly managed fleet."""
+
+    __tablename__ = "city_scenario"
+    id = sa.Column(sa.String(32), primary_key=True)
+    owner_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("user_account.id"),
+        nullable=False,
+        index=True,
+    )
+    network_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("road_network.id"),
+        nullable=False,
+    )
+    config_json = sa.Column(sa.JSON, nullable=False)
+    fleet_json = sa.Column(sa.JSON, nullable=False)
+    trace_json = sa.Column(sa.JSON, nullable=False)
+    created_at = sa.Column(sa.DateTime(), nullable=False)
+
+
 class RoadNetwork(Base):
     """登记独立路网及来源许可。"""
 

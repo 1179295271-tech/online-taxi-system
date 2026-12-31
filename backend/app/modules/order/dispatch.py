@@ -21,7 +21,7 @@ from app.modules.intelligent.dispatch import Candidate, Demand, Network, match
 from app.modules.intelligent.eta import EtaService
 from app.modules.intelligent.forest import load as load_eta_model
 from app.modules.intelligent.hungarian import ALGORITHM, MAX_BATCH, WEIGHT_VERSION
-from app.modules.intelligent.models import RoadNetwork, RouteQuote
+from app.modules.intelligent.models import CityScenario, RoadNetwork, RouteQuote
 from app.modules.intelligent.routing import RouteService
 from app.modules.intelligent.schemas import DispatchResult, MatchedPair, PlaceDTO
 
@@ -81,7 +81,7 @@ class Proposal:
     retry_reason: str | None = None
 
 
-def _orders(db: Session, now: datetime, limit: int) -> list[Demand]:
+def _orders(db: Session, now: datetime, limit: int, network_version: str | None = None) -> list[Demand]:
     query = (
         select(RideOrder, RoadNetwork.version_tag, RouteQuote.from_node_id)
         .join(RouteQuote, RouteQuote.id == RideOrder.quote_id)
@@ -99,6 +99,11 @@ def _orders(db: Session, now: datetime, limit: int) -> list[Demand]:
         )
         .order_by(RideOrder.accept_deadline, RideOrder.id)
         .limit(limit)
+    )
+    query = query.where(
+        RoadNetwork.version_tag == network_version
+        if network_version
+        else ~RoadNetwork.id.in_(select(CityScenario.network_id))
     )
     return [
         Demand(
@@ -155,7 +160,7 @@ def _invalid_materials(db: Session, active: dict[int, int], *, locked: bool = Fa
 
 
 def _drivers(
-    db: Session, orders: list[Demand], now: datetime
+    db: Session, orders: list[Demand], now: datetime, driver_ids: set[int] | None = None
 ) -> tuple[list[Candidate], dict[tuple[int, int], str]]:
     if not orders:
         return [], {}
@@ -188,6 +193,15 @@ def _drivers(
         .order_by(d.id)
         .limit(1000)
     )
+    if driver_ids is not None:
+        query = query.where(d.id.in_(driver_ids))
+    else:
+        scene_drivers = {
+            entry["driver_id"]
+            for fleet in db.scalars(select(CityScenario.fleet_json))
+            for entry in fleet
+        }
+        query = query.where(~d.id.in_(scene_drivers), ~UserAccount.phone.like("SIM-%"))
     rows = db.execute(query.execution_options(populate_existing=True)).all()
     if not rows:
         return [], {}
@@ -303,13 +317,20 @@ def _networks(db: Session, orders: list[Demand]) -> dict[str, Network]:
 
 class DispatchService:
     @staticmethod
-    def propose(db: Session, now: datetime, limit: int = MAX_BATCH) -> Proposal:
+    def propose(
+        db: Session,
+        now: datetime,
+        limit: int = MAX_BATCH,
+        *,
+        network_version: str | None = None,
+        driver_ids: set[int] | None = None,
+    ) -> Proposal:
         if limit < 1:
             raise ValueError("limit must be positive")
         now = naive(now) if now.tzinfo else now
         start = perf_counter()
-        orders = _orders(db, now, min(limit, MAX_BATCH))
-        drivers, excluded = _drivers(db, orders, now)
+        orders = _orders(db, now, min(limit, MAX_BATCH), network_version)
+        drivers, excluded = _drivers(db, orders, now, driver_ids)
         networks = _networks(db, orders) if drivers else {}
         timings = {"snapshot": perf_counter() - start}
         result = match(orders, drivers, networks, excluded, aware(now), timings)

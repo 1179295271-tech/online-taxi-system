@@ -18,14 +18,16 @@ from .fare import FareService
 from .schemas import QuoteDTO, QuoteRequest
 
 
-def create_quote(db: Session, account_id: int, command: QuoteRequest) -> QuoteDTO:
+def create_quote(
+    db: Session, account_id: int, command: QuoteRequest, *, network_version: str | None = None
+) -> QuoteDTO:
     if command.vehicle_type_id not in {v.id for v in rule_catalog.vehicle_types(db)}:
         raise BusinessError(422, "VEHICLE_TYPE_UNAVAILABLE", "所选车型当前不可用")
     try:
         pricing = rule_catalog.pricing_at(db, command.vehicle_type_id, command.departure_at)
     except PricingRuleUnavailable as exc:
         raise BusinessError(503, "PRICING_UNAVAILABLE", "出发时刻没有可用计价规则") from exc
-    network, routing = RouteService.load(db)
+    network, routing = RouteService.load(db, network_version)
     if network.region_json.get("synthetic") and settings.app_env == "production":
         raise BusinessError(503, "ROUTE_UNAVAILABLE", "生产环境不能使用教学模拟路网")
     origin = routing.match_node(network.version_tag, command.origin)
