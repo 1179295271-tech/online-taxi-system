@@ -77,6 +77,10 @@ async function submit() {
 }
 </script>
 <template>
+  <div class="login-heading">
+    <h2>欢迎回来</h2>
+    <p>登录同途出行，开启下一段旅程</p>
+  </div>
   <form @submit.prevent="submit">
     <label for="phone">手机号码</label>
     <div class="field">
@@ -113,3 +117,20 @@ async function submit() {
     </div>
   </form>
 </template>
+
+<style scoped>
+.login-heading {
+  margin: 22px 0;
+  text-align: center;
+}
+.login-heading h2 {
+  margin: 0;
+  font-size: 27px;
+  letter-spacing: 1px;
+}
+.login-heading p {
+  margin: 6px 0 0;
+  color: #6b7c73;
+  font-size: 14px;
+}
+</style>
