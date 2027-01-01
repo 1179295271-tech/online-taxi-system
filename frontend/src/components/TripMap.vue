@@ -13,6 +13,7 @@ import MapVehicle from "./MapVehicle.vue";
 const props = defineProps<{
   origin?: Point;
   destination?: Point;
+  pickupOnly?: boolean;
   route?: Point[];
   reference?: Point[];
   stops?: MapStop[];
@@ -70,6 +71,7 @@ const fitted = computed(() =>
       ...(compact.value ? (props.stops ?? []) : []),
       ...(props.origin ? [props.origin] : []),
       ...(props.destination ? [props.destination] : []),
+      ...(props.position ? [props.position] : []),
       ...(props.route ?? []),
       ...(props.reference ?? []),
       ...(props.drivers?.length && !props.origin
@@ -82,7 +84,7 @@ const fitted = computed(() =>
   ),
 );
 const initialFrame = computed(() =>
-  props.origin && !props.destination
+  props.origin && !props.destination && !props.pickupOnly
     ? camera(
         props.origin,
         props.immersive ? 15 : fitted.value.zoom,
@@ -314,7 +316,12 @@ const pins = computed(() =>
 );
 const markers = computed(() =>
   [props.origin, props.destination].map((p, i) =>
-    p ? { ...view.value.pixel(p), label: i ? "终" : "起" } : null,
+    p
+      ? {
+          ...view.value.pixel(p),
+          label: i ? "终" : props.pickupOnly ? "上车点" : "起",
+        }
+      : null,
   ),
 );
 const streetPins = computed(() =>
@@ -453,12 +460,14 @@ const streetPins = computed(() =>
         <span
           v-if="marker"
           class="endpoint-marker"
-          :class="{ destination: marker.label === '终' }"
+          :class="{ destination: marker.label === '终', pickup: pickupOnly }"
           :style="{
             left: (marker.x / size.width) * 100 + '%',
             top: (marker.y / size.height) * 100 + '%',
           }"
-          :aria-label="marker.label === '起' ? '起点' : '终点'"
+          :aria-label="
+            pickupOnly ? '上车点' : marker.label === '起' ? '起点' : '终点'
+          "
           >{{ marker.label }}</span
         >
       </template>
@@ -639,6 +648,20 @@ const streetPins = computed(() =>
   font-size: 12px;
   line-height: 1;
   box-shadow: 0 1px 4px #14372840;
+}
+.endpoint-marker.pickup {
+  width: auto;
+  padding: 0 6px;
+  border-radius: 6px;
+  transform: translate(-50%, calc(-100% - 12px));
+}
+.endpoint-marker.pickup::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 4px);
+  border: 4px solid transparent;
+  border-top-color: #106451;
 }
 .endpoint-marker.destination {
   background: #a45214;

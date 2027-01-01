@@ -1158,7 +1158,7 @@
 - 操作为`GET /orders/{id}/guidance`，后端负责人D，调用方B、C。
 - 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
 - 请求要点为experience_router.py / order.schemas.py / map_router.py。
-- 返回要点为LiveGuidance。
+- 返回 LiveGuidance。eta 是当前路段的预计到达时间，delivery_eta 是实际订单至最终目的地的动态估算（接驾时含两段道路时间，到达上车点后按立即出发估算）。定位过期或缺少道路估算时对应字段为空。
 - 主要异常为401/403/404/409/422/429/503，按接口适用。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。

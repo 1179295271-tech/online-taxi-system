@@ -47,7 +47,7 @@ const arrival = computed(() =>
   deliveryEstimate(
     props.order.status,
     props.order.service_eta,
-    fresh.value ? data.value?.eta : null,
+    fresh.value ? data.value?.delivery_eta : null,
   ),
 );
 const route = computed(() =>
@@ -60,6 +60,15 @@ const route = computed(() =>
 const pickup = computed(() =>
   ["ACCEPTED", "ARRIVED"].includes(props.order.status),
 );
+const arrivalText = computed(() => {
+  if (arrival.value) return arrival.value.arrival;
+  if (data.value?.position_source === "SIMULATED")
+    return "模拟行程，暂无实时预计";
+  if (props.preview || !(pickup.value || props.order.status === "IN_TRIP"))
+    return "暂无预计";
+  if (error.value) return "实时预计暂不可用";
+  return fresh.value ? "实时路况暂不可用" : "等待司机最新定位";
+});
 const target = computed(() =>
   pickup.value ? props.order.origin : props.order.destination,
 );
@@ -82,13 +91,22 @@ async function load() {
   try {
     const result = await guidance(id);
     if (alive && current === generation && id === props.order.id) {
-      data.value = result;
-      if (result.order_version !== props.order.version) emit("changed");
+      if (
+        result.order_version === props.order.version &&
+        result.status === props.order.status
+      )
+        data.value = result;
+      else {
+        data.value = undefined;
+        emit("changed");
+      }
       error.value = "";
     }
   } catch {
-    if (alive && current === generation)
-      error.value = "实时路线更新失败，请重试；原订单和报价保持不变。";
+    if (alive && current === generation) {
+      data.value = undefined;
+      error.value = "实时路线更新失败，请重试。";
+    }
   } finally {
     busy.value = false;
     if (alive)
@@ -151,9 +169,10 @@ function visible() {
     </p>
     <TripMap
       :auto-load="!preview"
-      :camera-key="`${order.id}:${pickup ? 'PICKUP' : 'SERVICE'}:${route.length ? 'READY' : 'WAITING'}`"
-      :origin="pickup && data?.position ? data.position : order.origin"
-      :destination="target"
+      :camera-key="`${order.id}:${pickup ? 'PICKUP' : 'SERVICE'}:${route.length ? 'READY' : data?.position ? 'LOCATED' : 'WAITING'}`"
+      :origin="order.origin"
+      :destination="pickup ? undefined : order.destination"
+      :pickup-only="pickup"
       :route="route"
       :position="data?.position ?? undefined"
       :position-stale="!fresh"
@@ -165,7 +184,7 @@ function visible() {
               order.status === "CANCELLED" || order.ended_at
                 ? "原预计送达时间："
                 : "预计送达时间："
-            }}<b>{{ arrival?.arrival ?? "暂无预计" }}</b></span
+            }}<b>{{ arrivalText }}</b></span
           >
           <small v-if="arrival"
             >{{ arrival.basis }} · {{ arrival.minutes }} 分钟</small

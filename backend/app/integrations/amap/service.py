@@ -153,11 +153,14 @@ def convert(point: PointDTO) -> MapPoint:
 
 
 @cached(30, ReferenceDriving)
-def driving(origin: MapPoint, destination: MapPoint) -> ReferenceDriving:
+def driving(
+    origin: MapPoint, destination: MapPoint, *, avoid_congestion: bool = False
+) -> ReferenceDriving:
     data = _request(
         "/v5/direction/driving",
         origin=_pair(origin),
         destination=_pair(destination),
+        **({"strategy": "33"} if avoid_congestion else {}),
         show_fields="cost,polyline",
     )
     try:

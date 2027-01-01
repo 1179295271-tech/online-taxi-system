@@ -51,11 +51,17 @@ export function deliveryEstimate(
   booked: EtaDTO | null,
   live?: EtaDTO | null,
 ) {
-  const current =
-    status === "IN_TRIP" && live?.segment_type === "SERVICE"
-      ? etaDisplay(live)
-      : null;
-  if (current) return { ...current, basis: "实时预计" };
+  if (["ACCEPTED", "ARRIVED", "IN_TRIP"].includes(status)) {
+    const current = live?.segment_type === "SERVICE" ? etaDisplay(live) : null;
+    if (!current) return null;
+    const basis =
+      status === "ACCEPTED"
+        ? "含接驾和载客时间"
+        : status === "ARRIVED"
+          ? "按现在上车出发"
+          : "剩余行程";
+    return { ...current, basis, source: "高德躲避拥堵路线估算" };
+  }
   const original = etaDisplay(booked);
   return original ? { ...original, basis: "下单时预计" } : null;
 }

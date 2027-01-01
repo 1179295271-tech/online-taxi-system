@@ -183,21 +183,24 @@ describe("B01 乘客页面", () => {
       replacement_quote: null,
     });
   });
-  it("实时行程的送达时间只使用载客阶段预测，接驾、过期或缺失时回到订单预估", () => {
+  it("送达与接驾分开，履约期间缺少实时估算时不显示下单时刻", () => {
     const booked = sampleOrder.service_eta;
     const live = { ...booked, duration_s: 120 };
     expect(deliveryEstimate("IN_TRIP", booked, live)).toMatchObject({
       minutes: 2,
-      basis: "实时预计",
+      basis: "剩余行程",
     });
     expect(deliveryEstimate("ACCEPTED", booked, live)?.basis).toBe(
-      "下单时预计",
+      "含接驾和载客时间",
+    );
+    expect(deliveryEstimate("ARRIVED", booked, live)?.basis).toBe(
+      "按现在上车出发",
     );
     expect(
-      deliveryEstimate("IN_TRIP", booked, { ...live, segment_type: "PICKUP" })
-        ?.basis,
-    ).toBe("下单时预计");
-    expect(deliveryEstimate("IN_TRIP", booked, null)?.basis).toBe("下单时预计");
+      deliveryEstimate("IN_TRIP", booked, { ...live, segment_type: "PICKUP" }),
+    ).toBeNull();
+    expect(deliveryEstimate("IN_TRIP", booked, null)).toBeNull();
+    expect(deliveryEstimate("DISPATCHING", booked)?.basis).toBe("下单时预计");
     expect(deliveryEstimate("CANCELLED", null, live)).toBeNull();
   });
   it("接驾与送达分别显示，缺失时间不能误报为零分钟", () => {

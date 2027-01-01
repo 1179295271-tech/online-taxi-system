@@ -65,7 +65,7 @@ def accepted(people):
 def provider(monkeypatch):
     monkeypatch.setattr(settings, "amap_web_service_key", SecretStr("test-provider"))
     stub = Mock(
-        side_effect=lambda a, b: ReferenceDriving(
+        side_effect=lambda a, b, **kwargs: ReferenceDriving(
             source="AMAP",
             polyline=[a.model_dump(), b.model_dump()],
             distance_m=1350,
@@ -156,6 +156,16 @@ def test_guidance_fresh_pickup_service_and_stale_locations(people, monkeypatch):
     assert current["stage"] == "PICKUP" and current["eta"]["segment_type"] == "PICKUP"
     assert current["route"]["source"] == "AMAP" and current["position_source"] == "REAL"
     assert current["eta"]["duration_s"] == 240
+    assert current["delivery_eta"]["duration_s"] == 480
+    pickup_call, service_call = stub.call_args_list
+    assert pickup_call.args[1] == service_call.args[0]
+    assert service_call.args[1].longitude == order["destination"]["longitude"]
+    assert all(call.kwargs["avoid_congestion"] for call in stub.call_args_list)
+    with SessionLocal.begin() as db:
+        db.get(RideOrder, int(order["id"])).status = "ARRIVED"
+    arrived = client.get(path, headers=people["PASSENGER"]).json()["data"]
+    assert arrived["eta"] is None and arrived["delivery_eta"]["duration_s"] == 240
+    assert stub.call_args.args == service_call.args
     with SessionLocal.begin() as db:
         row = db.get(RideOrder, int(order["id"]))
         row.status = "IN_TRIP"
@@ -163,14 +173,38 @@ def test_guidance_fresh_pickup_service_and_stale_locations(people, monkeypatch):
     location(people, order, longitude=117.2)
     service = client.get(path, headers=people["DRIVER"]).json()["data"]
     assert service["stage"] == "SERVICE" and service["deviation_m"] > 200
+    assert service["delivery_eta"] == service["eta"]
     assert "重新规划" in service["message"]
     calls = stub.call_count
     location(people, order, age=20)
     stale = client.get(path, headers=people["PASSENGER"]).json()["data"]
-    assert stale["stale"] and stale["eta"] is None
+    assert stale["stale"] and stale["eta"] is None and stale["delivery_eta"] is None
     assert stub.call_count == calls
     location(people, order, scoped=False)
     assert client.get(path, headers=people["PASSENGER"]).json()["data"]["position"] is None
+
+
+def test_delivery_prediction_follows_provider_and_preserves_pickup_on_partial_failure(
+    people, monkeypatch
+):
+    order = accepted(people)
+    location(people, order)
+    stub = provider(monkeypatch)
+    route = stub.side_effect
+    durations = iter([90, 300, 85, 450, 80, None])
+
+    def traffic(a, b, **kwargs):
+        duration = next(durations)
+        if duration is None:
+            raise amap.unavailable()
+        return route(a, b).model_copy(update={"duration_s": duration})
+
+    stub.side_effect = traffic
+    path = API + "/orders/" + order["id"] + "/guidance"
+    results = [client.get(path, headers=people["PASSENGER"]).json()["data"] for _ in range(3)]
+    assert [row["eta"]["duration_s"] for row in results] == [90, 85, 80]
+    assert [row["delivery_eta"]["duration_s"] for row in results[:2]] == [390, 535]
+    assert results[-1]["delivery_eta"] is None
 
 
 def test_guidance_provider_failure_and_state_change_do_not_publish_old_eta(people, monkeypatch):
@@ -182,7 +216,7 @@ def test_guidance_provider_failure_and_state_change_do_not_publish_old_eta(peopl
     failed = client.get(path, headers=people["PASSENGER"])
     assert failed.status_code == 200 and failed.json()["data"]["eta"] is None
 
-    def cancel_during_request(a, b):
+    def cancel_during_request(a, b, **kwargs):
         with SessionLocal.begin() as db:
             row = db.get(RideOrder, int(order["id"]))
             row.status = "CANCELLED"
@@ -198,7 +232,7 @@ def test_guidance_provider_failure_and_state_change_do_not_publish_old_eta(peopl
     stub.side_effect = cancel_during_request
     changed = client.get(path, headers=people["PASSENGER"]).json()["data"]
     assert changed["status"] == "CANCELLED" and changed["eta"] is None and changed["route"] is None
-    assert changed["position"] is None
+    assert changed["position"] is None and changed["delivery_eta"] is None
     terminal = client.get(path, headers=people["PASSENGER"]).json()["data"]
     assert terminal["position"] is None and terminal["position_source"] is None
 

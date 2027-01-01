@@ -31,6 +31,7 @@ class LiveGuidance(ContractModel):
     stale: bool
     route: RouteDTO | None
     eta: EtaDTO | None
+    delivery_eta: EtaDTO | None = None
     deviation_m: float | None
     message: str
 
@@ -48,6 +49,17 @@ def distance_to_route(point, points):
         t = max(0, min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy))) if dx or dy else 0
         best = min(best, ((ax + t * dx) ** 2 + (ay + t * dy) ** 2) ** 0.5)
     return round(best, 1)
+
+
+def road_eta(segment: SegmentType, duration: float, departure: datetime, updated: datetime) -> EtaDTO:
+    return EtaDTO(
+        segment_type=segment,
+        duration_s=duration,
+        estimated_arrival_at=departure + timedelta(seconds=duration),
+        method="AMAP",
+        model_version=None,
+        updated_at=updated,
+    )
 
 
 def guidance(db, user, identity):
@@ -106,6 +118,9 @@ def guidance(db, user, identity):
             for k in ("longitude", "latitude", "coord_system")
         }
     )
+    destination = PointDTO.model_validate(
+        {k: snapshot["destination"][k] for k in ("longitude", "latitude", "coord_system")}
+    )
     if stage == "SERVICE" and position:
         result.deviation_m = distance_to_route(
             position, RouteDTO.model_validate(snapshot["route"]).polyline
@@ -134,26 +149,53 @@ def guidance(db, user, identity):
         result.message = "地图服务未配置，暂无法计算实时接驾/剩余路线"
         return result
     try:
-        driving = amap.driving(MapPoint(**position.model_dump()), MapPoint(**target.model_dump()))
-        result.route = RouteDTO(
-            source="AMAP",
-            network_version=None,
-            from_node_id=None,
-            to_node_id=None,
-            edge_ids=[],
-            polyline=driving.polyline,
-            distance_m=driving.distance_m,
+        real = result.position_source == "REAL"
+        arrived = result.status == "ARRIVED"
+        start = target if arrived else position
+        end = destination if arrived else target
+        if end.coord_system != "GCJ02":
+            raise amap.unavailable()
+        driving = amap.driving(
+            MapPoint(**start.model_dump()), MapPoint(**end.model_dump()), avoid_congestion=real
         )
-        result.eta = EtaDTO(
-            segment_type=SegmentType(stage),
-            duration_s=driving.duration_s,
-            estimated_arrival_at=datetime.now(UTC) + timedelta(seconds=driving.duration_s),
-            method="AMAP",
-            model_version=None,
-            updated_at=driving.updated_at,
-        )
+        if not arrived:
+            result.route = RouteDTO(
+                source="AMAP",
+                network_version=None,
+                from_node_id=None,
+                to_node_id=None,
+                edge_ids=[],
+                polyline=[PointDTO.model_validate(point.model_dump()) for point in driving.polyline],
+                distance_m=driving.distance_m,
+            )
+            result.eta = road_eta(SegmentType(stage), driving.duration_s, now, driving.updated_at)
+        if real:
+            if result.status == "ACCEPTED" and destination.coord_system == "GCJ02":
+                try:
+                    onward = amap.driving(
+                        MapPoint(**target.model_dump()),
+                        MapPoint(**destination.model_dump()),
+                        avoid_congestion=True,
+                    )
+                except BusinessError:
+                    pass  # The independently available pickup ETA remains useful.
+                else:
+                    result.delivery_eta = road_eta(
+                        SegmentType.SERVICE,
+                        driving.duration_s + onward.duration_s,
+                        now,
+                        min(driving.updated_at, onward.updated_at),
+                    )
+            elif arrived or stage == "SERVICE":
+                result.delivery_eta = road_eta(
+                    SegmentType.SERVICE, driving.duration_s, now, driving.updated_at
+                )
         result.message = ("模拟位置 · " if result.position_source == "SIMULATED" else "") + (
-            "司机预计到达上车点" if stage == "PICKUP" else "按当前位置更新预计送达"
+            "司机已到达上车点"
+            if arrived
+            else "司机预计到达上车点"
+            if stage == "PICKUP"
+            else "按当前位置更新预计送达"
         )
         if result.deviation_m is not None and result.deviation_m > 200:
             result.message += "；当前位置偏离原路线，已重新规划，请核对行程"
@@ -163,7 +205,7 @@ def guidance(db, user, identity):
     db.expire_all()
     latest = owned(db, user.account, db.get(RideOrder, pk(db, identity), populate_existing=True))
     if latest.version != result.order_version:
-        result.route = result.eta = None
+        result.route = result.eta = result.delivery_eta = None
         result.position = result.position_at = result.position_source = None
         result.stale = True
         result.deviation_m = None
@@ -173,6 +215,6 @@ def guidance(db, user, identity):
         result.message = "订单状态已更新，请刷新行程"
     elif result.position_at and (datetime.now(UTC) - result.position_at).total_seconds() > 15:
         result.stale = True
-        result.route = result.eta = None
+        result.route = result.eta = result.delivery_eta = None
         result.message = "司机位置已过期，等待最新位置"
     return result

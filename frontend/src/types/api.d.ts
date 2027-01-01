@@ -2513,6 +2513,7 @@ export interface components {
         JsonValue: unknown;
         /** LiveGuidance */
         LiveGuidance: {
+            delivery_eta?: components["schemas"]["EtaDTO"] | null;
             /** Deviation M */
             deviation_m: number | null;
             eta: components["schemas"]["EtaDTO"] | null;

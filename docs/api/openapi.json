@@ -2635,6 +2635,16 @@
       "LiveGuidance": {
         "additionalProperties": false,
         "properties": {
+          "delivery_eta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtaDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "deviation_m": {
             "anyOf": [
               {
