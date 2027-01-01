@@ -2,8 +2,15 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import type { Types } from "../../api/http";
-import { driverInfo, hall, setOnline } from "../../api/driver";
+import { driverInfo, driverWorkspace, hall, setOnline } from "../../api/driver";
 import { acceptOrder, rejectOffer } from "../../api/order";
+import TripMap from "../../components/TripMap.vue";
+import DriverTracking from "../../components/DriverTracking.vue";
+import { useAuth } from "../../stores/auth";
+import {
+  dispatchPreference,
+  setDispatchPreference,
+} from "../../api/experience";
 
 const router = useRouter();
 const info = ref<Types["DriverProfileDTO"]>();
@@ -13,6 +20,22 @@ const message = ref("");
 const busy = ref(false);
 let timer: ReturnType<typeof setInterval> | undefined;
 const offerKeys = new Map<string, string>();
+const workspace = ref<Types["DriverWorkspace"]>();
+const auth = useAuth();
+const preference = ref<Types["DispatchPreference"]["mode"]>();
+async function changePreference(mode: Types["DispatchPreference"]["mode"]) {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    preference.value = (await setDispatchPreference(mode)).mode;
+    message.value = "接单偏好已生效";
+    await load();
+  } catch {
+    message.value = "切换失败，请先完成当前行程或处理待应答指派";
+  } finally {
+    busy.value = false;
+  }
+}
 
 async function respond(accept: boolean) {
   const offer = info.value?.pending_offer;
@@ -55,12 +78,23 @@ async function loadHall() {
 async function load() {
   try {
     info.value = await driverInfo();
+    workspace.value = await driverWorkspace();
+    if (workspace.value.scenario_id) {
+      board.value = undefined;
+      return;
+    }
+    preference.value = (await dispatchPreference()).mode;
     const usable = info.value.vehicles.filter(
       (v) => v.enabled && v.approval_status === "APPROVED",
     );
     if (!usable.some((v) => v.id === vehicle.value))
       vehicle.value = info.value.active_vehicle_id ?? usable[0]?.id ?? "";
-    if (info.value.online && !info.value.pending_offer) await loadHall();
+    if (
+      info.value.online &&
+      !info.value.pending_offer &&
+      preference.value !== "PLATFORM"
+    )
+      await loadHall();
     else board.value = undefined;
   } catch {
     /* shown by interceptor */
@@ -113,89 +147,207 @@ onMounted(() => {
 onUnmounted(() => clearInterval(timer));
 </script>
 <template>
-  <h1>司机工作台</h1>
-  <div class="columns" v-if="info">
+  <p>
+    <b>实际业务 · 司机端</b>
+    <RouterLink v-if="auth.demo" to="/driver/simulation"
+      >独立模拟场景 →</RouterLink
+    >
+  </p>
+  <section v-if="workspace?.scenario_id" class="panel">
+    <h2>当前账号仍在模拟场景中</h2>
+    <p>
+      模拟定位不会用于实际订单。请返回模拟场景完成行程并退出，再重新出车和开启真实定位。
+    </p>
+    <RouterLink to="/driver/simulation">返回已加入的模拟场景 →</RouterLink>
+  </section>
+  <div v-else class="driver-operations">
+    <h1>司机工作台</h1>
+    <DriverTracking />
     <section class="panel">
-      <h2>出车状态</h2>
-      <p>{{ info.online ? "已出车" : "未出车" }}</p>
+      <h2>附近叫车与司机地图</h2>
       <p>
-        资质审核　{{
-          info.qualification_status === "APPROVED" ? "已通过" : "未通过或待审核"
+        仅接收服务半径
+        {{ ((workspace?.radius_m ?? 5000) / 1000).toFixed(1) }}
+        公里内的实际订单；须出车并上传15秒内真实定位。无可用订单时保持空白。
+      </p>
+      <TripMap
+        v-if="workspace?.position?.source === 'REAL'"
+        auto-load
+        camera-key="real-driver"
+        :origin="workspace.position"
+        :position="workspace.position"
+        :position-stale="
+          Date.now() - Date.parse(workspace.position.collected_at) > 15000
+        "
+        :stops="
+          (board?.items ?? []).map((o) => ({
+            ...o.origin,
+            node_id: null,
+            coord_system: 'GCJ02' as const,
+            source: 'AMAP' as const,
+          }))
+        "
+      />
+      <p v-else>尚无真实定位，请出车并开启设备定位后查看地图。</p>
+      <RouterLink v-if="workspace?.active_order" to="/driver/trip"
+        >继续行程：{{ workspace.active_order.display_status }} ·
+        {{ workspace.active_order.origin.name }} →
+        {{ workspace.active_order.destination.name }} →</RouterLink
+      >
+    </section>
+    <section class="panel dispatch-settings">
+      <h2>接单方式</h2>
+      <div role="group" aria-label="常规接单方式">
+        <button
+          v-for="mode in ['PLATFORM', 'HALL', 'BOTH'] as const"
+          :key="mode"
+          :disabled="busy || !preference"
+          :aria-pressed="preference === mode"
+          @click="changePreference(mode)"
+        >
+          {{
+            mode === "PLATFORM"
+              ? "平台智能派单"
+              : mode === "HALL"
+                ? "自主抢单"
+                : "派单与抢单兼收"
+          }}
+        </button>
+      </div>
+      <small
+        >平台派单根据接驾道路距离、时间、评分和近期负载匹配；抢单模式不参与平台自动匹配。</small
+      >
+    </section>
+    <div class="columns" v-if="info">
+      <section class="panel">
+        <h2>出车状态</h2>
+        <p>{{ info.online ? "已出车" : "未出车" }}</p>
+        <p>
+          资质审核　{{
+            info.qualification_status === "APPROVED"
+              ? "已通过"
+              : "未通过或待审核"
+          }}
+        </p>
+        <p v-if="!info.online">
+          <label
+            >当班车辆　<select v-model="vehicle">
+              <option v-for="v of info.vehicles" :key="v.id" :value="v.id">
+                {{ v.plate_no }}
+              </option>
+            </select></label
+          >
+        </p>
+        <p>
+          <button
+            :disabled="
+              busy || !!info.pending_offer || (!info.online && !vehicle)
+            "
+            @click="toggle"
+          >
+            {{ info.online ? "收车" : "出车" }}
+          </button>
+        </p>
+        <p v-if="message">{{ message }}</p>
+        <p>
+          <RouterLink class="link" to="/driver/trip">进行中的行程</RouterLink>
+        </p>
+        <p>
+          <RouterLink class="link" to="/driver/income">我的收入</RouterLink>
+        </p>
+        <p>
+          <RouterLink class="link" to="/driver/reviews">我的评价</RouterLink>
+        </p>
+      </section>
+      <section class="panel">
+        <h2>我的车辆</h2>
+        <p v-for="v of info.vehicles" :key="v.id">{{ v.plate_no }}</p>
+        <p v-if="!info.vehicles.length">暂无启用车辆</p>
+      </section>
+    </div>
+    <section class="panel" v-if="info?.pending_offer">
+      <h2>等待应答的指派</h2>
+      <p>
+        {{ info.pending_offer.origin.name }} →
+        {{ info.pending_offer.destination.name }}
+      </p>
+      <p>预估 {{ info.pending_offer.estimated_fare }} 元</p>
+      <p v-if="info.pending_offer.appointment_at">
+        预约出发
+        {{
+          new Date(info.pending_offer.appointment_at).toLocaleString("zh-CN", {
+            timeZone: "Asia/Shanghai",
+          })
         }}
       </p>
-      <p v-if="!info.online">
-        <label
-          >当班车辆　<select v-model="vehicle">
-            <option v-for="v of info.vehicles" :key="v.id" :value="v.id">
-              {{ v.plate_no }}
-            </option>
-          </select></label
-        >
-      </p>
       <p>
-        <button
-          :disabled="busy || !!info.pending_offer || (!info.online && !vehicle)"
-          @click="toggle"
-        >
-          {{ info.online ? "收车" : "出车" }}
-        </button>
+        应答截止
+        {{
+          new Date(info.pending_offer.deadline).toLocaleTimeString("zh-CN", {
+            timeZone: "Asia/Shanghai",
+          })
+        }}
       </p>
-      <p v-if="message">{{ message }}</p>
-      <p>
-        <RouterLink class="link" to="/driver/trip">进行中的行程</RouterLink>
-      </p>
-      <p>
-        <RouterLink class="link" to="/driver/income">我的收入</RouterLink>
-      </p>
-      <p>
-        <RouterLink class="link" to="/driver/reviews">我的评价</RouterLink>
-      </p>
+      <button :disabled="busy" @click="respond(true)">接受指派</button>
+      <button :disabled="busy" @click="respond(false)">拒绝指派</button>
     </section>
-    <section class="panel">
-      <h2>我的车辆</h2>
-      <p v-for="v of info.vehicles" :key="v.id">{{ v.plate_no }}</p>
-      <p v-if="!info.vehicles.length">暂无启用车辆</p>
+    <section
+      class="panel"
+      v-if="
+        info && info.online && !info.pending_offer && preference !== 'PLATFORM'
+      "
+    >
+      <h2>听单大厅</h2>
+      <p v-if="!board">位置未更新或资格不足时无法查看可抢订单</p>
+      <template v-else>
+        <p v-if="!board.items.length">暂无可抢订单</p>
+        <ul>
+          <li v-for="o of board.items" :key="o.id">
+            {{ o.origin.name }} → {{ o.destination.name }}　预估
+            {{ o.estimated_fare ?? "—" }} 元　截止
+            {{ o.accept_deadline }}
+            <button :disabled="busy" @click="grab(o)">抢单</button>
+          </li>
+        </ul>
+      </template>
     </section>
   </div>
-  <section class="panel" v-if="info?.pending_offer">
-    <h2>等待应答的指派</h2>
-    <p>
-      {{ info.pending_offer.origin.name }} →
-      {{ info.pending_offer.destination.name }}
-    </p>
-    <p>预估 {{ info.pending_offer.estimated_fare }} 元</p>
-    <p v-if="info.pending_offer.appointment_at">
-      预约出发
-      {{
-        new Date(info.pending_offer.appointment_at).toLocaleString("zh-CN", {
-          timeZone: "Asia/Shanghai",
-        })
-      }}
-    </p>
-    <p>
-      应答截止
-      {{
-        new Date(info.pending_offer.deadline).toLocaleTimeString("zh-CN", {
-          timeZone: "Asia/Shanghai",
-        })
-      }}
-    </p>
-    <button :disabled="busy" @click="respond(true)">接受指派</button>
-    <button :disabled="busy" @click="respond(false)">拒绝指派</button>
-  </section>
-  <section class="panel" v-if="info && info.online && !info.pending_offer">
-    <h2>听单大厅</h2>
-    <p v-if="!board">位置未更新或资格不足时无法查看可抢订单</p>
-    <template v-else>
-      <p v-if="!board.items.length">暂无可抢订单</p>
-      <ul>
-        <li v-for="o of board.items" :key="o.id">
-          {{ o.origin.name }} → {{ o.destination.name }}　预估
-          {{ o.estimated_fare ?? "—" }} 元　截止
-          {{ o.accept_deadline }}
-          <button :disabled="busy" @click="grab(o)">抢单</button>
-        </li>
-      </ul>
-    </template>
-  </section>
 </template>
+<style scoped>
+.driver-operations {
+  margin-top: 28px;
+}
+.driver-operations summary {
+  cursor: pointer;
+  color: #71858d;
+  padding: 14px 0;
+}
+.dispatch-settings [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.driver-operations button:not(.link) {
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: #eef4f1;
+  color: #225f4d;
+  margin: 4px 8px 4px 0;
+  min-height: 42px;
+}
+.dispatch-settings button[aria-pressed="true"] {
+  background: #176e57;
+  color: white;
+  box-shadow: 0 2px 6px #176e5726;
+}
+.driver-operations button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.dispatch-settings small {
+  display: block;
+  color: #667b72;
+  line-height: 1.7;
+}
+</style>

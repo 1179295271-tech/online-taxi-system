@@ -14,6 +14,7 @@ const form = ref<RefundForm>({
 });
 const refundId = ref("");
 const ticketLabels: Record<Types["TicketType"], string> = {
+  REFUND: "退款申请",
   COMPLAINT: "投诉",
   NO_SHOW: "爽约",
   APPEAL: "申诉",

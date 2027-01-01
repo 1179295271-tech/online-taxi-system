@@ -35,6 +35,7 @@ class ReviewReceipt(ContractModel):
 
 
 class ReviewQuery(ContractModel):
+    mode: Literal["REAL", "SIMULATION", "ALL"] = "REAL"
     page: int = Field(default=1, ge=1, le=2_147_483_647)
     page_size: int = Field(default=20, ge=1, le=100)
 
@@ -78,6 +79,7 @@ class PublicTrip(ContractModel):
 
 
 class ExportQuery(ContractModel):
+    mode: Literal["REAL", "SIMULATION", "ALL"] = "REAL"
     format: Literal["csv", "pdf"]
     status: OrderStatus | None = None
     order_type: OrderType | None = None

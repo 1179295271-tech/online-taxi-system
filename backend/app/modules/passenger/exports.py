@@ -11,6 +11,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.http import BusinessError
@@ -102,6 +103,17 @@ def export_orders(db: Session, user: Principal, filters: ExportQuery) -> bytes:
         from_at=filters.from_at,
         to_at=filters.to_at,
     )
+    from app.modules.intelligent.models import CityScenario, RouteQuote
+
+    scene_quotes = select(RouteQuote.id).where(
+        RouteQuote.network_id.in_(select(CityScenario.network_id))
+    )
+    if filters.mode != "ALL":
+        query = query.where(
+            RideOrder.quote_id.in_(scene_quotes)
+            if filters.mode == "SIMULATION"
+            else ~RideOrder.quote_id.in_(scene_quotes)
+        )
     # Take one bounded snapshot instead of counting or loading full order details per row.
     result = db.execute(
         query.with_only_columns(

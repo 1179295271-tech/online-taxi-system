@@ -35,8 +35,15 @@ http.interceptors.response.use(
     const url = err.config?.url ?? "";
     if (
       !url.startsWith("/map/") &&
+      !url.startsWith("/city/") &&
+      !url.startsWith("/admin/map/") &&
+      !/^\/orders\/\d+\/(guidance|messages)$/.test(url) &&
+      !url.startsWith("/me/places") &&
+      url !== "/me/active-order" &&
+      url !== "/drivers/me/dispatch-preference" &&
+      url !== "/drivers/me/locations" &&
       !url.startsWith("/admin/algorithm-runs") &&
-      url !== "/quotes" &&
+      !url.startsWith("/quotes") &&
       url !== "/orders/export" &&
       !url.startsWith("/shares/") &&
       !/^\/orders\/\d+\/shares(?:\/\d+)?$/.test(url) &&
@@ -80,9 +87,12 @@ export async function privateImage(fileId: string): Promise<Blob> {
   ).data;
 }
 
-export async function mapImage(params: object): Promise<Blob> {
+export async function mapImage(params: object, admin = false): Promise<Blob> {
   return (
-    await http.get<Blob>("/map/static-map", { params, responseType: "blob" })
+    await http.get<Blob>(admin ? "/admin/map/static-map" : "/map/static-map", {
+      params,
+      responseType: "blob",
+    })
   ).data;
 }
 

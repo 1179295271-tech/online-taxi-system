@@ -1,5 +1,6 @@
 """D04 driver commands and one-time settlement use D03's transaction/dedup boundary."""
 
+from datetime import timedelta
 from decimal import Decimal
 
 from pydantic import ValidationError
@@ -14,7 +15,7 @@ from app.modules.driver.models import DriverProfile, QualificationSubmission, Ve
 from app.modules.driver.service import driver_eligibility
 from app.modules.intelligent.eta import EtaService, HistoricalBasis
 from app.modules.intelligent.models import RouteQuote
-from app.modules.intelligent.schemas import RouteDTO, SegmentType
+from app.modules.intelligent.schemas import EtaDTO, EtaMethod, RouteDTO, SegmentType
 
 from . import promotions
 from .fare import FareService
@@ -28,7 +29,15 @@ from .service import active, conflict, emit, execute, lock
 
 
 def command(
-    db: Session, principal: Principal, order_id: str, body: OrderCommand, key: str, event: OrderEvent
+    db: Session,
+    principal: Principal,
+    order_id: str,
+    body: OrderCommand,
+    key: str,
+    event: OrderEvent,
+    *,
+    before_locked=None,
+    after_locked=None,
 ) -> OrderDTO:
     if principal.account.role != Role.DRIVER:
         raise BusinessError(403, "FORBIDDEN", "仅履约司机可执行行程命令")
@@ -55,6 +64,8 @@ def command(
         if driver.busy_order_id != order.id:
             raise conflict(order, "司机执行占用与订单不一致，请核查")
         now = utcnow()
+        if before_locked is not None:
+            before_locked(db, order, now)
         previous_time = {
             OrderEvent.ARRIVE: order.accepted_at,
             OrderEvent.START: order.arrived_at,
@@ -130,9 +141,19 @@ def command(
                 basis = HistoricalBasis.model_validate(raw) if raw else None
             except ValidationError:
                 basis = None
-            eta = EtaService.from_db(db, route.network_version, basis).predict(
-                route, aware(now), SegmentType.SERVICE
-            )
+            if route.source == "AMAP":
+                # Retain the quoted provider estimate; never do network I/O under order locks.
+                eta = EtaDTO.model_validate(quote.locations_json["eta"])
+                eta = eta.model_copy(
+                    update={
+                        "estimated_arrival_at": aware(now) + timedelta(seconds=eta.duration_s),
+                        "method": EtaMethod.AMAP,
+                    }
+                )
+            else:
+                eta = EtaService.from_db(db, route.network_version, basis).predict(
+                    route, aware(now), SegmentType.SERVICE
+                )
             order.service_eta_json = eta.model_dump(mode="json")
             if eta.estimated_arrival_at is not None:
                 order.estimated_end_at = naive(eta.estimated_arrival_at)
@@ -153,6 +174,8 @@ def command(
         if changed.rowcount != 1:
             raise conflict(order)
         db.refresh(order)
+        if after_locked is not None:
+            after_locked(db, order, now)
         # C05 records a new service baseline after START; never re-time a pickup
         # location into a service point or carry its accumulated distance forward.
         emit(

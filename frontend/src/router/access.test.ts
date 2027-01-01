@@ -3,6 +3,12 @@ import { redirect } from "./access";
 it("guests sign in first", () => {
   expect(redirect(undefined, "/admin")).toBe("/login");
 });
+it("默认角色首页保持实际业务，独立模拟路由受角色保护", () => {
+  expect(redirect("DRIVER", "/driver/simulation")).toBe(true);
+  expect(redirect("PASSENGER", "/driver/simulation")).toBe("/passenger");
+  expect(redirect("PASSENGER", "/passenger/simulation", true)).toBe(true);
+  expect(redirect("DRIVER", "/passenger/simulation", true)).toBe("/driver");
+});
 it("keeps role workspaces separate", () => {
   expect(redirect("DRIVER", "/admin")).toBe("/driver");
   expect(redirect("ADMIN", "/orders")).toBe("/admin");

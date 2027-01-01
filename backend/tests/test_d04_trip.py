@@ -58,6 +58,25 @@ def started(actors):
     return order
 
 
+def test_amap_start_preserves_provider_duration_and_rebases_arrival(actors, clock):
+    order = create(actors).json()["data"]
+    with SessionLocal.begin() as db:
+        quoted = db.get(RouteQuote, int(order["quote_id"]))
+        snapshot = dict(quoted.locations_json)
+        snapshot["route"] = dict(snapshot["route"], source="AMAP")
+        snapshot["eta"] = dict(snapshot["eta"], method="AMAP", duration_s=480, model_version=None)
+        quoted.locations_json = snapshot
+    order = command(actors, order, "accept").json()["data"]
+    for action in ("arrive", "start"):
+        response = step(actors, order, action)
+        assert response.status_code == 200, response.text
+        order = response.json()["data"]
+    assert order["service_eta"]["method"] == "AMAP"
+    assert order["service_eta"]["duration_s"] == 480
+    arrival = datetime.fromisoformat(order["service_eta"]["estimated_arrival_at"])
+    assert arrival == clock[0].replace(tzinfo=UTC) + timedelta(seconds=480)
+
+
 def sample(
     actors,
     order,

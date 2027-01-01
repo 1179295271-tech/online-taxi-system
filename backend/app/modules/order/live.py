@@ -1,0 +1,178 @@
+"""Authorized live guidance. Provider I/O never runs inside a write transaction."""
+
+from datetime import UTC, datetime, timedelta
+from itertools import pairwise
+from math import cos, radians
+from typing import Literal
+
+from pydantic import AwareDatetime
+
+from app.common.contracts import ContractModel, Identifier
+from app.core.config import settings
+from app.core.http import BusinessError
+from app.integrations.amap import service as amap
+from app.integrations.amap.schemas import MapPoint
+from app.modules.driver.models import DriverLocation
+from app.modules.intelligent.models import DemoJourney, RouteQuote
+from app.modules.intelligent.schemas import EtaDTO, PointDTO, RouteDTO, SegmentType
+
+from .models import RideOrder
+from .read import aware, owned, pk
+
+
+class LiveGuidance(ContractModel):
+    order_id: Identifier
+    order_version: int
+    status: str
+    stage: Literal["PICKUP", "SERVICE"] | None
+    position: PointDTO | None
+    position_at: AwareDatetime | None
+    position_source: Literal["REAL", "SIMULATED"] | None
+    stale: bool
+    route: RouteDTO | None
+    eta: EtaDTO | None
+    deviation_m: float | None
+    message: str
+
+
+def distance_to_route(point, points):
+    if len(points) < 2:
+        return None
+    factor = 111195
+    scale = cos(radians(point.latitude))
+    best = float("inf")
+    for a, b in pairwise(points):
+        ax, ay = (a.longitude - point.longitude) * factor * scale, (a.latitude - point.latitude) * factor
+        bx, by = (b.longitude - point.longitude) * factor * scale, (b.latitude - point.latitude) * factor
+        dx, dy = bx - ax, by - ay
+        t = max(0, min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy))) if dx or dy else 0
+        best = min(best, ((ax + t * dx) ** 2 + (ay + t * dy) ** 2) ** 0.5)
+    return round(best, 1)
+
+
+def guidance(db, user, identity):
+    order = owned(db, user.account, db.get(RideOrder, pk(db, identity)))
+    snapshot = db.get(RouteQuote, order.quote_id).locations_json
+    stage = (
+        "PICKUP"
+        if order.status in ("ACCEPTED", "ARRIVED")
+        else "SERVICE"
+        if order.status == "IN_TRIP"
+        else None
+    )
+    location = db.get(DriverLocation, order.driver_id) if order.driver_id else None
+    valid = (
+        stage is not None
+        and location is not None
+        and location.order_id == order.id
+        and location.coord_system == "GCJ02"
+    )
+    position = (
+        PointDTO(
+            longitude=float(location.longitude), latitude=float(location.latitude), coord_system="GCJ02"
+        )
+        if valid
+        else None
+    )
+    position_at = aware(location.collected_at) if valid else None
+    now = datetime.now(UTC)
+    stale = (
+        not position_at
+        or (now - position_at).total_seconds() > 15
+        or position_at > now + timedelta(seconds=5)
+        or (valid and (now - aware(location.received_at)).total_seconds() > 15)
+    )
+    result = LiveGuidance(
+        order_id=identity,
+        order_version=order.version,
+        status=order.status,
+        stage=stage,
+        position=position,
+        position_at=position_at,
+        position_source=location.source if valid else None,
+        stale=stale,
+        route=None,
+        eta=None,
+        deviation_m=None,
+        message="行程未开始或已结束"
+        if stage is None
+        else "等待司机上传最新位置"
+        if stale
+        else "正在规划道路路线",
+    )
+    target = PointDTO.model_validate(
+        {
+            k: snapshot["origin" if stage == "PICKUP" else "destination"][k]
+            for k in ("longitude", "latitude", "coord_system")
+        }
+    )
+    if stage == "SERVICE" and position:
+        result.deviation_m = distance_to_route(
+            position, RouteDTO.model_validate(snapshot["route"]).polyline
+        )
+    demo = db.get(DemoJourney, order.id) if settings.app_env != "production" else None
+    if demo and stage is not None and result.position_source == "SIMULATED":
+        from .demo_journey import remaining_route
+
+        if not stale:
+            result.route = remaining_route(demo)
+        result.message = (
+            "分步演示 · 模拟车辆沿已确认路线移动；暂停时停靠，下一步需手动推进。"
+            if not stale
+            else "演示采样已中断，请检查本地订单扫描任务"
+        )
+        db.commit()
+        return result
+    # Release the authentication/read transaction before provider network calls.
+    db.commit()
+    if stage is None or stale:
+        return result
+    if target.coord_system != "GCJ02":
+        result.message = "目标坐标与高德坐标系不一致，无法生成实时路线"
+        return result
+    if not settings.amap_web_service_key:
+        result.message = "地图服务未配置，暂无法计算实时接驾/剩余路线"
+        return result
+    try:
+        driving = amap.driving(MapPoint(**position.model_dump()), MapPoint(**target.model_dump()))
+        result.route = RouteDTO(
+            source="AMAP",
+            network_version=None,
+            from_node_id=None,
+            to_node_id=None,
+            edge_ids=[],
+            polyline=driving.polyline,
+            distance_m=driving.distance_m,
+        )
+        result.eta = EtaDTO(
+            segment_type=SegmentType(stage),
+            duration_s=driving.duration_s,
+            estimated_arrival_at=datetime.now(UTC) + timedelta(seconds=driving.duration_s),
+            method="AMAP",
+            model_version=None,
+            updated_at=driving.updated_at,
+        )
+        result.message = ("模拟位置 · " if result.position_source == "SIMULATED" else "") + (
+            "司机预计到达上车点" if stage == "PICKUP" else "按当前位置更新预计送达"
+        )
+        if result.deviation_m is not None and result.deviation_m > 200:
+            result.message += "；当前位置偏离原路线，已重新规划，请核对行程"
+    except BusinessError:
+        result.message = "实时道路路线暂不可用，保留原行程；请稍后刷新"
+    # A cancellation/end during the external request invalidates this response.
+    db.expire_all()
+    latest = owned(db, user.account, db.get(RideOrder, pk(db, identity), populate_existing=True))
+    if latest.version != result.order_version:
+        result.route = result.eta = None
+        result.position = result.position_at = result.position_source = None
+        result.stale = True
+        result.deviation_m = None
+        result.stage = None
+        result.status = latest.status
+        result.order_version = latest.version
+        result.message = "订单状态已更新，请刷新行程"
+    elif result.position_at and (datetime.now(UTC) - result.position_at).total_seconds() > 15:
+        result.stale = True
+        result.route = result.eta = None
+        result.message = "司机位置已过期，等待最新位置"
+    return result

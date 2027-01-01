@@ -16,6 +16,14 @@ with sync_playwright() as p:
     page.goto("http://127.0.0.1:5173")
     button = lambda name: page.get_by_role("button", name=name, exact=True)
     button("乘客").wait_for()
+    for width, height in [(1440, 900), (1366, 768), (390, 844), (375, 667)]:
+        page.set_viewport_size({"width": width, "height": height})
+        card = page.locator(".auth-card").bounding_box()
+        assert card and abs(card["x"] + card["width"] / 2 - width / 2) < 2
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.get_by_label("手机号码", exact=True).is_visible()
+        assert page.get_by_label("密码", exact=True).is_visible()
+    page.set_viewport_size({"width": 1390, "height": 880})
 
     for route in ("注册", "登录"):
         page.get_by_role("link", name=route, exact=True).click()

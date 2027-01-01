@@ -1,0 +1,1031 @@
+.rider-shell {
+  --orange: #ff7b3d;
+  position: relative;
+  min-height: calc(100dvh - 76px);
+  background: #edf1f6;
+  overflow: hidden;
+}
+.rider-top {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 76px;
+  padding: 0 5%;
+  background: #fffaf7;
+  border: none;
+}
+.rider-brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.rider-brand b {
+  font-size: 21px;
+  letter-spacing: 1px;
+}
+.rider-brand small {
+  color: #a29691;
+  font-size: 12px;
+  margin-left: 12px;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  background: #ff7b3d;
+  color: white;
+  width: 34px;
+  height: 34px;
+  font-size: 20px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+.rider-user {
+  color: #7e7470;
+  font-size: 13px;
+  text-decoration: none;
+  box-shadow: none;
+}
+.rider-user span {
+  margin-left: 10px;
+}
+.rider-map-area {
+  height: calc(100dvh - 152px);
+  min-height: 600px;
+  position: relative;
+}
+.rider-map {
+  height: 100%;
+}
+.map-city-row {
+  position: absolute;
+  top: 22px;
+  left: 4%;
+  right: 4%;
+  z-index: 3;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  pointer-events: none;
+}
+.map-city-row > * {
+  pointer-events: auto;
+}
+.city-pill {
+  border-radius: 30px;
+  padding: 9px 17px;
+  background: #fff;
+  color: #394651;
+  font-size: 16px;
+  box-shadow: 0 3px 12px #2d40560b;
+}
+.city-pill span {
+  margin-left: 12px;
+}
+.nearby-pill {
+  color: #758892;
+  background: #fffffff0;
+  font-size: 12px;
+  padding: 6px 11px;
+  border-radius: 20px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.nearby-pill i {
+  background: #30b28d;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.location-label {
+  position: absolute;
+  left: 60%;
+  top: 39%;
+  background: white;
+  min-width: 190px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px #3a506d16;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+.location-label span {
+  display: block;
+  color: #34aa85;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.location-label b {
+  font-size: 15px;
+}
+.location-label i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2eb48b;
+  bottom: -15px;
+  left: calc(50% - 4px);
+  box-shadow: 0 0 0 4px #ffffffbb;
+}
+.location-label:after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 5px);
+  bottom: -6px;
+  border-top: 7px solid #fff;
+  border-right: 7px solid transparent;
+  border-left: 7px solid transparent;
+}
+.map-action-stack {
+  position: absolute;
+  right: 4%;
+  top: 48%;
+  display: grid;
+  gap: 12px;
+  z-index: 3;
+}
+.map-action-stack > * {
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 5px 20px #374e6510;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: #395267;
+  box-shadow: none;
+}
+.map-action-stack svg {
+  width: 23px;
+  height: 23px;
+}
+.map-data-note {
+  position: absolute;
+  right: 20px;
+  bottom: 12px;
+  font-size: 10px;
+  color: #718a96;
+  background: #ffffffe0;
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+.map-loading {
+  height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  color: #8c9ba7;
+}
+.map-loading svg {
+  width: 40px;
+}
+.map-loading h2 {
+  font-size: 17px;
+}
+.map-loading button {
+  color: #dd763c;
+}
+.rider-sheet {
+  position: absolute;
+  z-index: 4;
+  top: 105px;
+  left: 4%;
+  width: 380px;
+  max-width: calc(100% - 32px);
+  background: #fff;
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: 0 10px 45px #20354c14;
+  max-height: calc(100dvh - 205px);
+  overflow-y: auto;
+}
+.sheet-handle {
+  display: none;
+}
+.home-intro {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.home-intro > span {
+  color: #e8864e;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+.home-intro > b {
+  font-size: 22px;
+  font-weight: 700;
+  color: #292f38;
+}
+.pickup-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #969da3;
+  text-align: left;
+  width: 100%;
+  padding: 5px 0 18px;
+}
+.pickup-line b {
+  color: #469c83;
+  font-weight: 500;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pickup-line > span {
+  margin-left: auto;
+  font-size: 20px;
+}
+.point-green,
+.point-orange {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #32ac88;
+  flex-shrink: 0;
+}
+.point-orange {
+  background: #ff8a51;
+}
+.destination-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fcfcfd;
+  border: 1.5px solid #f5a17b;
+  border-radius: 30px;
+  width: 100%;
+  padding: 17px 18px;
+  font-size: 23px;
+  font-weight: 700;
+}
+.destination-search svg {
+  width: 25px;
+  height: 25px;
+}
+.destination-search i {
+  font-size: 25px;
+  font-weight: 400;
+  margin-left: auto;
+  color: #f48c5d;
+}
+.home-shortcuts {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 24px;
+  padding-top: 17px;
+  border-top: 1px solid #f4f4f5;
+  gap: 10px;
+}
+.home-shortcuts a {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #6d737a;
+  font-size: 11px;
+  text-decoration: none;
+  box-shadow: none;
+}
+.home-shortcuts svg {
+  width: 18px;
+  height: 18px;
+}
+.rider-notice,
+.booking-recovery {
+  z-index: 10;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 85px;
+  width: min(90%, 620px);
+  background: #fff1e7;
+  color: #ad643c;
+  font-size: 12px;
+  padding: 12px 16px;
+  border: 1px solid #f0d4bb;
+  border-radius: 9px;
+  box-shadow: 0 4px 18px #49342112;
+}
+.rider-notice button,
+.booking-recovery button {
+  text-decoration: underline;
+  margin-left: 12px;
+}
+.booking-recovery {
+  top: 140px;
+  background: #fff8e8;
+}
+.city-dialog {
+  z-index: 12;
+  position: absolute;
+  left: 4%;
+  top: 140px;
+  width: min(420px, 92%);
+  border: 1px solid #eceef1;
+  padding: 24px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 10px 60px #26394f26;
+}
+.city-dialog h3 {
+  margin: 0 0 18px;
+  font-size: 19px;
+}
+.city-dialog form {
+  display: flex;
+  gap: 10px;
+}
+.city-dialog input {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #e9e9ec;
+  border-radius: 9px;
+  padding: 10px;
+}
+.city-dialog form button {
+  white-space: nowrap;
+}
+.city-dialog > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 20px 0;
+}
+.city-dialog > div button {
+  background: #f7f8fa;
+  padding: 9px 5px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.text-muted {
+  font-size: 12px;
+  color: #9ca3aa;
+}
+.sheet-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.sheet-title h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.sheet-title > span,
+.sheet-title a {
+  font-size: 11px;
+  color: #959ca3;
+  box-shadow: none;
+  text-decoration: none;
+}
+.back-link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #6f7780;
+  font-size: 12px;
+}
+.back-link svg {
+  width: 16px;
+  height: 16px;
+}
+.address-fields {
+  background: #f7f8fa;
+  padding: 5px 12px;
+  border-radius: 12px;
+}
+.address-fields label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+}
+.address-fields label:first-child {
+  border-bottom: 1px solid #e9ebee;
+}
+.address-fields select,
+.address-fields input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 12px 0;
+  font-size: 14px;
+  outline: none;
+}
+.address-fields .focused {
+  color: #de783e;
+}
+.rider-address-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #eeeeef;
+  padding: 9px 12px;
+  border-radius: 9px;
+  margin: 16px 0;
+}
+.rider-address-search svg {
+  width: 17px;
+  color: #a6adb4;
+}
+.rider-address-search input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  font-size: 12px;
+  background: transparent;
+}
+.rider-address-search button {
+  font-size: 12px;
+  white-space: nowrap;
+  color: #e88042;
+}
+.suggested-places {
+  margin: 8px 0 16px;
+}
+.suggested-places > button {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 12px 0;
+  border-bottom: 1px solid #f5f5f5;
+}
+.suggested-places svg {
+  width: 18px;
+  color: #abb1b8;
+}
+.suggested-places b {
+  font-size: 13px;
+  font-weight: 500;
+}
+.suggested-places small {
+  display: block;
+  font-size: 10px;
+  color: #a6aeb6;
+  margin-top: 3px;
+}
+.suggested-places > button > span {
+  margin-left: auto;
+  color: #b4bac0;
+  font-size: 11px;
+}
+.place-note {
+  font-size: 10px;
+  color: #a5adb5;
+}
+.ride-solid {
+  background: linear-gradient(110deg, #ff9352, #ff7137);
+  color: #fff;
+  border-radius: 10px;
+  padding: 12px 18px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: none;
+}
+.ride-solid.full {
+  width: 100%;
+}
+.choosing-cars .rider-sheet {
+  width: 460px;
+}
+.compact-route {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #f7f8fa;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 11px;
+}
+.compact-route > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cars-intro {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 13px;
+}
+.cars-intro b {
+  font-size: 17px;
+}
+.cars-intro small {
+  color: #b1a59c;
+  font-size: 11px;
+}
+.vehicle-choices {
+  display: grid;
+  gap: 5px;
+}
+.vehicle-choices > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 12px 8px;
+  min-height: 93px;
+  border: 1.5px solid transparent;
+  border-radius: 13px;
+  background: #fff;
+  width: 100%;
+}
+.vehicle-choices > button.chosen {
+  border-color: #ffb48e;
+  background: #fffaf6;
+}
+.vehicle-choices .product-car {
+  width: 65px;
+}
+.vehicle-info {
+  flex: 1;
+  min-width: 0;
+}
+.vehicle-info b {
+  font-size: 15px;
+  display: block;
+}
+.vehicle-info small {
+  display: block;
+  font-size: 10px;
+  color: #a7a5a3;
+  margin-top: 5px;
+}
+.vehicle-info em {
+  display: inline-block;
+  font-size: 9px;
+  color: #e59160;
+  background: #fff1e7;
+  font-style: normal;
+  margin-top: 4px;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.vehicle-price {
+  display: grid;
+  text-align: right;
+  white-space: nowrap;
+  gap: 4px;
+}
+.vehicle-price > span {
+  font-size: 10px;
+  color: #a0a3a6;
+}
+.vehicle-price strong {
+  font-size: 23px;
+  color: #282c33;
+  font-weight: 600;
+}
+.vehicle-price small {
+  font-size: 9px;
+  color: #f1844a;
+}
+.vehicle-price del {
+  color: #b6bbc0;
+  margin-right: 3px;
+}
+.car-radio {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid #c8cbd0;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 13px;
+}
+.chosen .car-radio {
+  background: #ff8547;
+  border-color: #ff8547;
+}
+.coupon-applied {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #fff7ed;
+  border-radius: 9px;
+  padding: 11px;
+  margin: 15px 0;
+}
+.coupon-applied > span {
+  color: #ff8955;
+  border: 1px solid #ffc8a8;
+  font-size: 12px;
+  border-radius: 5px;
+  padding: 1px 4px;
+}
+.coupon-applied b {
+  display: block;
+  font-size: 11px;
+  color: #b3825d;
+  font-weight: 500;
+}
+.coupon-applied small {
+  font-size: 9px;
+  color: #bf9b7e;
+}
+.coupon-applied em {
+  font-size: 10px;
+  color: #df8b4d;
+  font-style: normal;
+  margin-left: auto;
+}
+.rider-fare-detail {
+  color: #a4a9b0;
+  font-size: 11px;
+  margin-bottom: 15px;
+}
+.rider-fare-detail dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 12px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  gap: 5px;
+}
+.rider-fare-detail dd {
+  text-align: right;
+}
+.rider-fare-detail p {
+  font-size: 10px;
+}
+.booking-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #f1f2f4;
+}
+.booking-bottom > div {
+  display: grid;
+  gap: 2px;
+}
+.booking-bottom small {
+  color: #a0a6ad;
+  font-size: 10px;
+}
+.booking-bottom strong {
+  color: #2c3039;
+  font-size: 26px;
+  line-height: 1.3;
+}
+.booking-bottom button {
+  flex: 1;
+  max-width: 220px;
+  height: 49px;
+  font-size: 17px;
+  border-radius: 26px;
+}
+.price-loading {
+  color: #9a9fa6;
+  padding: 20px 0;
+  text-align: center;
+  font-size: 12px;
+}
+.price-warning {
+  font-size: 11px;
+  color: #b78049;
+}
+.price-warning button {
+  text-decoration: underline;
+}
+.driver-matched {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  padding: 12px 0 20px;
+}
+.match-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #fff0e4;
+  color: #e28645;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+}
+.driver-matched h3 {
+  font-size: 16px;
+  margin: 0 0 3px;
+}
+.driver-matched p {
+  font-size: 12px;
+  color: #9ca3aa;
+  margin: 0;
+}
+.active-route {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid #f2f3f4;
+  border-bottom: 1px solid #f2f3f4;
+  padding: 17px 0;
+}
+.active-route span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.active-footer {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-top: 20px;
+  flex-wrap: wrap;
+}
+.active-footer > span {
+  font-size: 11px;
+  color: #969da4;
+  flex: 1;
+}
+.active-footer b {
+  color: #e38c50;
+  font-size: 20px;
+}
+.active-footer > button {
+  font-size: 11px;
+  color: #969da4;
+}
+.rider-map .map > svg > g:first-of-type rect:first-child {
+  fill: #e8edf5;
+}
+.rider-map .map {
+  background: #e9eef6;
+}
+.rider-map .map > svg > g:first-of-type > g > path:first-child {
+  stroke: #b7e5ef;
+}
+.rider-map .map > svg > g:first-of-type > g > path {
+  stroke-width: 10px;
+}
+.rider-map .fleet-car svg {
+  width: 25px;
+  height: 25px;
+}
+.rider-map .map:has(.fleet-car) .fleet-car {
+  margin: 0;
+}
+@media (min-width: 1450px) {
+  .rider-sheet {
+    left: max(4%, calc((100% - 1320px) / 2));
+  }
+  .map-city-row {
+    left: max(4%, calc((100% - 1320px) / 2));
+  }
+  .rider-top {
+    padding-left: max(4%, calc((100% - 1320px) / 2));
+  }
+}
+@media (max-width: 760px) {
+  .rider-top {
+    min-height: 56px;
+    padding: 0 18px;
+  }
+  .rider-brand b {
+    font-size: 18px;
+  }
+  .rider-brand small {
+    display: none;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 17px;
+    border-radius: 9px;
+  }
+  .rider-user {
+    font-size: 11px;
+  }
+  .rider-map-area {
+    height: calc(100dvh - 126px);
+    min-height: 560px;
+  }
+  .rider-map .map {
+    height: 100%;
+  }
+  .rider-sheet,
+  .choosing-cars .rider-sheet {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+    max-width: 100%;
+    margin-top: -250px;
+    border-radius: 26px 26px 0 0;
+    padding: 11px 20px 24px;
+    max-height: none;
+    overflow-y: visible;
+    min-height: 250px;
+  }
+  .sheet-handle {
+    display: block;
+    width: 35px;
+    height: 4px;
+    border-radius: 4px;
+    background: #e6e9ed;
+    margin: 0 auto 17px;
+  }
+  .home-intro {
+    margin-bottom: 15px;
+  }
+  .home-intro > span {
+    display: none;
+  }
+  .home-intro > b {
+    font-size: 17px;
+  }
+  .pickup-line {
+    padding-bottom: 14px;
+  }
+  .destination-search {
+    padding: 15px 17px;
+    font-size: 23px;
+  }
+  .home-shortcuts {
+    margin-top: 16px;
+    padding-top: 15px;
+  }
+  .home-shortcuts a {
+    font-size: 11px;
+  }
+  .location-label {
+    left: 50%;
+    top: 40%;
+    min-width: 150px;
+  }
+  .map-city-row {
+    top: 17px;
+    left: 18px;
+    right: 18px;
+    gap: 9px;
+  }
+  .city-pill {
+    font-size: 14px;
+    padding: 7px 13px;
+  }
+  .nearby-pill {
+    margin-left: auto;
+    font-size: 10px;
+  }
+  .map-action-stack {
+    top: 53%;
+    right: 18px;
+  }
+  .map-action-stack > * {
+    width: 39px;
+    height: 39px;
+    border-radius: 10px;
+  }
+  .map-action-stack > *:last-child {
+    display: none;
+  }
+  .map-data-note {
+    bottom: 255px;
+    right: 12px;
+    font-size: 9px;
+  }
+  .rider-shell:has(.address-fields) .rider-sheet {
+    margin-top: -360px;
+  }
+  .choosing-cars .rider-sheet {
+    margin-top: -345px;
+  }
+  .choosing-cars .rider-map-area {
+    height: 650px;
+    min-height: 0;
+  }
+  .rider-shell:has(.driver-matched) .rider-sheet {
+    margin-top: -330px;
+  }
+  .rider-notice {
+    top: 64px;
+  }
+  .city-dialog {
+    top: 113px;
+    left: 4%;
+  }
+  .vehicle-choices > button {
+    padding: 11px 6px;
+    gap: 6px;
+  }
+  .vehicle-choices .product-car {
+    width: 61px;
+  }
+  .vehicle-price strong {
+    font-size: 23px;
+  }
+  .cars-intro {
+    margin-top: 16px;
+  }
+  .rider-map .map > svg {
+    opacity: 0.95;
+  }
+}
+@media (max-width: 359px) {
+  .rider-sheet {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .vehicle-info b {
+    font-size: 13px;
+  }
+  .vehicle-choices .product-car {
+    width: 47px;
+  }
+  .vehicle-price small {
+    font-size: 8px;
+  }
+  .home-shortcuts {
+    gap: 5px;
+  }
+  .home-shortcuts svg {
+    width: 15px;
+  }
+  .car-radio {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.location-status {
+  position: absolute;
+  z-index: 3;
+  top: 72px;
+  right: 4%;
+  max-width: min(80%, 420px);
+  padding: 5px 10px;
+  background: #fffffff0;
+  border-radius: 7px;
+  color: #66887c;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.location-status a {
+  pointer-events: auto;
+  text-decoration: underline;
+}
+.place-actions {
+  display: flex;
+  gap: 12px;
+  margin: 12px 0;
+}
+.place-actions button {
+  background: #fff1e7;
+  color: #bd5b23;
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+.suggested-places {
+  max-height: 240px;
+  overflow: auto;
+}
+.route-estimate {
+  font-size: 12px;
+  color: #33735e;
+  background: #edf7f1;
+  padding: 10px;
+  border-radius: 8px;
+}
+.map-picking .rider-sheet {
+  display: none;
+}
+.map-pick-banner {
+  position: absolute;
+  z-index: 6;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  padding: 14px;
+  border-radius: 12px;
+  width: min(90%, 440px);
+  box-shadow: 0 4px 24px #0002;
+  font-size: 13px;
+}
+.map-pick-banner button {
+  display: block;
+  margin-top: 8px;
+  color: #d46a30;
+}

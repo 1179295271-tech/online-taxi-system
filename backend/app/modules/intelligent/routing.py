@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.http import BusinessError
 
-from .models import RoadEdge, RoadNetwork, RoadNode
+from .models import CityScenario, RoadEdge, RoadNetwork, RoadNode
 from .schemas import PlaceDTO, PointDTO, RouteDTO, RouteSource
 
 
@@ -62,6 +62,10 @@ class RouteService:
         query = select(RoadNetwork).filter_by(enabled=True)
         if version is not None:
             query = query.filter_by(version_tag=version)
+        else:
+            query = query.where(~RoadNetwork.id.in_(select(CityScenario.network_id)))
+            # Provider endpoint registries are not a routable graph.
+            query = query.where(RoadNetwork.version_tag != "amap-driving-v1")
         network = db.scalar(query.order_by(RoadNetwork.id.desc()).limit(1))
         if network is None:
             raise BusinessError(503, "ROUTE_UNAVAILABLE", "暂无可用路网，请稍后重试")

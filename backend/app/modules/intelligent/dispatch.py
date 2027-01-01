@@ -48,6 +48,7 @@ class Network:
     graph: RouteService
     eta: EtaService
     synthetic: bool
+    provider: bool = False
 
 
 def match(
@@ -60,6 +61,7 @@ def match(
     *,
     selector: Callable = assign,
     algorithm_version: str = ALGORITHM,
+    reference_pairs: dict | None = None,
 ) -> DispatchResult:
     """Rows are ordered by deadline/id, drivers by id. Timings are seconds per stage."""
     started = perf_counter()
@@ -67,6 +69,15 @@ def match(
     trees = {}
     routes = {}
     for version, network in networks.items():
+        if network.provider:
+            for candidate in drivers:
+                source = f"driver:{candidate.driver_id}"
+                for order in demands:
+                    pair = (order.order_id, candidate.driver_id)
+                    if order.network == version and pair in (reference_pairs or {}):
+                        sources[version, candidate.driver_id] = source
+                        routes[version, source, order.target] = reference_pairs[pair][0]
+            continue
         graph = network.graph
         for candidate in drivers:
             targets = {
@@ -96,7 +107,15 @@ def match(
     estimates = {
         key: networks[key[0]].eta.predict(route, now, SegmentType.PICKUP)
         for key, route in routes.items()
+        if not networks[key[0]].provider
     }
+    for order in demands:
+        for candidate in drivers:
+            pair = order.order_id, candidate.driver_id
+            if pair in (reference_pairs or {}):
+                estimates[order.network, f"driver:{candidate.driver_id}", order.target] = (
+                    reference_pairs[pair][1]
+                )
     timings["prediction"] = perf_counter() - started
 
     started = perf_counter()
@@ -114,6 +133,8 @@ def match(
                 blocked[reason] += 1
             elif order.network not in networks:
                 blocked["NETWORK_UNAVAILABLE"] += 1
+            elif networks[order.network].provider and (source is None or key not in routes):
+                blocked["PICKUP_ROUTE_UNAVAILABLE"] += 1
             elif source is None:
                 blocked["NODE_NOT_MATCHED"] += 1
             elif key not in routes:

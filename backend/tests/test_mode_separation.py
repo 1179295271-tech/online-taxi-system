@@ -1,0 +1,292 @@
+"""Real supply and simulator commands stay in their own workspaces."""
+# ruff: noqa: F811
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import delete, select
+from test_city_dispatch import API, actors, book, call, client, fleet  # noqa: F401
+from test_live_experience import provider
+
+from app.db.session import SessionLocal
+from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
+from app.modules.intelligent.models import DemoJourney, RoadNetwork, RoadNode
+from app.modules.order import demo_journey, observation, payment, service, trip
+from app.modules.order.models import PaymentRecord, RequestDedup, SettlementEntry, TripSample
+from app.modules.passenger.models import Review
+
+
+@pytest.fixture(autouse=True)
+def cleanup(fleet):
+    with SessionLocal() as db:
+        preference = db.get(DriverProfile, fleet["ids"][2]).dispatch_preference
+    yield
+    from app.main import app
+    from app.modules.order import router
+
+    app.dependency_overrides.pop(router.available_payment_port, None)
+    from sqlalchemy import update
+
+    from app.modules.intelligent.models import RouteQuote
+    from app.modules.order.models import (
+        DispatchOffer,
+        OrderStatusLog,
+        OutboxEvent,
+        PromotionHold,
+        RideOrder,
+    )
+
+    with SessionLocal.begin() as db:
+        db.execute(
+            delete(RequestDedup).where(RequestDedup.action.in_(("review.submit", "payment.initiate")))
+        )
+        db.execute(update(DriverProfile).values(busy_order_id=None, pending_offer_id=None))
+        db.get(DriverProfile, fleet["ids"][2]).dispatch_preference = preference
+        for model in (
+            Review,
+            SettlementEntry,
+            PaymentRecord,
+            TripSample,
+            DemoJourney,
+            DispatchOffer,
+            OrderStatusLog,
+            OutboxEvent,
+            PromotionHold,
+            RideOrder,
+            RouteQuote,
+        ):
+            db.execute(delete(model))
+        identity = db.scalar(select(RoadNetwork.id).where(RoadNetwork.version_tag == "amap-driving-v1"))
+        if identity:
+            db.execute(delete(RoadNode).where(RoadNode.network_id == identity))
+            db.execute(delete(RoadNetwork).where(RoadNetwork.id == identity))
+
+
+def create_empty(fleet):
+    return call(
+        fleet,
+        "/city/scenarios",
+        {
+            "city": "天津",
+            "center": {"longitude": 117.1, "latitude": 39.1, "coord_system": "GCJ02"},
+            "drivers": 0,
+            "mode": "HALL",
+            "automatic": False,
+        },
+        status=201,
+    )
+
+
+def get(fleet, path, role="PASSENGER", **params):
+    response = client.get(API + path, headers=fleet[role], params=params)
+    assert response.status_code == 200, response.text
+    return response.json()["data"]
+
+
+def test_empty_scene_join_driver_controls_own_full_trip_and_leave(fleet, monkeypatch, tmp_path):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "amap_web_service_key", None)
+    with SessionLocal.begin() as db:
+        db.get(DriverProfile, fleet["ids"][2]).dispatch_preference = "HALL"
+    scene = create_empty(fleet)
+    assert scene["drivers"] == [] and not scene["automatic"]
+    path, order = book(fleet, scene)
+    assert order["scenario_id"] == scene["id"]
+    assert get(fleet, "/me/active-order") is None
+    assert get(fleet, "/me/active-order", mode="SIMULATION")["id"] == order["id"]
+    assert get(fleet, "/orders")["total"] == 0
+    assert get(fleet, "/orders", mode="SIMULATION")["total"] == 1
+    scene = call(fleet, "/city/join", {"scenario_id": scene["id"]}, role="DRIVER")
+    driver = next(d for d in scene["drivers"] if not d["simulated"])
+    assert driver["preference"] == "HALL"
+    # Rejoining is idempotent and doesn't reset a driver's live trip.
+    assert len(call(fleet, "/city/join", {"scenario_id": scene["id"]}, role="DRIVER")["drivers"]) == 1
+    scene = call(
+        fleet,
+        path + "/respond",
+        {
+            "driver_id": driver["id"],
+            "order_id": order["id"],
+            "expected_version": order["version"],
+            "action": "ACCEPT",
+        },
+        role="DRIVER",
+    )
+    state = get(fleet, path + "/journeys/" + order["id"])
+
+    def step(action, role="DRIVER", status=200):
+        nonlocal state
+        body = {
+            "action": action,
+            "order_id": order["id"],
+            "expected_version": state["order"]["version"],
+            "expected_revision": state["revision"],
+        }
+        result = call(fleet, path + "/journey-step", body, role=role, status=status)
+        if status == 200:
+            state = result
+        return result
+
+    step("PREPARE", role="PASSENGER", status=403)
+    now = [datetime.now(UTC).replace(tzinfo=None) + timedelta(seconds=1)]
+    for module in (demo_journey, service, trip, observation, payment):
+        monkeypatch.setattr(module, "utcnow", lambda: now[0])
+    step("PREPARE")
+    step("MOVE")
+
+    def finish():
+        nonlocal state
+        for _ in range(100):
+            now[0] += timedelta(seconds=5)
+            with SessionLocal() as db:
+                demo_journey.scan(db)
+            state = get(fleet, path + "/journeys/" + order["id"])
+            if not state["moving"]:
+                return
+        pytest.fail("journey did not finish segment")
+
+    finish()
+    step("ARRIVE")
+    step("START")
+    call(fleet, "/city/leave", role="DRIVER", status=409)
+    for _ in range(4):
+        step("MOVE")
+        finish()
+    step("END")
+    assert state["order"]["status"] == "WAIT_PAYMENT"
+    assert state["order"]["observation_source"] == "SIMULATED"
+    from app.integrations.payment.adapter import TestPaymentAdapter
+    from app.main import app
+    from app.modules.order import router
+
+    app.dependency_overrides[router.available_payment_port] = lambda: TestPaymentAdapter(
+        tmp_path / "channel.db"
+    )
+    with SessionLocal() as db:
+        rating = db.get(DriverProfile, fleet["ids"][2]).rating
+    paid = call(fleet, "/orders/" + order["id"] + "/payments", {"channel": "TEST"}, status=201)
+    assert paid["status"] == "SUCCEEDED"
+    call(
+        fleet, "/orders/" + order["id"] + "/reviews", {"score": 5, "content": "双端模拟验收"}, status=201
+    )
+    assert get(fleet, "/drivers/me/income", role="DRIVER")["summary"]["entry_count"] == 0
+    assert (
+        get(fleet, "/drivers/me/income", role="DRIVER", mode="SIMULATION")["summary"]["entry_count"] == 1
+    )
+    assert get(fleet, "/drivers/me/reviews", role="DRIVER")["total"] == 0
+    assert get(fleet, "/drivers/me/reviews", role="DRIVER", mode="SIMULATION")["total"] == 1
+    with SessionLocal() as db:
+        assert db.get(DriverProfile, fleet["ids"][2]).rating == rating
+    call(fleet, "/city/leave", role="DRIVER")
+    workspace = get(fleet, "/drivers/me/workspace", role="DRIVER")
+    assert workspace["scenario_id"] is None and workspace["position"] is None
+    assert not get(fleet, "/drivers/me", role="DRIVER")["online"]
+    assert get(fleet, "/drivers/me/dispatch-preference", role="DRIVER")["mode"] == "HALL"
+    with SessionLocal.begin() as db:
+        db.execute(delete(TripSample))
+        db.execute(delete(DemoJourney))
+
+
+def real_location(fleet, *, source="REAL", age=0, longitude=117.101):
+    with SessionLocal.begin() as db:
+        row = db.get(DriverLocation, fleet["ids"][2])
+        if row is None:
+            row = DriverLocation(driver_id=fleet["ids"][2])
+            db.add(row)
+        row.longitude, row.latitude = longitude, 39.1
+        row.source, row.coord_system = source, "GCJ02"
+        row.collected_at = row.received_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(
+            seconds=age
+        )
+
+
+def test_nearby_only_fresh_real_qualified_idle_supply_and_no_scene_accounts(fleet):
+    scene = create_empty(fleet)
+
+    def visible():
+        return get(fleet, "/map/nearby-vehicles", longitude=117.1, latitude=39.1)["vehicles"]
+
+    real_location(fleet)
+    assert len(visible()) == 1
+    assert set(visible()[0]) == {"id", "position", "vehicle_type_id"}
+    real_location(fleet, source="SIMULATED")
+    assert not visible()
+    real_location(fleet, age=20)
+    assert not visible()
+    real_location(fleet, longitude=118)
+    assert not visible()
+    real_location(fleet)
+    call(fleet, "/city/join", {"scenario_id": scene["id"]}, role="DRIVER")
+    real_location(fleet)  # A forged fresh REAL row still cannot expose a scene member.
+    assert not visible()
+    response = client.post(
+        API + "/drivers/me/locations",
+        headers=fleet["DRIVER"],
+        json={
+            "longitude": 117.1,
+            "latitude": 39.1,
+            "coord_system": "GCJ02",
+            "source": "REAL",
+            "collected_at": datetime.now(UTC).isoformat(),
+        },
+    )
+    assert response.status_code == 409
+    call(fleet, "/city/leave", role="DRIVER")
+
+
+def test_regular_hall_and_accept_enforce_same_radius_and_real_source(fleet, monkeypatch):
+    provider(monkeypatch)
+    with SessionLocal.begin() as db:
+        driver = db.get(DriverProfile, fleet["ids"][2])
+        driver.dispatch_preference = "HALL"
+        kind = db.get(Vehicle, fleet["ids"][3]).vehicle_type_id
+    quoted = call(
+        fleet,
+        "/quotes/driving",
+        {
+            "origin": {
+                "name": "实际起点",
+                "longitude": 117.1,
+                "latitude": 39.1,
+                "coord_system": "GCJ02",
+            },
+            "destination": {
+                "name": "实际终点",
+                "longitude": 117.108,
+                "latitude": 39.1,
+                "coord_system": "GCJ02",
+            },
+            "vehicle_type_id": str(kind),
+            "departure_at": datetime.now(UTC).isoformat(),
+        },
+        status=201,
+    )
+    order = call(fleet, "/orders", {"quote_id": quoted["quote_id"], "type": "IMMEDIATE"}, status=201)
+    body = {"expected_version": order["version"]}
+    for source, longitude in [("SIMULATED", 117.101), ("REAL", 118)]:
+        real_location(fleet, source=source, longitude=longitude)
+        assert not get(fleet, "/drivers/me/hall", role="DRIVER")["items"]
+        call(fleet, "/orders/" + order["id"] + "/accept", body, role="DRIVER", status=409)
+    real_location(fleet)
+    assert len(get(fleet, "/drivers/me/hall", role="DRIVER")["items"]) == 1
+    accepted = call(fleet, "/orders/" + order["id"] + "/accept", body, role="DRIVER")
+    assert accepted["status"] == "ACCEPTED" and accepted["scenario_id"] is None
+    call(
+        fleet,
+        "/orders/" + order["id"] + "/cancel",
+        {"expected_version": accepted["version"], "reason": "验证完成"},
+    )
+    # The shared fixture removes quotes before deleting this provider endpoint registry.
+    with SessionLocal.begin() as db:
+        from app.modules.intelligent.models import RouteQuote
+        from app.modules.order.models import OrderStatusLog, OutboxEvent, RideOrder
+
+        db.execute(delete(OutboxEvent))
+        db.execute(delete(OrderStatusLog))
+        db.execute(delete(RideOrder))
+        db.execute(delete(RouteQuote))
+        identity = db.scalar(select(RoadNetwork.id).where(RoadNetwork.version_tag == "amap-driving-v1"))
+        if identity:
+            db.execute(delete(RoadNode).where(RoadNode.network_id == identity))
+            db.execute(delete(RoadNetwork).where(RoadNetwork.id == identity))

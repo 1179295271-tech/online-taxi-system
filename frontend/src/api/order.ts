@@ -1,10 +1,17 @@
 import { get, post, type Types } from "./http";
-export const createQuote = (body: Types["QuoteRequest"]) =>
-  post<Types["QuoteDTO"]>("/quotes", body);
+export const createQuote = (
+  body: Types["QuoteRequest"],
+  provider: "SELF_DIJKSTRA" | "AMAP" = "SELF_DIJKSTRA",
+) =>
+  post<Types["QuoteDTO"]>(
+    provider === "AMAP" ? "/quotes/driving" : "/quotes",
+    body,
+  );
 export const orders = (page = 1) =>
   get<Types["Page_OrderSummary_"]>("/orders", { page });
 
 export type OrderFilters = {
+  mode?: "REAL" | "SIMULATION" | "ALL";
   page?: number;
   page_size?: number;
   status?: Types["OrderStatus"];

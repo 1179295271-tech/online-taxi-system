@@ -5,6 +5,26 @@ const meta = { passengerOnly: true };
 
 export const passengerRoutes: RouteRecordRaw[] = [
   {
+    path: "/passenger/simulation",
+    component: () => import("../views/passenger/Simulation.vue"),
+    meta,
+  },
+  {
+    path: "/passenger/me",
+    component: () => import("../views/passenger/Me.vue"),
+    meta,
+  },
+  {
+    path: "/passenger/after-sales",
+    component: () => import("../views/passenger/AfterSales.vue"),
+    meta,
+  },
+  {
+    path: "/passenger/simulator",
+    component: () => import("../views/passenger/Simulator.vue"),
+    meta,
+  },
+  {
     path: "/share",
     component: () => import("../views/passenger/SharedTrip.vue"),
   },
@@ -13,7 +33,11 @@ export const passengerRoutes: RouteRecordRaw[] = [
     component: () => import("../views/passenger/Tickets.vue"),
     meta,
   },
-  { path: "/passenger", component: planner, meta },
+  {
+    path: "/passenger",
+    component: () => import("../views/passenger/RideHome.vue"),
+    meta,
+  },
   {
     path: "/passenger/contacts",
     component: () => import("../views/passenger/Contacts.vue"),
@@ -22,12 +46,24 @@ export const passengerRoutes: RouteRecordRaw[] = [
   {
     path: "/passenger/reservation",
     component: planner,
-    props: { reservation: true },
+    props: { reservation: true, regular: true },
     meta,
   },
   {
     path: "/passenger/history",
     component: () => import("../views/passenger/History.vue"),
+    meta,
+  },
+  {
+    path: "/passenger/book",
+    component: planner,
+    props: { regular: true },
+    meta,
+  },
+  {
+    path: "/passenger/book-reservation",
+    component: planner,
+    props: { regular: true, reservation: true },
     meta,
   },
   {

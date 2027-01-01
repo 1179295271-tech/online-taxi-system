@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 from pydantic import AwareDatetime
@@ -10,6 +10,7 @@ from app.core.http import BusinessError, Page, Result, error_responses, ok
 from app.integrations.payment.adapter import get_payment_port
 
 from . import payment, refund, schedule, service, trip
+from .driving_quote import driving_quote
 from .ports import PaymentPort
 from .quote import create_quote
 from .read import get_order, list_orders
@@ -47,6 +48,17 @@ def quote(request: Request, body: QuoteRequest, db: DB, account=passenger_access
     return ok(request, create_quote(db, account.id, body))
 
 
+@router.post(
+    "/quotes/driving",
+    status_code=201,
+    response_model=Result[QuoteDTO],
+    responses=error_responses(403, 409, 422, 503),
+    summary="高德实际道路报价，供常规即时和预约下单",
+)
+def road_quote(request: Request, body: QuoteRequest, db: DB, account=passenger_access):
+    return ok(request, driving_quote(db, account.id, body))
+
+
 Key = Annotated[IdempotencyKey, Header(alias="Idempotency-Key")]
 
 
@@ -65,6 +77,7 @@ def orders(
     order_type: OrderType | None = None,
     from_at: Annotated[AwareDatetime | None, Query(alias="from")] = None,
     to_at: Annotated[AwareDatetime | None, Query(alias="to")] = None,
+    mode: Literal["REAL", "SIMULATION", "ALL"] = "REAL",
     account=access,
 ):
     return ok(
@@ -78,6 +91,7 @@ def orders(
             order_type=order_type,
             from_at=from_at,
             to_at=to_at,
+            mode=mode,
         ),
     )
 

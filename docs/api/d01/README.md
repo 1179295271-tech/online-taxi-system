@@ -55,6 +55,8 @@ OrderCommand 包含 expected_version，取消增加 reason，接单增加可空 
 
 同点路线允许 distance_m=0、edge_ids=[]。UNAVAILABLE ETA 的时长/到达/模型版本均为 null；RF 必须带模型版本；HISTORICAL 不冒充 RF。能报价的 QuoteDTO 必须有可用载客 ETA。D02 仍需判断出发时刻、报价有效期、可达性与规则。
 
+城市真实地址报价新增 `EtaMethod.AMAP`，表示高德驾车规划提供的预计时长，不带 RF 模型版本。与 `route.source=AMAP` 一起写入报价和订单快照；普通 `/quotes` 仍使用自主 Dijkstra 与 RF/历史均速。开始行程按实际上车时间重新计算到达时刻，保留供应商时长及其更新时间。共享 `/map/reference-driving` 仍仅提供参考数据，不能由前端直接提交金额。
+
 FareDTO 校验显示分项加舍入调整后与应付总额一致，实际账单与预估的差额单列。计价公式仍由 FareService 实现，契约校验不能代替规则验证。
 
 ## 本次范围和确认状态

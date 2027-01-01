@@ -16,13 +16,18 @@ import {
 import { useOrderDetail } from "./useOrderDetail";
 import SharePanel from "./SharePanel.vue";
 import OrderBill from "./OrderBill.vue";
+import LiveTrip from "../../components/LiveTrip.vue";
+import TripSupport from "../../components/TripSupport.vue";
 
 const route = useRoute();
 const auth = useAuth();
 const sample = computed(() => auth.demo && route.params.id === "example");
 const back = computed(() => ({
   path: "/passenger/history",
-  query: historyQuery(historySearch(route.query), pageNumber(route.query.page)),
+  query: {
+    ...historyQuery(historySearch(route.query), pageNumber(route.query.page)),
+    mode: order.value?.scenario_id ? "SIMULATION" : undefined,
+  },
 }));
 const {
   order,
@@ -79,6 +84,9 @@ const positionAgeText = computed(() => {
   </p>
   <p v-if="loading && !data" role="status">正在加载订单…</p>
   <div v-if="data" class="columns">
+    <div v-if="!sample && order" class="panel">
+      <LiveTrip :order="order" /><TripSupport :order="order" />
+    </div>
     <section class="panel">
       <div class="row">
         <h2 aria-live="polite">
@@ -97,6 +105,11 @@ const positionAgeText = computed(() => {
       <small v-else-if="polling">每 3 秒自动刷新行程状态</small>
       <p v-if="sample">固定示例，以下均为模拟数据，不会生成真实行程。</p>
       <p v-else-if="data.simulated" class="simulation">含教学模拟数据</p>
+      <RouterLink
+        v-if="!sample && order?.scenario_id"
+        to="/passenger/simulation"
+        >模拟场景订单 · 返回乘客模拟页面 →</RouterLink
+      >
       <small v-if="data.status === 'SCHEDULED'">
         将于 {{ time(data.dispatch_at) }} 自动开始派单（预约出发前 15
         分钟），开始前可随时取消。

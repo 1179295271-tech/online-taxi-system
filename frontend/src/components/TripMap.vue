@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import type { MapStop, Point } from "../types/passenger";
 import { mapPort } from "../api/map";
-import { samePoint, viewport } from "./mapGeometry";
+import { mapImage } from "../api/http";
+import { useAuth } from "../stores/auth";
+import { samePoint, viewport, camera, imagePlacement } from "./mapGeometry";
+import { useMapNavigation } from "../composables/mapNavigation";
+import { covers } from "../composables/mapFrames";
+import { decodeMapImage, useMapFrame } from "../composables/mapPresentation";
+import MapVehicle from "./MapVehicle.vue";
 
 const props = defineProps<{
   origin?: Point;
@@ -11,10 +17,38 @@ const props = defineProps<{
   reference?: Point[];
   stops?: MapStop[];
   selecting?: "起点" | "终点";
+  drivers?: {
+    id: string;
+    name: string;
+    position: Point;
+    state: "IDLE" | "BUSY" | "OFFERED" | "OFFLINE";
+  }[];
+  autoLoad?: boolean;
+  immersive?: boolean;
+  position?: Point;
+  positionStale?: boolean;
+  cameraKey?: string;
 }>();
 const emit = defineEmits<{ pick: [stop: MapStop]; point: [point: Point] }>();
-const online = ref(false),
-  offset = ref(0),
+const auth = useAuth();
+const mapElement = ref<HTMLElement>();
+const size = ref({ width: 640, height: 400 });
+let observer: ResizeObserver | undefined;
+onMounted(() => {
+  if (!props.immersive || !mapElement.value) return;
+  observer = new ResizeObserver(([entry]) => {
+    const { width, height } = entry!.contentRect;
+    if (!width || !height) return;
+    const scale = Math.min(640 / width, 1024 / height, 1);
+    size.value = {
+      width: Math.max(100, Math.round(width * scale)),
+      height: Math.max(100, Math.round(height * scale)),
+    };
+  });
+  observer.observe(mapElement.value);
+});
+onUnmounted(() => observer?.disconnect());
+const online = ref(!!props.autoLoad),
   image = ref(""),
   loading = ref(false),
   failed = ref(false);
@@ -28,7 +62,7 @@ const compact = computed(
     (!props.reference?.length ||
       viewport([...props.stops, ...props.reference]).zoom >= 15),
 );
-const view = computed(() =>
+const fitted = computed(() =>
   viewport(
     [
       ...(compact.value ? (props.stops ?? []) : []),
@@ -36,42 +70,195 @@ const view = computed(() =>
       ...(props.destination ? [props.destination] : []),
       ...(props.route ?? []),
       ...(props.reference ?? []),
+      ...(props.drivers?.length && !props.origin
+        ? [...(props.stops ?? []), ...props.drivers.map((d) => d.position)]
+        : []),
     ],
-    online.value ? offset.value : 0,
+    0,
+    size.value.width,
+    size.value.height,
   ),
 );
-const bounds = computed(() =>
-  online.value ? JSON.stringify([view.value.center, view.value.zoom]) : "",
+const initialFrame = computed(() =>
+  props.origin && !props.destination
+    ? camera(
+        props.origin,
+        props.immersive ? 15 : fitted.value.zoom,
+        size.value.width,
+        size.value.height,
+      )
+    : fitted.value,
 );
-watch(bounds, async (key, _, onCleanup) => {
-  image.value = "";
-  loading.value = !!key;
-  if (!key) return;
-  let active = true,
-    url = "";
-  onCleanup(() => {
-    active = false;
-    if (url) URL.revokeObjectURL(url);
-  });
-  try {
-    const blob = await mapPort.static_map(view.value.center, view.value.zoom);
-    if (active) {
-      url = URL.createObjectURL(blob);
-      image.value = url;
-    }
-  } catch {
-    if (active) fallback();
-  } finally {
-    if (active) loading.value = false;
-  }
+const stableFrame = useMapFrame(initialFrame, () => props.cameraKey);
+const navigation = useMapNavigation(stableFrame);
+const { view, dragging } = navigation;
+const loadedFrame = ref<ReturnType<typeof camera>>();
+const imageTransform = computed(() => {
+  if (!loadedFrame.value) return undefined;
+  const placement = imagePlacement(view.value, loadedFrame.value);
+  return {
+    left: `${(placement.left / size.value.width) * 100}%`,
+    top: `${(placement.top / size.value.height) * 100}%`,
+    width: `${(placement.width / size.value.width) * 100}%`,
+    height: `${(placement.height / size.value.height) * 100}%`,
+  };
 });
+const bounds = computed(() =>
+  online.value
+    ? JSON.stringify([view.value.center, view.value.zoom, size.value])
+    : "",
+);
+const frames = new Map<
+  string,
+  { url: string; frame: ReturnType<typeof camera> }
+>();
+let sequence = 0;
+watch(
+  [bounds, dragging],
+  ([key, moving], _, onCleanup) => {
+    const current = ++sequence;
+    let cancelled = false;
+    loading.value = !!key;
+    if (!key) {
+      loading.value = false;
+      frames.forEach(({ url }) => URL.revokeObjectURL(url));
+      frames.clear();
+      image.value = "";
+      loadedFrame.value = undefined;
+      return;
+    }
+    if (
+      moving ||
+      (loadedFrame.value && covers(loadedFrame.value, view.value))
+    ) {
+      loading.value = false;
+      return;
+    }
+    const frame = camera(
+      view.value.center,
+      view.value.zoom,
+      Math.min(1024, size.value.width + 320),
+      Math.min(1024, size.value.height + 320),
+    );
+    const frameKey = JSON.stringify([
+      frame.center,
+      frame.zoom,
+      frame.width,
+      frame.height,
+    ]);
+    const saved = frames.get(frameKey);
+    if (saved) {
+      image.value = saved.url;
+      loadedFrame.value = saved.frame;
+      loading.value = false;
+      failed.value = false;
+      return;
+    }
+    const timer = window.setTimeout(
+      async () => {
+        try {
+          const blob =
+            auth.user?.role === "ADMIN"
+              ? await mapImage(
+                  {
+                    ...frame.center,
+                    zoom: frame.zoom,
+                    width: frame.width,
+                    height: frame.height,
+                  },
+                  true,
+                )
+              : await mapPort.static_map(frame.center, frame.zoom, {
+                  width: frame.width,
+                  height: frame.height,
+                });
+          if (cancelled || current !== sequence) return;
+          const url = await decodeMapImage(blob);
+          if (cancelled || current !== sequence) {
+            URL.revokeObjectURL(url);
+            return;
+          }
+          frames.set(frameKey, { url, frame });
+          if (frames.size > 16) {
+            const oldest = frames.keys().next().value!;
+            URL.revokeObjectURL(frames.get(oldest)!.url);
+            frames.delete(oldest);
+          }
+          image.value = url;
+          loadedFrame.value = frame;
+          failed.value = false;
+        } catch {
+          if (!cancelled && current === sequence) failed.value = true;
+        } finally {
+          if (!cancelled && current === sequence) loading.value = false;
+        }
+      },
+      image.value ? 80 : 0,
+    );
+    onCleanup(() => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    });
+  },
+  { immediate: true },
+);
+onUnmounted(() => {
+  sequence++;
+  frames.forEach(({ url }) => URL.revokeObjectURL(url));
+});
+watch(
+  () =>
+    props.cameraKey ??
+    JSON.stringify([props.origin, props.destination, props.route]),
+  () => navigation.reset(),
+);
+let suppressClick = false;
+function local(event: { clientX: number; clientY: number }) {
+  const box = mapElement.value!.getBoundingClientRect();
+  return {
+    x: (size.value.width * (event.clientX - box.left)) / box.width,
+    y: (size.value.height * (event.clientY - box.top)) / box.height,
+  };
+}
+function pointerDown(event: PointerEvent) {
+  if (event.button !== 0 || (event.target as Element).closest("button")) return;
+  mapElement.value?.setPointerCapture(event.pointerId);
+  navigation.begin(event.pointerId, local(event));
+}
+function pointerMove(event: PointerEvent) {
+  navigation.move(event.pointerId, local(event));
+}
+function pointerEnd(event: PointerEvent) {
+  suppressClick = navigation.end(event.pointerId);
+  if (mapElement.value?.hasPointerCapture(event.pointerId))
+    mapElement.value.releasePointerCapture(event.pointerId);
+}
+let wheelAt = 0;
+function wheel(event: WheelEvent) {
+  if (Date.now() - wheelAt < 120) return;
+  wheelAt = Date.now();
+  navigation.zoomBy(event.deltaY < 0 ? 1 : -1, local(event));
+}
+function zoomBy(delta: number) {
+  navigation.zoomBy(delta);
+}
+function recenter() {
+  navigation.reset(props.origin);
+}
+defineExpose({ recenter });
+watch(
+  () => props.autoLoad,
+  (value) => {
+    if (value) online.value = true;
+  },
+);
 function fallback() {
   failed.value = true;
   online.value = false;
 }
 function toggle() {
   failed.value = false;
-  offset.value = 0;
+  navigation.reset();
   online.value = !online.value;
 }
 function path(points: Point[]) {
@@ -83,18 +270,27 @@ function path(points: Point[]) {
     .join(" ");
 }
 function pick(event: MouseEvent) {
-  if (!image.value || !props.selecting) return;
+  if (suppressClick) {
+    suppressClick = false;
+    return;
+  }
+  if ((!image.value && !props.drivers) || !props.selecting) return;
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
   emit(
     "point",
     view.value.point(
-      (640 * (event.clientX - box.left)) / box.width,
-      (400 * (event.clientY - box.top)) / box.height,
+      (size.value.width * (event.clientX - box.left)) / box.width,
+      (size.value.height * (event.clientY - box.top)) / box.height,
     ),
   );
 }
 const pins = computed(() =>
-  (compact.value ? (props.stops ?? []) : []).map((stop) => ({
+  (props.immersive
+    ? []
+    : compact.value || props.drivers
+      ? (props.stops ?? [])
+      : []
+  ).map((stop) => ({
     stop,
     ...view.value.pixel(stop),
   })),
@@ -104,26 +300,52 @@ const markers = computed(() =>
     p ? { ...view.value.pixel(p), label: i ? "终" : "起" } : null,
   ),
 );
+const streetPins = computed(() =>
+  (props.stops ?? []).slice(0, 9).map((p) => view.value.pixel(p)),
+);
 </script>
 <template>
-  <div class="tools">
+  <div class="tools" v-if="!immersive">
     <span
-      >{{ online ? "高德地图" : compact ? "校园预设示意图" : "坐标示意图" }} ·
-      GCJ02</span
+      >{{
+        online
+          ? "高德地图"
+          : drivers
+            ? "城市模拟示意图"
+            : compact
+              ? "校园预设示意图"
+              : "坐标示意图"
+      }}
+      · GCJ02</span
     >
     <button class="link" @click="toggle">
       {{ online ? "返回示意图" : "加载高德底图" }}
     </button>
   </div>
   <div
+    ref="mapElement"
     class="map"
-    :class="{ interactive: image && selecting }"
+    :class="{ interactive: image && selecting, immersive, dragging }"
+    @pointerdown="pointerDown"
+    @pointermove="pointerMove"
+    @pointerup="pointerEnd"
+    @pointercancel="pointerEnd"
+    @lostpointercapture="pointerEnd"
+    @wheel.prevent="wheel"
+    @dblclick.prevent="navigation.zoomBy(1, local($event))"
     @click="pick"
     role="group"
     :aria-label="selecting ? '在地图上选择' + selecting : '行程路线'"
   >
-    <img v-if="image" :src="image" alt="高德地图" @error="fallback" />
-    <svg viewBox="0 0 640 400" aria-hidden="true">
+    <img
+      v-if="image"
+      :src="image"
+      :style="imageTransform"
+      draggable="false"
+      alt="高德地图"
+      @error="fallback"
+    />
+    <svg :viewBox="`0 0 ${size.width} ${size.height}`" aria-hidden="true">
       <g v-if="!image">
         <defs>
           <pattern
@@ -142,7 +364,7 @@ const markers = computed(() =>
             />
           </pattern>
         </defs>
-        <rect width="640" height="400" fill="url(#blocks)" />
+        <rect :width="size.width" :height="size.height" fill="url(#blocks)" />
         <g v-if="compact">
           <path
             d="M-14 72Q88 155 206 80T368 12"
@@ -162,9 +384,18 @@ const markers = computed(() =>
             fill="none"
           />
           <path
-            v-for="pin in pins"
-            :key="pin.stop.name"
-            :d="'M0 ' + pin.y + 'H640M' + pin.x + ' 0V400'"
+            v-for="(pin, i) in immersive ? streetPins : pins"
+            :key="i"
+            :d="
+              'M0 ' +
+              pin.y +
+              'H' +
+              size.width +
+              'M' +
+              pin.x +
+              ' 0V' +
+              size.height
+            "
             stroke="#fffdf6"
             stroke-width="15"
           />
@@ -194,7 +425,7 @@ const markers = computed(() =>
         stroke-width="4"
         stroke-dasharray="10 7"
       />
-      <g v-if="!compact">
+      <g v-if="!compact || immersive">
         <template v-for="(marker, i) in markers" :key="i">
           <g
             v-if="marker"
@@ -219,6 +450,72 @@ const markers = computed(() =>
         </template>
       </g>
     </svg>
+    <MapVehicle
+      v-if="position"
+      :position="position"
+      :frame="view"
+      :stale="positionStale"
+    >
+      <div
+        class="live-driver"
+        :class="{ stale: positionStale }"
+        role="img"
+        :aria-label="positionStale ? '司机位置已过期' : '司机当前位置'"
+      >
+        车
+      </div>
+    </MapVehicle>
+    <div class="map-controls" @pointerdown.stop @click.stop>
+      <button
+        aria-label="放大地图"
+        :disabled="view.zoom >= 17"
+        @click="zoomBy(1)"
+      >
+        +</button
+      ><button
+        aria-label="缩小地图"
+        :disabled="view.zoom <= 1"
+        @click="zoomBy(-1)"
+      >
+        −</button
+      ><button aria-label="回到上车点" @click="recenter">◎</button>
+    </div>
+    <span v-if="loading || failed" class="map-loading-note" role="status">{{
+      loading ? "正在更新地图…" : "底图加载失败，当前标记仍可浏览"
+    }}</span>
+    <MapVehicle
+      v-for="car in drivers"
+      :key="car.id"
+      :position="car.position"
+      :frame="view"
+      :stale="car.state === 'OFFLINE'"
+      ><div
+        class="fleet-car"
+        :class="car.state.toLowerCase()"
+        :title="car.name + ' · ' + car.state"
+      >
+        <svg viewBox="0 0 32 32">
+          <rect
+            x="8"
+            y="3"
+            width="16"
+            height="26"
+            rx="6"
+            fill="currentColor"
+            stroke="white"
+            stroke-width="2"
+          />
+          <path d="M11 10h10l-1-4h-8zM11 22h10v3H11z" fill="#dbeafe" />
+          <path
+            d="M5 10v5m22-5v5"
+            stroke="#243c47"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span>{{ car.name }}</span>
+      </div>
+    </MapVehicle>
     <button
       v-for="{ stop, x, y } in pins"
       :key="stop.name"
@@ -227,14 +524,17 @@ const markers = computed(() =>
         start: samePoint(stop, origin),
         end: samePoint(stop, destination),
       }"
-      :style="{ left: x / 6.4 + '%', top: y / 4 + '%' }"
+      :style="{
+        left: (x / size.width) * 100 + '%',
+        top: (y / size.height) * 100 + '%',
+      }"
       :aria-label="'选为' + selecting + '：' + stop.name"
       @click.stop="emit('pick', stop)"
     >
       <span>{{ stop.name }}</span>
     </button>
   </div>
-  <div v-if="online" class="tools">
+  <div v-if="online && !immersive" class="tools">
     <span
       >{{
         loading
@@ -249,7 +549,7 @@ const markers = computed(() =>
       <button
         class="link zoom"
         :disabled="loading || view.zoom <= 1"
-        @click="offset--"
+        @click="zoomBy(-1)"
         aria-label="缩小"
       >
         −
@@ -257,15 +557,15 @@ const markers = computed(() =>
       <button
         class="link zoom"
         :disabled="loading || view.zoom >= 17"
-        @click="offset++"
+        @click="zoomBy(1)"
         aria-label="放大"
       >
         +
       </button>
     </div>
   </div>
-  <p v-if="failed" role="status">
-    高德底图暂不可用，已切回示意图。保留原选点，可重新加载。
+  <p v-if="failed && !immersive" role="status">
+    高德底图更新失败，已保留原有地图和选点，可重新加载。
   </p>
 </template>
 <style scoped>
@@ -278,12 +578,115 @@ const markers = computed(() =>
   width: 100%;
   aspect-ratio: 1.6;
   container-type: inline-size;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.map.immersive {
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  aspect-ratio: auto;
+}
+.immersive .fleet-car span {
+  display: none;
+}
+.immersive .fleet-car {
+  margin: 0 !important;
+}
+.fleet-car {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  color: #263d4b;
+  pointer-events: none;
+  z-index: 2;
+}
+.fleet-car svg {
+  position: static;
+  width: 29px;
+  height: 29px;
+  filter: drop-shadow(0 2px 3px #18344240);
+}
+.fleet-car span {
+  display: block;
+  font-size: 10px;
+  white-space: nowrap;
+  background: #ffffffeb;
+  border-radius: 4px;
+  padding: 0 3px;
+}
+.fleet-car.offered {
+  color: #f27922;
+}
+.fleet-car.busy {
+  color: #167c66;
+}
+.fleet-car.offline {
+  opacity: 0.35;
+}
+.map.dragging {
+  cursor: grabbing;
+}
+.live-driver {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  background: #2084db;
+  color: white;
+  border: 3px solid white;
+  box-shadow: 0 0 0 8px #2084db22;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  pointer-events: none;
+}
+.live-driver.stale {
+  background: #7d8790;
+  box-shadow: none;
+}
+.map-controls {
+  position: absolute;
+  z-index: 4;
+  right: 12px;
+  top: 80px;
+  display: grid;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 3px 14px #263e4c15;
+}
+.map-controls button {
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #37596c;
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+  border-bottom: 1px solid #eee;
+}
+.map-loading-note {
+  position: absolute;
+  left: 12px;
+  top: 52px;
+  background: #ffffffeb;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #8c754c;
+  padding: 3px 8px;
+  pointer-events: none;
 }
 .map.interactive {
   cursor: crosshair;
 }
-.map svg,
-.map img {
+.map > svg,
+.map > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -297,6 +700,9 @@ const markers = computed(() =>
   white-space: nowrap;
   font-weight: 600;
   font-size: clamp(10px, 3.4cqw, 14px);
+}
+.map:has(.fleet-car) .pin {
+  font-size: clamp(9px, 2.2cqw, 12px);
 }
 .pin span {
   display: block;

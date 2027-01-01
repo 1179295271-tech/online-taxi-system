@@ -453,9 +453,9 @@ ticket_any = Depends(require(Role.PASSENGER, Role.DRIVER, Role.ADMIN))
 @ticket_router.post(
     "/tickets",
     status_code=201,
-    responses=error_responses(404, 422),
+    responses=error_responses(404, 409, 422),
     response_model=Result[TicketDTO],
-    summary="提交投诉申诉工单",
+    summary="提交投诉、申诉或已支付订单退款申请",
 )
 def create_ticket(request: Request, db: DB, body: CreateTicketRequest, account=ticket_access):
     return ok(request, tickets.create(db, _actor(account), body))

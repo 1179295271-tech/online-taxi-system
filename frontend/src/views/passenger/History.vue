@@ -12,6 +12,12 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAuth();
 const applied = computed(() => historySearch(route.query));
+function query(page = 1) {
+  return {
+    ...historyQuery(applied.value, page),
+    mode: route.query.mode === "SIMULATION" ? "SIMULATION" : undefined,
+  };
+}
 const form = ref({ ...applied.value });
 const invalid = computed(
   () => !!form.value.end && form.value.start > form.value.end,
@@ -22,7 +28,12 @@ const {
   failed,
   load,
   reset,
-} = useQuery(() => listOrders(historyFilters(route.query)));
+} = useQuery(() =>
+  listOrders({
+    ...historyFilters(route.query),
+    mode: route.query.mode === "SIMULATION" ? "SIMULATION" : "REAL",
+  }),
+);
 
 watch(
   () => route.query,
@@ -37,13 +48,31 @@ watch(
 async function apply(clear = false) {
   if (clear) form.value = historySearch({});
   if (invalid.value) return;
-  const target = { query: historyQuery(form.value) };
+  const target = {
+    query: {
+      ...historyQuery(form.value),
+      mode: route.query.mode === "SIMULATION" ? "SIMULATION" : undefined,
+    },
+  };
   if (router.resolve(target).fullPath === route.fullPath) await load();
   else await router.push(target);
 }
 </script>
 <template>
   <h1>历史行程</h1>
+  <p>
+    {{ route.query.mode === "SIMULATION" ? "模拟场景历史" : "实际用车历史" }} ·
+    <RouterLink
+      :to="
+        route.query.mode === 'SIMULATION'
+          ? '/passenger/history'
+          : '/passenger/history?mode=SIMULATION'
+      "
+      >{{
+        route.query.mode === "SIMULATION" ? "查看实际行程" : "单独查看模拟行程"
+      }}</RouterLink
+    >
+  </p>
   <section class="panel">
     <div class="paging">
       <h2>本人订单</h2>
@@ -94,7 +123,10 @@ async function apply(clear = false) {
     <small v-else>按北京时间的下单日期筛选，包含结束当天。</small>
     <ExportTrips
       v-if="page && !loading"
-      :filters="historyFilters(route.query)"
+      :filters="{
+        ...historyFilters(route.query),
+        mode: route.query.mode === 'SIMULATION' ? 'SIMULATION' : 'REAL',
+      }"
       :total="page.total"
       :dirty="
         invalid ||
@@ -124,7 +156,7 @@ async function apply(clear = false) {
         class="ride"
         :to="{
           path: '/passenger/orders/' + encodeURIComponent(order.id),
-          query: historyQuery(applied, page.page),
+          query: query(page.page),
         }"
       >
         <span class="status">{{ orderLabels[order.status] }}</span>
@@ -140,14 +172,14 @@ async function apply(clear = false) {
         <RouterLink
           v-if="page.page > 1"
           class="link"
-          :to="{ query: historyQuery(applied, page.page - 1) }"
+          :to="{ query: query(page.page - 1) }"
           >上一页</RouterLink
         >
         <small>第 {{ page.page }} 页 · 共 {{ page.total }} 条</small>
         <RouterLink
           v-if="page.page * page.page_size < page.total"
           class="link"
-          :to="{ query: historyQuery(applied, page.page + 1) }"
+          :to="{ query: query(page.page + 1) }"
           >下一页</RouterLink
         >
       </div>
@@ -158,7 +190,7 @@ async function apply(clear = false) {
     <RouterLink class="link" to="/passenger/orders/example"
       >查看订单详情示例</RouterLink
     >
-    · 模拟行程不计入本人订单
+    · 固定详情示例不计入订单；模拟场景订单在独立历史中查看
   </p>
 </template>
 <style scoped>

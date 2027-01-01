@@ -116,6 +116,19 @@ def create(db: Session, actor: Actor, request: CreateTicketRequest) -> TicketDTO
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "订单不存在")
     if request.ticket_type == TicketType.TERMINATE and order.status != "IN_TRIP":
         raise BusinessError(422, "INVALID_ARGUMENT", "行程开始后才可提交异常终止工单")
+    if request.ticket_type == TicketType.REFUND:
+        db.refresh(order, with_for_update=True)
+        if actor.role != Role.PASSENGER or order.status != "COMPLETED" or order.paid_at is None:
+            raise BusinessError(422, "INVALID_ARGUMENT", "仅可为本人已支付完成的订单申请退款")
+        existing = db.scalar(
+            select(ServiceTicket.id).where(
+                ServiceTicket.order_id == order.id,
+                ServiceTicket.ticket_type == "REFUND",
+                ServiceTicket.status.in_((OPEN, PROCESSING)),
+            )
+        )
+        if existing:
+            raise BusinessError(409, "STATE_CONFLICT", "该订单已有待处理退款申请，请查看处理进度")
     file_ids = [_owned_evidence(db, account_id, file_id) for file_id in request.evidence_file_ids]
     ticket = ServiceTicket(
         order_id=order.id,

@@ -52,6 +52,7 @@ class RouteDTO(ContractModel):
 
 
 class EtaMethod(StrEnum):
+    AMAP = "AMAP"
     RF = "RF"
     HISTORICAL = "HISTORICAL"
     UNAVAILABLE = "UNAVAILABLE"
@@ -78,6 +79,8 @@ class EtaDTO(ContractModel):
             raise ValueError("RF requires a model version")
         if self.method == EtaMethod.HISTORICAL and self.model_version is not None:
             raise ValueError("Historical fallback does not report an RF model version")
+        if self.method == EtaMethod.AMAP and self.model_version is not None:
+            raise ValueError("AMap provider duration does not report an RF model version")
         return self
 
 

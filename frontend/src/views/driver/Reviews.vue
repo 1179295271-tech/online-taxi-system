@@ -5,11 +5,16 @@ import { driverReviews } from "../../api/driver";
 import { useAuth } from "../../stores/auth";
 import { businessTime } from "../passenger/trip";
 import { useQuery } from "../passenger/useQuery";
+import { useRoute } from "vue-router";
+const route = useRoute();
 
 const auth = useAuth();
 const page = ref(1);
 const { data, loading, failed, load, reset } = useQuery(() =>
-  driverReviews(page.value),
+  driverReviews(
+    page.value,
+    route.query.mode === "SIMULATION" ? "SIMULATION" : "REAL",
+  ),
 );
 function show(target = 1) {
   if (auth.user?.role !== "DRIVER" || loading.value) return;
@@ -17,7 +22,10 @@ function show(target = 1) {
   void load();
 }
 watch(
-  () => (auth.user?.role === "DRIVER" ? auth.user.id : undefined),
+  () => [
+    auth.user?.role === "DRIVER" ? auth.user.id : undefined,
+    route.query.mode,
+  ],
   () => {
     reset();
     show();
@@ -34,6 +42,22 @@ const time = (value: string) => businessTime.format(new Date(value));
       <Refresh /> 刷新评价
     </button>
   </div>
+  <p>
+    {{
+      route.query.mode === "SIMULATION"
+        ? "模拟场景评价，不计入实际司机评分"
+        : "实际业务评价"
+    }}
+    ·
+    <RouterLink
+      :to="
+        route.query.mode === 'SIMULATION'
+          ? '/driver/reviews'
+          : '/driver/reviews?mode=SIMULATION'
+      "
+      >切换实际 / 模拟评价</RouterLink
+    >
+  </p>
   <p v-if="loading" role="status">正在加载评价…</p>
   <div class="panel" v-else-if="failed" role="alert">
     评价加载失败。<button class="link" @click="show(page)">重新加载</button>

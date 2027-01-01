@@ -155,5 +155,6 @@ it("司机评价查询只传页码，身份取自会话", async () => {
   await driverReviews(2);
   expect(get).toHaveBeenCalledExactlyOnceWith("/drivers/me/reviews", {
     page: 2,
+    mode: "REAL",
   });
 });

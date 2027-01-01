@@ -2,6 +2,10 @@
 
 《软件设计与编程实践》四人课程项目。单仓库管理 Vue 3 + TypeScript + Vite 前端、FastAPI + SQLAlchemy 后端及 Alembic 数据库迁移。
 
+乘客与司机默认进入实际业务。乘客搜索或点选地址、获取高德道路报价，并查看附近有效真实定位的空闲车辆；司机出车、上传真实定位，在服务半径内抢单或接受平台指派，接单后通过司机履约页查看接驾地图、导航、到达、开始和送达。无在线运力时不生成车辆或伪造接单成功。
+
+没有实际司机时，使用独立入口：乘客 `/passenger/simulation` 创建场景并提供场景码，司机 `/driver/simulation` 输入场景码加入、接单并控制模拟行程。场景订单、位置、历史、收入与评价按模式分开。入口与职责见[实际业务与模拟场景分离](docs/development/mode-separation.md)，完整操作见[双端分步演示](docs/development/step-demo.md)。底图依赖本地后端 `AMAP_WEB_SERVICE_KEY`，本地支付仍为TEST，不发生真实扣款。
+
 ## 在 VS Code 中启动
 
 打开仓库根目录，安装 Python 3.12 或更新版本和 Node.js 24（含 npm）。推荐 pnpm 11.25.0。找不到 pnpm 时，脚本会通过 npx 调用对应版本。以下命令使用当前终端中的 python。

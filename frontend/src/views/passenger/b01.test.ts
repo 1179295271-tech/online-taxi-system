@@ -169,6 +169,13 @@ describe("B01 乘客页面", () => {
     });
   });
   it("接驾与送达分别显示，缺失时间不能误报为零分钟", () => {
+    expect(
+      etaDisplay({
+        ...sampleOrder.service_eta,
+        method: "AMAP",
+        model_version: null,
+      }),
+    ).toMatchObject({ source: "高德道路预计时长" });
     expect(etaDisplay(sampleOrder.pickup_eta)).toBeNull();
     expect(etaDisplay(sampleOrder.service_eta)).toMatchObject({
       minutes: 5,

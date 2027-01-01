@@ -127,7 +127,7 @@ export interface components {
          * EtaMethod
          * @enum {string}
          */
-        EtaMethod: "RF" | "HISTORICAL" | "UNAVAILABLE";
+        EtaMethod: "AMAP" | "RF" | "HISTORICAL" | "UNAVAILABLE";
         /** FareDTO */
         FareDTO: {
             /** Base */

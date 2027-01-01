@@ -200,6 +200,7 @@ class OrderStatusEntry(ContractModel):
 
 
 class OrderDTO(ContractModel):
+    scenario_id: str | None = None
     id: Identifier
     order_no: str
     order_type: OrderType

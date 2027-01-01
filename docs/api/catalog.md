@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共82项操作。每项仅一名后端负责人，页面调用方单列。
+共111项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -90,6 +90,35 @@
 | API-080 | `POST /admin/pricing-versions/trial` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-081 | `GET /orders/{id}/shares` | B | B | [B08](../development/roadmap.md#b08) | 已有能力 | 建议补全 |
 | API-082 | `GET /admin/refunds/{id}` | D | C | [D08](../development/roadmap.md#d08) | 已有能力 | 建议补全 |
+| API-CITY-01 | `GET /city/capabilities` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-02 | `GET /city/current` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-03 | `POST /city/join` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-04 | `GET /city/resolve` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-05 | `POST /city/scenarios` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-06 | `POST /city/scenarios/{id}/mode` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-07 | `POST /city/scenarios/{id}/orders` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-08 | `POST /city/scenarios/{id}/quotes` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-09 | `POST /city/scenarios/{id}/respond` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-10 | `POST /city/scenarios/{id}/tick` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-11 | `POST /city/scenarios/{id}/automatic` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-CITY-12 | `POST /city/scenarios/{id}/preference` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-LIVE-01 | `GET /me/active-order` | D | B、C | [D03](../development/roadmap.md#d03) | 已有能力 | 建议补全 |
+| API-LIVE-02 | `POST /quotes/driving` | D | B、C | [D02](../development/roadmap.md#d02) | 已有能力 | 建议补全 |
+| API-LIVE-03 | `GET /drivers/me/dispatch-preference` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-LIVE-04 | `POST /drivers/me/dispatch-preference` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-LIVE-05 | `GET /me/places` | B | B、C | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
+| API-LIVE-06 | `POST /me/places` | B | B、C | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
+| API-LIVE-07 | `DELETE /me/places/{id}` | B | B、C | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
+| API-LIVE-08 | `GET /orders/{id}/messages` | D | B、C | [D10](../development/roadmap.md#d10) | 已有能力 | 建议补全 |
+| API-LIVE-09 | `POST /orders/{id}/messages` | D | B、C | [D10](../development/roadmap.md#d10) | 已有能力 | 建议补全 |
+| API-LIVE-10 | `GET /orders/{id}/guidance` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
+| API-LIVE-11 | `GET /map/coordinates` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
+| API-LIVE-12 | `GET /admin/map/static-map` | C | C | [C09](../development/roadmap.md#c09) | 已有能力 | 建议补全 |
+| API-DEMO-01 | `GET /city/scenarios/{id}/journeys/{order_id}` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
+| API-DEMO-02 | `POST /city/scenarios/{id}/journey-step` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
+| API-MODE-01 | `GET /drivers/me/workspace` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
+| API-MODE-02 | `GET /map/nearby-vehicles` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
+| API-MODE-03 | `POST /city/leave` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -287,7 +316,7 @@
 
 - 操作为`GET /drivers/me/income`，后端负责人C，调用方C。
 - 权限要求为司机本人。
-- 请求要点为from/to、分页。
+- 请求要点为from/to、分页；mode=REAL/SIMULATION/ALL，默认REAL。
 - 返回要点为汇总（收入/冲正/净额/条数）与流水分页（DriverIncomeDTO）。
 - 主要异常为区间/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -297,7 +326,7 @@
 
 - 操作为`GET /drivers/me/reviews`，后端负责人B，调用方C。
 - 权限要求为司机本人。
-- 请求要点为page、page_size（默认1/20，单页最多100）。
+- 请求要点为page、page_size（默认1/20，单页最多100）；mode=REAL/SIMULATION/ALL，默认REAL。
 - 返回要点为本人评价分页（review_id、score、content、created_at），全量 average_score、rating_version、rating_updated_at。
 - 主要异常为权限/司机档案不存在/分页参数。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -327,7 +356,7 @@
 
 - 操作为`GET /orders`，后端负责人D，调用方B、C。
 - 权限要求为乘客/司机本人。
-- 请求要点为page/page_size/status/order_type/from/to；带时区，创建时间 [from,to)。
+- 请求要点为page/page_size/status/order_type/from/to；带时区，创建时间 [from,to)；mode=REAL/SIMULATION/ALL，默认REAL。
 - 返回要点为分页 OrderSummary，按 id 倒序，先按本人归属过滤。
 - 主要异常为非法分页/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -447,7 +476,7 @@
 
 - 操作为`GET /orders/export`，后端负责人B，调用方B。
 - 权限要求为乘客本人。
-- 请求要点为format=csv/pdf，按下单时间 from/to、status、order_type 筛选，最多1000条。
+- 请求要点为format=csv/pdf，按下单时间 from/to、status、order_type 筛选，最多1000条；mode=REAL/SIMULATION/ALL，默认REAL。
 - 返回要点为UTF-8 BOM CSV 或中文 PDF 附件。
 - 主要异常为超限 EXPORT_LIMIT_EXCEEDED/权限/无效区间或参数。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -483,13 +512,13 @@
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[B08](../development/roadmap.md#b08)，当前已有能力，来源为设计已有。
 
-### API-040 · 提交投诉申诉
+### API-040 · 提交投诉、申诉及已支付订单退款申请
 
 - 操作为`POST /tickets`，后端负责人C，调用方B、C。
 - 权限要求为相关司乘。
-- 请求要点为order_id/type/content/受控证据file_id。
+- 请求要点为CreateTicketRequest，REFUND 仅限乘客本人已支付完成订单。
 - 返回要点为TicketDTO（原始内容、证据与事件；TERMINATE 须行程已开始）。
-- 主要异常为归属/证据/类型。
+- 主要异常为404 订单不可见；409 重复待处理退款申请；422 状态或参数错误。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C07](../development/roadmap.md#c07)，当前已有能力，来源为设计已有。
 
@@ -912,3 +941,293 @@
 - 主要异常为不存在/渠道不一致/未决。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D08](../development/roadmap.md#d08)，当前已有能力，来源为建议补全。
+
+### API-CITY-01 · Capabilities
+
+- 操作为`GET /city/capabilities`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-02 · Current
+
+- 操作为`GET /city/current`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-03 · Join
+
+- 操作为`POST /city/join`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-04 · Resolve City
+
+- 操作为`GET /city/resolve`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-05 · Create
+
+- 操作为`POST /city/scenarios`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-06 · Mode
+
+- 操作为`POST /city/scenarios/{id}/mode`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-07 · Book
+
+- 操作为`POST /city/scenarios/{id}/orders`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-08 · 城市真实地址路线与优惠报价
+
+- 操作为`POST /city/scenarios/{id}/quotes`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为QuoteRequest；起终点 GCJ02 地址；配置高德时使用供应商驾车里程与时长。
+- 返回要点为QuoteDTO；路线 source=AMAP 与 ETA method=AMAP，或明确标记的自主模拟结果。
+- 主要异常为403/404 角色归属；422 城市范围/路线不可达；503 高德或计价不可用，不伪造回退报价。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-09 · Respond
+
+- 操作为`POST /city/scenarios/{id}/respond`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键需要，expected_version需要。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-10 · Tick
+
+- 操作为`POST /city/scenarios/{id}/tick`，后端负责人D，调用方B、C。
+- 权限要求为开发环境登录司乘，场景所有者或加入司机。
+- 请求要点为city_schemas.py / order.schemas.py。
+- 返回要点为CityState / QuoteDTO / OrderDTO。
+- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-11 · 切换模拟司机自动应答
+
+- 操作为`POST /city/scenarios/{id}/automatic`，后端负责人D，调用方B、C。
+- 权限要求为开发环境场景所有者（automatic）或已加入的司机本人（preference）。
+- 请求要点为CityAutomatic / CityMode。
+- 返回要点为CityState。
+- 主要异常为401/403/404/409/422。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-CITY-12 · 司机本人切换平台派单与抢单偏好
+
+- 操作为`POST /city/scenarios/{id}/preference`，后端负责人D，调用方B、C。
+- 权限要求为开发环境场景所有者（automatic）或已加入的司机本人（preference）。
+- 请求要点为CityAutomatic / CityMode。
+- 返回要点为CityState。
+- 主要异常为401/403/404/409/422。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-LIVE-01 · 恢复本人未完成行程
+
+- 操作为`GET /me/active-order`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py；mode=REAL/SIMULATION/ALL，默认REAL。
+- 返回要点为OrderDTO | null。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为建议补全。
+
+### API-LIVE-02 · 高德实际道路报价
+
+- 操作为`POST /quotes/driving`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为QuoteDTO。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D02](../development/roadmap.md#d02)，当前已有能力，来源为建议补全。
+
+### API-LIVE-03 · 读取常规司机接单偏好
+
+- 操作为`GET /drivers/me/dispatch-preference`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为DispatchPreference。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-LIVE-04 · 切换常规司机接单偏好
+
+- 操作为`POST /drivers/me/dispatch-preference`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为DispatchPreference。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-LIVE-05 · 本人常用地址
+
+- 操作为`GET /me/places`，后端负责人B，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为SavedPlaceDTO[]。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B02](../development/roadmap.md#b02)，当前已有能力，来源为建议补全。
+
+### API-LIVE-06 · 按标签保存常用地址
+
+- 操作为`POST /me/places`，后端负责人B，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为SavedPlaceDTO。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B02](../development/roadmap.md#b02)，当前已有能力，来源为建议补全。
+
+### API-LIVE-07 · 删除本人常用地址
+
+- 操作为`DELETE /me/places/{id}`，后端负责人B，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为bool。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B02](../development/roadmap.md#b02)，当前已有能力，来源为建议补全。
+
+### API-LIVE-08 · 读取本人订单司乘消息
+
+- 操作为`GET /orders/{id}/messages`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为MessageDTO[]。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D10](../development/roadmap.md#d10)，当前已有能力，来源为建议补全。
+
+### API-LIVE-09 · 幂等发送司乘消息
+
+- 操作为`POST /orders/{id}/messages`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为MessageDTO。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D10](../development/roadmap.md#d10)，当前已有能力，来源为建议补全。
+
+### API-LIVE-10 · 实时接驾和剩余道路路线
+
+- 操作为`GET /orders/{id}/guidance`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为LiveGuidance。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
+
+### API-LIVE-11 · 设备坐标转GCJ02
+
+- 操作为`GET /map/coordinates`，后端负责人B，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为MapPoint。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B03](../development/roadmap.md#b03)，当前已有能力，来源为建议补全。
+
+### API-LIVE-12 · 后台行程监控底图
+
+- 操作为`GET /admin/map/static-map`，后端负责人C，调用方C。
+- 权限要求为仅管理员。
+- 请求要点为longitude/latitude/zoom/width/height/coord_system。
+- 返回要点为PNG/JPEG。
+- 主要异常为401/403/422/503。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C09](../development/roadmap.md#c09)，当前已有能力，来源为建议补全。
+
+### API-DEMO-01 · 场景成员读取模拟行程进度
+
+- 操作为`GET /city/scenarios/{id}/journeys/{order_id}`，后端负责人D，调用方B、C。
+- 权限要求为仅开发测试环境、场景所有者或已加入司机。
+- 请求要点为JourneyStep / order_id。
+- 返回要点为JourneyDTO。
+- 主要异常为401/403/404/409/422/503。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
+
+### API-DEMO-02 · 场景履约司机分步推进模拟接驾与载客
+
+- 操作为`POST /city/scenarios/{id}/journey-step`，后端负责人D，调用方B、C。
+- 权限要求为仅开发测试环境、已加入场景的履约司机；旧版虚拟司机订单由场景司机恢复；乘客禁止推进。
+- 请求要点为JourneyStep / order_id。
+- 返回要点为JourneyDTO。
+- 主要异常为401/403/404/409/422/503。
+- 幂等键需要，expected_version需要。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
+
+### API-MODE-01 · 司机实际业务状态、场景归属及当前订单
+
+- 操作为`GET /drivers/me/workspace`，后端负责人C，调用方B、C。
+- 权限要求为仅司机本人。
+- 请求要点为无。
+- 返回要点为DriverWorkspace。
+- 主要异常为401/403/409/422。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C04](../development/roadmap.md#c04)，当前已有能力，来源为建议补全。
+
+### API-MODE-02 · 周围真实空闲车辆，不含场景司机或过期定位
+
+- 操作为`GET /map/nearby-vehicles`，后端负责人C，调用方B、C。
+- 权限要求为仅乘客。
+- 请求要点为longitude/latitude。
+- 返回要点为NearbyFleet。
+- 主要异常为401/403/409/422。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C04](../development/roadmap.md#c04)，当前已有能力，来源为建议补全。
+
+### API-MODE-03 · 司机退出模拟场景并清除位置、收车
+
+- 操作为`POST /city/leave`，后端负责人C，调用方B、C。
+- 权限要求为已加入场景的司机；存在占用则拒绝。
+- 请求要点为无。
+- 返回要点为left。
+- 主要异常为401/403/409/422。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C04](../development/roadmap.md#c04)，当前已有能力，来源为建议补全。

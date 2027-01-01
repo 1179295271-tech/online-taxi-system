@@ -1,7 +1,8 @@
 import type { MapPort } from "../types/passenger";
 
-export const locate: MapPort["locate"] = () =>
-  new Promise((resolve, reject) => {
+export const locate: MapPort["locate"] = () => deviceLocation(30000);
+export function deviceLocation(maximumAge = 0): ReturnType<MapPort["locate"]> {
+  return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error("浏览器不支持定位"));
     navigator.geolocation.getCurrentPosition(
       ({ coords, timestamp }) =>
@@ -13,9 +14,10 @@ export const locate: MapPort["locate"] = () =>
           collected_at: new Date(timestamp).toISOString(),
         }),
       reject,
-      { timeout: 8000 },
+      { timeout: 10000, enableHighAccuracy: true, maximumAge },
     );
   });
+}
 
 export function locationError(error: unknown) {
   return (error as GeolocationPositionError | null)?.code === 1

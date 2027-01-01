@@ -299,7 +299,10 @@
         "POST /drivers/me/online",
         "GET /drivers/me/hall",
         "POST /orders/{id}/accept",
-        "POST /offers/{id}/reject"
+        "POST /offers/{id}/reject",
+        "GET /drivers/me/workspace",
+        "GET /map/nearby-vehicles",
+        "POST /city/leave"
       ],
       "delivery": "docs/development/c04-driver-online-hall.md",
       "review_note": "C04出收车与接单大厅已交付；接单/拒单前端入口调用D03的accept与D06的reject，reject待D06实现。"

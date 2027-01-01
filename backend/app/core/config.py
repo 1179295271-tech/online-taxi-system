@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     trip_share_key: SecretStr | None = None
     identity_document_key: SecretStr | None = None
     amap_web_service_key: SecretStr | None = None
+    pickup_radius_m: int = Field(default=5000, ge=500, le=30000)
     web_origin: str = "http://localhost:5173"
     internal_events_token: SecretStr | None = None
     internal_events_port: int = Field(default=8000, ge=1, le=65535)

@@ -5,6 +5,35 @@ from app.db.base import Base
 from app.db.timestamp import CreatedAt
 
 
+class OrderMessage(Base):
+    __tablename__ = "order_message"
+    __table_args__ = (
+        sa.Index("uq_order_message_request", "order_id", "sender_id", "request_key", unique=True),
+        sa.Index("ix_order_message_page", "order_id", "id"),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"},
+    )
+    id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        primary_key=True,
+        autoincrement=True,
+    )
+    order_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("ride_order.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    sender_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("user_account.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    request_key = sa.Column(
+        sa.String(100).with_variant(mysql.VARCHAR(100, collation="utf8mb4_bin"), "mysql"), nullable=False
+    )
+    content = sa.Column(sa.String(500), nullable=False)
+    created_at = sa.Column(sa.DateTime(), nullable=False)
+
+
 class RideOrder(Base):
     """统一保存即时及预约订单的事实。"""
 

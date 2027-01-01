@@ -38,6 +38,9 @@ def roles():
 
 @pytest.fixture
 def provider(monkeypatch):
+    from app.integrations.amap.cache import clear
+
+    clear()
     monkeypatch.setattr(settings, "amap_web_service_key", SecretStr("only-in-server"))
     stub = MagicMock()
     monkeypatch.setattr(service, "HTTPSConnection", stub)
@@ -116,6 +119,9 @@ def test_route_is_reference_only(roles, provider):
     assert result["duration_s"] == 250 and result["distance_m"] == 1350
     assert len(result["polyline"]) == 3 and result["source"] == "AMAP"
     assert "quote_id" not in result and "fare" not in result
+    from app.integrations.amap.cache import clear
+
+    clear()
     response.read.return_value = b'{"status":"1","route":{"paths":[]}}'
     missing = client.get(base + "reference-driving", params=trip, headers=roles[0])
     assert missing.status_code == 422 and missing.json()["error"]["code"] == "ROUTE_UNREACHABLE"
@@ -152,3 +158,46 @@ def test_timeout_redirect_malformed_response_and_recovery(roles, provider):
         assert r.status_code == 503 and "only-in-server" not in r.text
     response.read.return_value = b"\x89PNG\r\n\x1a\n..."
     assert send().headers["content-type"] == "image/png"
+
+
+def test_maps_and_routes_reuse_provider_responses_and_expire(roles, provider, monkeypatch):
+    from app.integrations.amap import cache
+
+    moment = [100.0]
+    monkeypatch.setattr(cache, "monotonic", lambda: moment[0])
+    connection, response = provider
+    response.read.return_value = b"\x89PNG\r\n\x1a\n..."
+    for _ in range(2):
+        assert (
+            client.get(base + "static-map", params=dict(point, zoom=15), headers=roles[0]).status_code
+            == 200
+        )
+    assert connection.request.call_count == 1
+    moment[0] += 301
+    assert (
+        client.get(base + "static-map", params=dict(point, zoom=15), headers=roles[0]).status_code == 200
+    )
+    assert connection.request.call_count == 2
+    monkeypatch.setattr(settings, "amap_web_service_key", SecretStr("rotated-test-key"))
+    client.get(base + "static-map", params=dict(point, zoom=15), headers=roles[0])
+    assert connection.request.call_count == 3
+    response.read.return_value = json.dumps(
+        {
+            "status": "1",
+            "route": {
+                "paths": [
+                    {
+                        "distance": "1200",
+                        "cost": {"duration": "300"},
+                        "steps": [{"polyline": "117.1,39.1;117.108,39.1"}],
+                    }
+                ]
+            },
+        }
+    ).encode()
+    for _ in range(2):
+        assert client.get(base + "reference-driving", params=trip, headers=roles[0]).status_code == 200
+    assert connection.request.call_count == 4
+    moment[0] += 31
+    client.get(base + "reference-driving", params=trip, headers=roles[0])
+    assert connection.request.call_count == 5

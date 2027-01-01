@@ -121,7 +121,7 @@
 - 负责人为B，建议分支为`feature/B02-功能英文名`。
 - 前置任务为A01、B01。
 - 实现内容为补齐联系人新增/编辑/删除与表单；乘客个人资料通过 A 的入口使用公共能力。
-- 提供或消费的接口包括`GET /me/contacts`、`POST /me/contacts`、`DELETE /me/contacts/{id}`、`PATCH /me/contacts/{id}`、`GET /me`。
+- 提供或消费的接口包括`GET /me/contacts`、`POST /me/contacts`、`DELETE /me/contacts/{id}`、`PATCH /me/contacts/{id}`、`GET /me/places`、`POST /me/places`、`DELETE /me/places/{id}`、`GET /me`。
 - 服务交接为消费 A 的会话与个人资料接口，不重复实现认证。
 - 验收条件为只能维护本人联系人；非法手机号、空数据、重复点击有处理；已有 GET 保持兼容。
 - 对应需求为FR-03。
@@ -160,7 +160,7 @@
 - 负责人为D，建议分支为`feature/D02-功能英文名`。
 - 前置任务为D01、C02。
 - 实现内容为建立有许可来源的小型路网与导入脚本，实现节点匹配、Dijkstra、历史均速 ETA、Decimal 计价、POST /quotes。
-- 提供或消费的接口包括`POST /quotes`、`GET /demo/route`、`GET /vehicle-types`。
+- 提供或消费的接口包括`POST /quotes`、`GET /demo/route`、`POST /quotes/driving`、`GET /vehicle-types`。
 - 服务交接为消费 C RuleCatalogService；Route/Eta/Fare 内部服务供 B03/C06/D09。
 - 验收条件为同点/不可达/单行路正确；预估24.60算例；保存报价、规则与来源；无模型显示 HISTORICAL。
 - 对应需求为FR-04、FR-25、FR-32、FR-33。
@@ -175,7 +175,7 @@
 - 负责人为B，建议分支为`feature/B03-功能英文名`。
 - 前置任务为B01、D02、C02。
 - 实现内容为封装 MapPort，接入高德定位/搜索/参考导航、本地预设回退；显示车型、送达路线、时长和费用，报价变化要求确认。
-- 提供或消费的接口包括`GET /map/search`、`GET /map/reverse-geocode`、`GET /map/reference-driving`、`GET /map/static-map`、`GET /vehicle-types`、`POST /quotes`。
+- 提供或消费的接口包括`GET /map/search`、`GET /map/reverse-geocode`、`GET /map/reference-driving`、`GET /map/static-map`、`GET /map/coordinates`、`GET /vehicle-types`、`POST /quotes`。
 - 服务交接为调用 D POST /quotes 与 C 公开车型，Web服务密钥后端保存；C06复用地图。
 - 验收条件为拒绝定位可选点；超区/无路提示；同一坐标系；来源明确；不把 /demo/route 当可建单报价。
 - 对应需求为FR-04、FR-32、FR-33。
@@ -188,7 +188,7 @@
 - 负责人为C，建议分支为`feature/C04-功能英文名`。
 - 前置任务为C03、D03。
 - 实现内容为实现出收车和合格订单大厅，前端调用 accept/reject；提供当前司机资格、位置和负载快照。
-- 提供或消费的接口包括`POST /drivers/me/online`、`GET /drivers/me/hall`、`POST /orders/{id}/accept`、`POST /offers/{id}/reject`。
+- 提供或消费的接口包括`POST /drivers/me/online`、`GET /drivers/me/hall`、`GET /drivers/me/workspace`、`GET /map/nearby-vehicles`、`POST /city/leave`、`POST /orders/{id}/accept`、`POST /offers/{id}/reject`。
 - 服务交接为资格服务由 C，订单占用和接拒单由 D03/D06；大厅资格过滤与提交复核同规则。
 - 验收条件为未审核/停用/不合车型不可出车或接单；司机只看到可接范围；抢单失败展示最新状态。
 - 对应需求为FR-14、FR-15、FR-16。
@@ -201,7 +201,7 @@
 - 负责人为D，建议分支为`feature/D03-功能英文名`。
 - 前置任务为D02、A01、C03、A03。
 - 实现内容为实现建单、详情、现有列表扩展、取消和 accept；引入幂等、expected_version、订单/司机唯一占用、状态日志与 Outbox 持久化。
-- 提供或消费的接口包括`POST /orders`、`GET /orders`、`GET /orders/{id}`、`POST /orders/{id}/cancel`、`POST /orders/{id}/accept`。
+- 提供或消费的接口包括`POST /orders`、`GET /orders`、`GET /orders/{id}`、`POST /orders/{id}/cancel`、`POST /orders/{id}/accept`、`GET /me/active-order`。
 - 服务交接为调用 A 的会话校验、C 资格与规则，向 B04/C04 提供订单服务。
 - 验收条件为MySQL50并发接单最多1人成功；取消/接单竞态只产生合法结果；相同键重放、异内容409；越权拒绝。
 - 对应需求为FR-05、FR-08、FR-15、FR-23、FR-28。
@@ -281,7 +281,7 @@
 - 负责人为D，建议分支为`feature/D04-功能英文名`。
 - 前置任务为D03、C05。
 - 实现内容为实现 arrive/start/end 与 TripObservationService；记录业务开始结束、冻结实际费用、释放司机执行占用。
-- 提供或消费的接口包括`POST /orders/{id}/arrive`、`POST /orders/{id}/start`、`POST /orders/{id}/end`。
+- 提供或消费的接口包括`POST /orders/{id}/arrive`、`POST /orders/{id}/start`、`POST /orders/{id}/end`、`GET /orders/{id}/guidance`、`GET /city/scenarios/{id}/journeys/{order_id}`、`POST /city/scenarios/{id}/journey-step`。
 - 服务交接为消费 C 观测与资格服务、锁定规则，交 C06/B05。
 - 验收条件为非法状态拒绝；结束重复返回原账单；载客13km32min=27.60；接驾/等候不计；异常观测转核查。
 - 对应需求为FR-09、FR-17、FR-18、FR-28、FR-33。
@@ -441,7 +441,7 @@
 - 负责人为C，建议分支为`feature/C09-功能英文名`。
 - 前置任务为C07、D05、D08。
 - 实现内容为实现后台订单筛选与状态轨迹、报表图表、退款处理页面；收入查询口径与支付结算一致。
-- 提供或消费的接口包括`GET /admin/overview`、`GET /admin/orders`、`GET /admin/reports`、`GET /admin/accounts`、`POST /admin/refunds`、`GET /drivers/me/income`。
+- 提供或消费的接口包括`GET /admin/overview`、`GET /admin/orders`、`GET /admin/reports`、`GET /admin/map/static-map`、`GET /admin/accounts`、`POST /admin/refunds`、`GET /drivers/me/income`。
 - 服务交接为只读订单/结算事实，取消/退款调用 D，启停调用 A/C已实现服务。
 - 验收条件为样本订单、成功收款、收入、退款冲正可逐项核对；时间区间和统计分母明确；敏感动作审计。
 - 对应需求为FR-18、FR-20、FR-23、FR-24、FR-27。
@@ -454,7 +454,7 @@
 - 负责人为D，建议分支为`feature/D09-功能英文名`。
 - 前置任务为D02、D03、D06、C10。
 - 实现内容为实现资格过滤、单源接驾路线/ETA、固定归一化权重、虚拟等待/禁配、匈牙利与提交复核。
-- 提供或消费的接口包括内部服务、schema fixture或算法/数据命令，详见本任务与services.md。
+- 提供或消费的接口包括`GET /city/capabilities`、`GET /city/current`、`POST /city/join`、`GET /city/resolve`、`POST /city/scenarios`、`POST /city/scenarios/{id}/mode`、`POST /city/scenarios/{id}/orders`、`POST /city/scenarios/{id}/quotes`、`POST /city/scenarios/{id}/respond`、`POST /city/scenarios/{id}/tick`、`POST /city/scenarios/{id}/automatic`、`POST /city/scenarios/{id}/preference`、`GET /drivers/me/dispatch-preference`、`POST /drivers/me/dispatch-preference`。
 - 服务交接为消费 C资格/位置、D Route/Eta；返回建议给OrderService提交。
 - 验收条件为小矩阵穷举最优；空集合/全禁配可解释；不覆盖并发接单；200×200测全轮耗时，版本可追溯。
 - 对应需求为FR-15、FR-16、FR-30、FR-31。
@@ -480,7 +480,7 @@
 - 负责人为D，建议分支为`feature/D10-功能英文名`。
 - 前置任务为A06、D05、D06。
 - 实现内容为实现提交后Outbox扫描、至少一次发布、失败重试及业务事件载荷，保留快照查询作为权威。
-- 提供或消费的接口包括`POST /internal/events`。
+- 提供或消费的接口包括`GET /orders/{id}/messages`、`POST /orders/{id}/messages`、`POST /internal/events`。
 - 服务交接为调用 A06 传输，B09/C06使用version/event_key去重。
 - 验收条件为回滚事务不推送；重复投递不倒退；断线3秒轮询恢复；95%状态可见≤5秒为待验证目标。
 - 对应需求为FR-07、FR-28、FR-29。
