@@ -123,6 +123,7 @@ function visible() {
     </p>
     <TripMap
       auto-load
+      :camera-key="`${order.id}:${pickup ? 'PICKUP' : 'SERVICE'}:${route.length ? 'READY' : 'WAITING'}`"
       :origin="pickup && data?.position ? data.position : order.origin"
       :destination="target"
       :route="route"

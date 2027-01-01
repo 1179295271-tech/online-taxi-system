@@ -245,6 +245,7 @@ const myOffer = computed(() =>
             <span class="sim-badge">模拟位置</span>
           </div>
           <TripMap
+            :camera-key="`${scene.id}:${active?.id ?? 'IDLE'}`"
             :stops="
               scene.stops.map((p) => ({
                 ...p,

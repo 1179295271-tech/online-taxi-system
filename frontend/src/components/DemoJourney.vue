@@ -132,6 +132,7 @@ const stage = computed(
       <TripMap
         v-if="data.route && ['ACCEPTED', 'ARRIVED', 'IN_TRIP'].includes(status)"
         auto-load
+        :camera-key="`${order.id}:${data.phase}`"
         :origin="data.route.polyline[0]"
         :destination="data.route.polyline.at(-1)"
         :route="data.route.polyline"

@@ -8,6 +8,8 @@ import { samePoint, viewport, camera, imagePlacement } from "./mapGeometry";
 import { useMapNavigation } from "../composables/mapNavigation";
 import { covers } from "../composables/mapFrames";
 import type { CityDriver } from "../api/city";
+import { decodeMapImage, useMapFrame } from "../composables/mapPresentation";
+import MapVehicle from "./MapVehicle.vue";
 
 const props = defineProps<{
   origin?: Point;
@@ -21,6 +23,7 @@ const props = defineProps<{
   immersive?: boolean;
   position?: Point;
   positionStale?: boolean;
+  cameraKey?: string;
 }>();
 const emit = defineEmits<{ pick: [stop: MapStop]; point: [point: Point] }>();
 const auth = useAuth();
@@ -82,7 +85,8 @@ const initialFrame = computed(() =>
       )
     : fitted.value,
 );
-const navigation = useMapNavigation(initialFrame);
+const stableFrame = useMapFrame(initialFrame, () => props.cameraKey);
+const navigation = useMapNavigation(stableFrame);
 const { view, dragging } = navigation;
 const loadedFrame = ref<ReturnType<typeof camera>>();
 const imageTransform = computed(() => {
@@ -129,12 +133,8 @@ watch(
     const frame = camera(
       view.value.center,
       view.value.zoom,
-      props.immersive
-        ? Math.min(1024, size.value.width + 320)
-        : size.value.width,
-      props.immersive
-        ? Math.min(1024, size.value.height + 320)
-        : size.value.height,
+      Math.min(1024, size.value.width + 320),
+      Math.min(1024, size.value.height + 320),
     );
     const frameKey = JSON.stringify([
       frame.center,
@@ -169,7 +169,11 @@ watch(
                   height: frame.height,
                 });
           if (cancelled || current !== sequence) return;
-          const url = URL.createObjectURL(blob);
+          const url = await decodeMapImage(blob);
+          if (cancelled || current !== sequence) {
+            URL.revokeObjectURL(url);
+            return;
+          }
           frames.set(frameKey, { url, frame });
           if (frames.size > 16) {
             const oldest = frames.keys().next().value!;
@@ -199,7 +203,9 @@ onUnmounted(() => {
   frames.forEach(({ url }) => URL.revokeObjectURL(url));
 });
 watch(
-  () => JSON.stringify([props.origin, props.destination, props.route]),
+  () =>
+    props.cameraKey ??
+    JSON.stringify([props.origin, props.destination, props.route]),
   () => navigation.reset(),
 );
 let suppressClick = false;
@@ -289,14 +295,6 @@ const markers = computed(() =>
   [props.origin, props.destination].map((p, i) =>
     p ? { ...view.value.pixel(p), label: i ? "终" : "起" } : null,
   ),
-);
-const driverMarker = computed(() =>
-  props.position ? view.value.pixel(props.position) : null,
-);
-const cars = computed(
-  () =>
-    props.drivers?.map((d) => ({ ...d, ...view.value.pixel(d.position) })) ??
-    [],
 );
 const streetPins = computed(() =>
   (props.stops ?? []).slice(0, 9).map((p) => view.value.pixel(p)),
@@ -448,19 +446,21 @@ const streetPins = computed(() =>
         </template>
       </g>
     </svg>
-    <div
-      v-if="driverMarker"
-      class="live-driver"
-      :class="{ stale: positionStale }"
-      :style="{
-        left: (driverMarker.x / size.width) * 100 + '%',
-        top: (driverMarker.y / size.height) * 100 + '%',
-      }"
-      role="img"
-      :aria-label="positionStale ? '司机位置已过期' : '司机当前位置'"
+    <MapVehicle
+      v-if="position"
+      :position="position"
+      :frame="view"
+      :stale="positionStale"
     >
-      车
-    </div>
+      <div
+        class="live-driver"
+        :class="{ stale: positionStale }"
+        role="img"
+        :aria-label="positionStale ? '司机位置已过期' : '司机当前位置'"
+      >
+        车
+      </div>
+    </MapVehicle>
     <div class="map-controls" @pointerdown.stop @click.stop>
       <button
         aria-label="放大地图"
@@ -479,38 +479,39 @@ const streetPins = computed(() =>
     <span v-if="loading || failed" class="map-loading-note" role="status">{{
       loading ? "正在更新地图…" : "底图加载失败，当前标记仍可浏览"
     }}</span>
-    <div
-      v-for="car in cars"
+    <MapVehicle
+      v-for="car in drivers"
       :key="car.id"
-      class="fleet-car"
-      :class="car.state.toLowerCase()"
-      :style="{
-        left: (car.x / size.width) * 100 + '%',
-        top: (car.y / size.height) * 100 + '%',
-      }"
-      :title="car.name + ' · ' + car.state"
-    >
-      <svg viewBox="0 0 32 32">
-        <rect
-          x="8"
-          y="3"
-          width="16"
-          height="26"
-          rx="6"
-          fill="currentColor"
-          stroke="white"
-          stroke-width="2"
-        />
-        <path d="M11 10h10l-1-4h-8zM11 22h10v3H11z" fill="#dbeafe" />
-        <path
-          d="M5 10v5m22-5v5"
-          stroke="#243c47"
-          stroke-width="3"
-          stroke-linecap="round"
-        />
-      </svg>
-      <span>{{ car.name }}</span>
-    </div>
+      :position="car.position"
+      :frame="view"
+      :stale="car.state === 'OFFLINE'"
+      ><div
+        class="fleet-car"
+        :class="car.state.toLowerCase()"
+        :title="car.name + ' · ' + car.state"
+      >
+        <svg viewBox="0 0 32 32">
+          <rect
+            x="8"
+            y="3"
+            width="16"
+            height="26"
+            rx="6"
+            fill="currentColor"
+            stroke="white"
+            stroke-width="2"
+          />
+          <path d="M11 10h10l-1-4h-8zM11 22h10v3H11z" fill="#dbeafe" />
+          <path
+            d="M5 10v5m22-5v5"
+            stroke="#243c47"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span>{{ car.name }}</span>
+      </div>
+    </MapVehicle>
     <button
       v-for="{ stop, x, y } in pins"
       :key="stop.name"
@@ -591,6 +592,8 @@ const streetPins = computed(() =>
 }
 .fleet-car {
   position: absolute;
+  left: 0;
+  top: 0;
   transform: translate(-50%, -50%);
   color: #263d4b;
   pointer-events: none;
@@ -624,6 +627,8 @@ const streetPins = computed(() =>
 }
 .live-driver {
   position: absolute;
+  left: 0;
+  top: 0;
   z-index: 3;
   transform: translate(-50%, -50%);
   background: #2084db;
@@ -694,9 +699,6 @@ const streetPins = computed(() =>
 }
 .map:has(.fleet-car) .pin {
   font-size: clamp(9px, 2.2cqw, 12px);
-}
-.map:has(.fleet-car) .fleet-car {
-  margin: 18px 12px 0;
 }
 .pin span {
   display: block;
