@@ -2,7 +2,6 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { Refresh } from "@element-plus/icons-vue";
-import TripMap from "../../components/TripMap.vue";
 import { useAuth } from "../../stores/auth";
 import { sampleOrder } from "./fixtures";
 import { historyQuery, historySearch } from "./historyFilters";
@@ -51,7 +50,6 @@ const {
 );
 const data = computed(() => (sample.value ? sampleOrder : order.value));
 const pickup = computed(() => etaDisplay(data.value?.pickup_eta ?? null));
-const service = computed(() => etaDisplay(data.value?.service_eta ?? null));
 const time = (value: string) => businessTime.format(new Date(value));
 // 位置 15 秒过期标旧：每秒推进时钟，按 position_updated_at 判断新鲜度。
 const now = ref(Date.now());
@@ -83,8 +81,9 @@ const positionAgeText = computed(() => {
   </p>
   <p v-if="loading && !data" role="status">正在加载订单…</p>
   <div v-if="data" class="columns">
-    <div v-if="!sample && order" class="panel">
-      <LiveTrip :order="order" /><TripSupport :order="order" />
+    <div class="panel">
+      <LiveTrip :key="data.id" :order="data" show-arrival :preview="sample" />
+      <TripSupport v-if="!sample && order" :order="order" />
     </div>
     <section class="panel">
       <div class="row">
@@ -249,44 +248,7 @@ const positionAgeText = computed(() => {
           </div>
         </form>
       </template>
-    </section>
-    <section class="panel">
-      <h2>送达路线</h2>
-      <p>
-        {{
-          data.service_route.source === "SELF_DIJKSTRA"
-            ? "自主规划"
-            : "高德参考"
-        }}
-        · {{ data.service_route.distance_m }} 米
-      </p>
-      <TripMap
-        v-if="
-          data.service_route.polyline.every(
-            (p) => p.coord_system === 'GCJ02',
-          ) &&
-          data.origin.coord_system === 'GCJ02' &&
-          data.destination.coord_system === 'GCJ02'
-        "
-        :origin="data.origin"
-        :destination="data.destination"
-        :route="data.service_route.polyline"
-      />
-      <template v-if="service">
-        <div>
-          {{
-            data.status === "CANCELLED" || data.ended_at
-              ? "原预计送达"
-              : "预计送达"
-          }}
-          {{ service.arrival }}
-        </div>
-        <small
-          >{{ service.source }} · {{ service.minutes }} 分钟 · 更新于
-          {{ service.updated }}</small
-        >
-      </template>
-      <p v-else>暂无送达时间</p>
+
       <small
         >计价规则 {{ data.pricing_rule_id }} · 报价编号
         {{ data.quote_id }}</small

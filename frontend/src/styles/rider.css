@@ -1,7 +1,7 @@
 .rider-shell {
   --orange: #ff7b3d;
   position: relative;
-  min-height: calc(100dvh - 76px);
+  min-height: calc(100dvh - 152px);
   background: #edf1f6;
   overflow: hidden;
 }
@@ -792,12 +792,6 @@
   margin: 0;
 }
 @media (min-width: 1450px) {
-  .rider-sheet {
-    left: max(4%, calc((100% - 1320px) / 2));
-  }
-  .map-city-row {
-    left: max(4%, calc((100% - 1320px) / 2));
-  }
   .rider-top {
     padding-left: max(4%, calc((100% - 1320px) / 2));
   }
@@ -993,8 +987,10 @@
   padding: 10px;
   border-radius: 8px;
 }
-.map-picking .rider-sheet {
-  display: none;
+@media (max-width: 760px) {
+  .map-picking .rider-sheet {
+    display: none;
+  }
 }
 .map-pick-banner {
   position: absolute;
@@ -1112,12 +1108,46 @@
   gap: 6px;
 }
 @media (min-width: 761px) {
-  .rider-sheet {
-    top: 158px;
-    max-height: calc(100dvh - 252px);
+  .rider-workspace {
+    --map-height: clamp(365px, calc(100dvh - 210px), 730px);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(295px, 0.78fr) minmax(0, 1.65fr);
+    grid-template-areas: "form map";
+    align-items: start;
+    gap: clamp(16px, 2vw, 32px);
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 24px clamp(20px, 3vw, 48px);
+  }
+  .rider-workspace .rider-sheet {
+    grid-area: form;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    max-height: var(--map-height);
   }
   .rider-map-area {
-    min-height: 480px;
+    grid-area: map;
+    min-width: 0;
+    min-height: 0;
+    height: var(--map-height);
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid #dce3df;
+    background: #e9efeb;
+  }
+  .rider-map .map-empty {
+    left: 50%;
+  }
+  .rider-workspace .city-dialog {
+    grid-area: map;
+    top: 60px;
+    left: 16px;
+    max-height: calc(var(--map-height) - 70px);
+    overflow: auto;
   }
 }
 @media (max-width: 760px) {
@@ -1240,11 +1270,6 @@
   padding: 4px 0;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-@media (min-width: 761px) {
-  .rider-sheet {
-    width: clamp(355px, 31vw, 420px);
-  }
 }
 @media (max-width: 760px) {
   .rider-shell:not(.map-picking) .rider-map-area {

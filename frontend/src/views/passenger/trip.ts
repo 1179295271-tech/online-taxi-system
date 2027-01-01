@@ -46,6 +46,20 @@ export function etaDisplay(eta: EtaDTO | null) {
   };
 }
 
+export function deliveryEstimate(
+  status: Types["OrderStatus"],
+  booked: EtaDTO | null,
+  live?: EtaDTO | null,
+) {
+  const current =
+    status === "IN_TRIP" && live?.segment_type === "SERVICE"
+      ? etaDisplay(live)
+      : null;
+  if (current) return { ...current, basis: "实时预计" };
+  const original = etaDisplay(booked);
+  return original ? { ...original, basis: "下单时预计" } : null;
+}
+
 // datetime-local 没有时区。按项目业务时区解析，不使用浏览器所在时区。
 export function reservationMessage(input: string, now = Date.now()) {
   if (!input) return "请选择出发时间";

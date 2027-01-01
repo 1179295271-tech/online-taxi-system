@@ -447,31 +447,23 @@ const streetPins = computed(() =>
         stroke-width="4"
         stroke-dasharray="10 7"
       />
-      <g v-if="!compact || immersive">
-        <template v-for="(marker, i) in markers" :key="i">
-          <g
-            v-if="marker"
-            :transform="'translate(' + marker.x + ' ' + marker.y + ')'"
-          >
-            <circle
-              r="19"
-              :fill="i ? '#a45214' : '#106451'"
-              stroke="white"
-              stroke-width="3"
-            />
-            <text
-              y="7"
-              fill="white"
-              font-size="21"
-              font-weight="bold"
-              text-anchor="middle"
-            >
-              {{ marker.label }}
-            </text>
-          </g>
-        </template>
-      </g>
     </svg>
+    <template v-if="!compact || immersive">
+      <template v-for="marker in markers" :key="marker?.label">
+        <span
+          v-if="marker"
+          class="endpoint-marker"
+          :class="{ destination: marker.label === '终' }"
+          :style="{
+            left: (marker.x / size.width) * 100 + '%',
+            top: (marker.y / size.height) * 100 + '%',
+          }"
+          :aria-label="marker.label === '起' ? '起点' : '终点'"
+          >{{ marker.label }}</span
+        >
+      </template>
+    </template>
+    <slot name="overlay" />
     <MapVehicle
       v-if="position"
       :position="position"
@@ -627,6 +619,29 @@ const streetPins = computed(() =>
   touch-action: none;
   user-select: none;
   cursor: grab;
+}
+.endpoint-marker {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #106451;
+  color: white;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1;
+  box-shadow: 0 1px 4px #14372840;
+}
+.endpoint-marker.destination {
+  background: #a45214;
 }
 .map.immersive {
   height: 100%;

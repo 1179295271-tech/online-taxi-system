@@ -3,8 +3,28 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { guidance } from "../api/experience";
 import type { Types } from "../api/http";
 import TripMap from "./TripMap.vue";
-import { etaDisplay, positionFreshness } from "../views/passenger/trip";
-const props = defineProps<{ order: Types["OrderDTO"]; driver?: boolean }>();
+import {
+  deliveryEstimate,
+  etaDisplay,
+  positionFreshness,
+} from "../views/passenger/trip";
+type TripOrder = Pick<
+  Types["OrderDTO"],
+  | "id"
+  | "version"
+  | "status"
+  | "origin"
+  | "destination"
+  | "service_route"
+  | "service_eta"
+  | "ended_at"
+>;
+const props = defineProps<{
+  order: TripOrder;
+  driver?: boolean;
+  showArrival?: boolean;
+  preview?: boolean;
+}>();
 const emit = defineEmits<{ changed: [] }>();
 const data = ref<Types["LiveGuidance"]>(),
   error = ref(""),
@@ -22,6 +42,13 @@ const fresh = computed(
 );
 const estimate = computed(() =>
   fresh.value ? etaDisplay(data.value?.eta ?? null) : null,
+);
+const arrival = computed(() =>
+  deliveryEstimate(
+    props.order.status,
+    props.order.service_eta,
+    fresh.value ? data.value?.eta : null,
+  ),
 );
 const route = computed(() =>
   fresh.value && data.value?.route
@@ -43,6 +70,7 @@ const navigation = computed(
 async function load() {
   clearTimeout(timer);
   if (
+    props.preview ||
     busy.value ||
     document.hidden ||
     !["ACCEPTED", "ARRIVED", "IN_TRIP"].includes(props.order.status)
@@ -103,12 +131,12 @@ function visible() {
   <section class="live-trip">
     <div class="row">
       <h3>{{ pickup ? "司机接驾" : "实时行程" }}</h3>
-      <button :disabled="busy" @click="load">
+      <button v-if="!preview" :disabled="busy" @click="load">
         {{ busy ? "更新中…" : "刷新路线" }}
       </button>
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p role="status">
+    <p v-if="!preview" role="status">
       {{
         data?.message ||
         (["ACCEPTED", "ARRIVED", "IN_TRIP"].includes(order.status)
@@ -122,15 +150,33 @@ function visible() {
       当前司机位置为模拟数据
     </p>
     <TripMap
-      auto-load
+      :auto-load="!preview"
       :camera-key="`${order.id}:${pickup ? 'PICKUP' : 'SERVICE'}:${route.length ? 'READY' : 'WAITING'}`"
       :origin="pickup && data?.position ? data.position : order.origin"
       :destination="target"
       :route="route"
       :position="data?.position ?? undefined"
       :position-stale="!fresh"
-    />
-    <p v-if="estimate">
+    >
+      <template v-if="showArrival" #overlay>
+        <div class="arrival-badge">
+          <span
+            >{{
+              order.status === "CANCELLED" || order.ended_at
+                ? "原预计送达时间："
+                : "预计送达时间："
+            }}<b>{{ arrival?.arrival ?? "暂无预计" }}</b></span
+          >
+          <small v-if="arrival"
+            >{{ arrival.basis }} · {{ arrival.minutes }} 分钟</small
+          >
+        </div>
+      </template>
+    </TripMap>
+    <p v-if="showArrival && arrival" class="arrival-source">
+      {{ arrival.source }} · 更新于 {{ arrival.updated }}（北京时间）
+    </p>
+    <p v-if="estimate && (!showArrival || pickup)">
       <b
         >{{ pickup ? "预计接驾" : "剩余行程" }} {{ estimate.minutes }} 分钟 ·
         {{ estimate.arrival }} {{ pickup ? "司机到达" : "预计送达" }}</b
@@ -159,6 +205,26 @@ function visible() {
   </section>
 </template>
 <style scoped>
+.arrival-badge {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 3;
+  max-width: calc(100% - 20px);
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #fffffff5;
+  color: #164b3b;
+  box-shadow: 0 2px 8px #173a2524;
+  pointer-events: none;
+  font-size: 12px;
+}
+.arrival-badge small {
+  margin: 2px 0 0;
+}
+.arrival-source {
+  font-size: 12px;
+}
 .live-trip {
   border: 1px solid #dbe7e2;
   border-radius: 12px;

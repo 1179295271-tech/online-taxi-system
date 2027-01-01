@@ -15,7 +15,12 @@ import {
   unavailable,
   vehicles,
 } from "./fixtures";
-import { etaDisplay, pageNumber, reservationMessage } from "./trip";
+import {
+  deliveryEstimate,
+  etaDisplay,
+  pageNumber,
+  reservationMessage,
+} from "./trip";
 import { useQuery } from "./useQuery";
 
 vi.mock("../../api/http", () => ({ get: vi.fn() }));
@@ -177,6 +182,23 @@ describe("B01 乘客页面", () => {
       reason: "EXPIRED",
       replacement_quote: null,
     });
+  });
+  it("实时行程的送达时间只使用载客阶段预测，接驾、过期或缺失时回到订单预估", () => {
+    const booked = sampleOrder.service_eta;
+    const live = { ...booked, duration_s: 120 };
+    expect(deliveryEstimate("IN_TRIP", booked, live)).toMatchObject({
+      minutes: 2,
+      basis: "实时预计",
+    });
+    expect(deliveryEstimate("ACCEPTED", booked, live)?.basis).toBe(
+      "下单时预计",
+    );
+    expect(
+      deliveryEstimate("IN_TRIP", booked, { ...live, segment_type: "PICKUP" })
+        ?.basis,
+    ).toBe("下单时预计");
+    expect(deliveryEstimate("IN_TRIP", booked, null)?.basis).toBe("下单时预计");
+    expect(deliveryEstimate("CANCELLED", null, live)).toBeNull();
   });
   it("接驾与送达分别显示，缺失时间不能误报为零分钟", () => {
     expect(

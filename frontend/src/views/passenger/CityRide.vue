@@ -636,21 +636,21 @@ async function book() {
 </script>
 
 <template>
+  <header class="rider-top">
+    <div class="rider-brand">
+      <span class="brand-mark">同</span><b>同途出行</b>
+    </div>
+    <RouterLink to="/passenger/me" class="rider-user"
+      >{{ auth.user?.display_name }} <span>›</span></RouterLink
+    >
+  </header>
   <div
-    class="rider-shell"
+    class="rider-shell rider-workspace"
     :class="{
       'choosing-cars': stage === 'cars',
       'map-picking': mapSelecting,
     }"
   >
-    <header class="rider-top">
-      <div class="rider-brand">
-        <span class="brand-mark">同</span><b>同途出行</b>
-      </div>
-      <RouterLink to="/passenger/me" class="rider-user"
-        >{{ auth.user?.display_name }} <span>›</span></RouterLink
-      >
-    </header>
     <div class="rider-map-area">
       <div class="map-city-row">
         <button
@@ -708,6 +708,21 @@ async function book() {
       <span class="map-data-note">{{
         scene ? "示例路线 · 教学路网" : "附近车辆显示近似位置"
       }}</span>
+      <div v-if="mapSelecting" class="map-pick-banner" role="status">
+        {{
+          placeMessage === "正在识别地图地址…" ||
+          placeMessage.startsWith("地址识别失败")
+            ? placeMessage
+            : "点击地图选择" + selecting + "，可先拖动或缩放"
+        }}<button
+          @click="
+            mapSelecting = false;
+            pointSequence++;
+          "
+        >
+          返回地址输入
+        </button>
+      </div>
     </div>
     <div class="city-dialog" v-if="showCity">
       <h3>选择出发城市</h3>
@@ -740,21 +755,6 @@ async function book() {
     <div class="booking-recovery" v-if="unresolved" role="status">
       上次叫车结果未确认。<button :disabled="busy" @click="book">
         恢复叫车结果
-      </button>
-    </div>
-    <div v-if="mapSelecting" class="map-pick-banner" role="status">
-      {{
-        placeMessage === "正在识别地图地址…" ||
-        placeMessage.startsWith("地址识别失败")
-          ? placeMessage
-          : "点击地图选择" + selecting + "，可先拖动或缩放"
-      }}<button
-        @click="
-          mapSelecting = false;
-          pointSequence++;
-        "
-      >
-        返回地址输入
       </button>
     </div>
     <section class="rider-sheet">
