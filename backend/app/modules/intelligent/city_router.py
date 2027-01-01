@@ -88,6 +88,13 @@ def join(request: Request, db: DB, user: User, body: CityJoin):
     return ok(request, city.join(db, row, user))
 
 
+@router.post(
+    "/city/leave", response_model=Result[dict[str, bool]], summary="司机退出模拟场景并清除模拟定位、收车"
+)
+def leave(request: Request, db: DB, user: User):
+    return ok(request, city.leave(db, user))
+
+
 @router.post("/city/scenarios/{id}/mode", response_model=Result[CityState])
 def mode(request: Request, db: DB, user: User, id: str, body: CityMode):
     row = city.scene(db, id, user, owner=True)

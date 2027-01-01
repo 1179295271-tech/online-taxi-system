@@ -37,19 +37,21 @@ def enabled():
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "演示功能未开放")
 
 
-def context(db, user, scenario_id, order_id):
+def context(db, user, scenario_id, order_id, *, control=False):
     enabled()
-    row = scene(db, scenario_id, user, owner=True)
+    row = scene(db, scenario_id, user)
     order = db.get(RideOrder, pk(db, order_id))
     if order is None or db.get(RouteQuote, order.quote_id).network_id != row.network_id:
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "场景订单不存在")
-    entry = next(
-        (d for d in row.fleet_json if d["driver_id"] == order.driver_id and d["simulated"]), None
-    )
+    entry = next((d for d in row.fleet_json if d["driver_id"] == order.driver_id), None)
     if entry is None:
-        raise BusinessError(
-            409, "DEMO_DRIVER_REQUIRED", "请先让场景模拟司机接单；此工具不能控制真人司机账号"
-        )
+        raise BusinessError(409, "DEMO_DRIVER_REQUIRED", "请先由场景司机接单")
+    if control and not (
+        user.account.role == "DRIVER"
+        and any(e["account_id"] == user.account.id for e in row.fleet_json)
+        and (entry["account_id"] == user.account.id or entry["simulated"])
+    ):
+        raise BusinessError(403, "FORBIDDEN", "仅履约司机可推进模拟行程，乘客只能查看")
     return row, order, entry
 
 
@@ -192,7 +194,7 @@ def lock_context(db, user, order_id, entry):
 
 
 def command(db, user, scenario_id, body, key):
-    row, order, entry = context(db, user, scenario_id, body.order_id)
+    row, order, entry = context(db, user, scenario_id, body.order_id, control=True)
     prepared_route = None
     if body.action == "PREPARE" and not db.get(DemoJourney, order.id):
         if order.status != "ACCEPTED":
@@ -266,15 +268,18 @@ def command(db, user, scenario_id, body, key):
         service.execute(db, user, "demo." + body.action.lower(), body, key, body.order_id, operation)
     else:
         account = db.get(UserAccount, entry["account_id"])
-        session = AuthSession(
-            account_id=account.id,
-            token_digest=secrets.token_hex(32),
-            session_version=account.session_version,
-            expires_at=utcnow() + timedelta(minutes=2),
-        )
-        db.add(session)
-        db.commit()
-        principal = Principal(account, session)
+        session = None
+        principal = user
+        if entry["simulated"]:
+            session = AuthSession(
+                account_id=account.id,
+                token_digest=secrets.token_hex(32),
+                session_version=account.session_version,
+                expires_at=utcnow() + timedelta(minutes=2),
+            )
+            db.add(session)
+            db.commit()
+            principal = Principal(account, session)
 
         def before(db, current, now):
             # The owner is the passenger account already locked by trip.command.
@@ -310,7 +315,7 @@ def command(db, user, scenario_id, body, key):
             )
         finally:
             db.rollback()
-            stored = db.get(AuthSession, session.id)
+            stored = db.get(AuthSession, session.id) if session else None
             if stored:
                 stored.revoked_at = utcnow()
                 db.commit()

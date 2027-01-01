@@ -33,7 +33,7 @@ class JourneyDTO(ContractModel):
 class CityCreate(ContractModel):
     city: str = Field(min_length=1, max_length=40)
     center: PointDTO
-    drivers: int = Field(default=8, ge=2, le=20, strict=True)
+    drivers: int = Field(default=0, ge=0, le=20, strict=True)
     seed: int = Field(default=42, ge=0, le=2**31 - 1, strict=True)
     mode: Literal["PLATFORM", "HALL"] = "PLATFORM"
     automatic: bool = False

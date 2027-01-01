@@ -24,7 +24,10 @@ const auth = useAuth();
 const sample = computed(() => auth.demo && route.params.id === "example");
 const back = computed(() => ({
   path: "/passenger/history",
-  query: historyQuery(historySearch(route.query), pageNumber(route.query.page)),
+  query: {
+    ...historyQuery(historySearch(route.query), pageNumber(route.query.page)),
+    mode: order.value?.scenario_id ? "SIMULATION" : undefined,
+  },
 }));
 const {
   order,
@@ -103,9 +106,9 @@ const positionAgeText = computed(() => {
       <p v-if="sample">固定示例，以下均为模拟数据，不会生成真实行程。</p>
       <p v-else-if="data.simulated" class="simulation">含教学模拟数据</p>
       <RouterLink
-        v-if="!sample && auth.demo && data.simulated"
-        to="/passenger/simulator"
-        >前往模拟司机分步控制台 →</RouterLink
+        v-if="!sample && order?.scenario_id"
+        to="/passenger/simulation"
+        >模拟场景订单 · 返回乘客模拟页面 →</RouterLink
       >
       <small v-if="data.status === 'SCHEDULED'">
         将于 {{ time(data.dispatch_at) }} 自动开始派单（预约出发前 15

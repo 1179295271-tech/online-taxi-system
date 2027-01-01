@@ -7,7 +7,7 @@ type ExportParams =
 export type ExportFormat = ExportParams["format"];
 
 export const exportTrips = (
-  { order_type, status, from, to }: OrderFilters,
+  { order_type, status, from, to, mode }: OrderFilters,
   format: ExportFormat,
 ) =>
   downloadTrips({
@@ -16,6 +16,7 @@ export const exportTrips = (
     status,
     from,
     to,
+    mode,
   } satisfies ExportParams);
 
 const path = (orderId: string) =>

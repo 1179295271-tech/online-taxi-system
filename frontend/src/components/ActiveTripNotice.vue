@@ -11,7 +11,9 @@ async function load() {
   if (!alive || busy || document.hidden) return;
   busy = true;
   try {
-    const result = await get<Types["OrderDTO"] | null>("/me/active-order");
+    const result = await get<Types["OrderDTO"] | null>("/me/active-order", {
+      mode: "ALL",
+    });
     if (alive) {
       current.value = result;
       failed.value = false;
@@ -39,10 +41,23 @@ onUnmounted(() => {
 </script>
 <template>
   <section v-if="current" class="panel" aria-label="恢复未完成行程">
-    <b>您有一笔{{ current.display_status }}的订单</b>
+    <b>{{
+      current.scenario_id
+        ? "另有一笔模拟场景订单"
+        : "您有一笔" + current.display_status + "的实际订单"
+    }}</b>
     <p>{{ current.origin.name }} → {{ current.destination.name }}</p>
-    <RouterLink :to="'/passenger/orders/' + current.id"
-      >继续行程 / 查看接驾 / 支付与帮助 →</RouterLink
+    <RouterLink
+      :to="
+        current.scenario_id
+          ? '/passenger/simulation'
+          : '/passenger/orders/' + current.id
+      "
+      >{{
+        current.scenario_id
+          ? "进入模拟场景处理；处理完毕后可下实际订单 →"
+          : "继续行程 / 查看接驾 / 支付与帮助 →"
+      }}</RouterLink
     >
   </section>
   <p v-if="failed" role="status">

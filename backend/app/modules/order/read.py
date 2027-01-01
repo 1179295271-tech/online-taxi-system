@@ -10,7 +10,7 @@ from app.core.http import BusinessError, Page
 from app.modules.auth.models import UserAccount
 from app.modules.auth.schemas import Role
 from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
-from app.modules.intelligent.models import RouteQuote
+from app.modules.intelligent.models import CityScenario, RouteQuote
 from app.modules.passenger.models import Review
 
 from .models import OrderStatusLog, PaymentRecord, RideOrder, TripSample
@@ -103,6 +103,9 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
                 received_at=aware(location.received_at),
             )
     return OrderDTO(
+        scenario_id=db.scalar(
+            select(CityScenario.id).where(CityScenario.network_id == quote.network_id)
+        ),
         id=str(order.id),
         order_no=order.order_no,
         order_type=order.order_type,
@@ -230,10 +233,20 @@ def list_orders(
     order_type: OrderType | None = None,
     from_at: datetime | None = None,
     to_at: datetime | None = None,
+    mode: str = "REAL",
 ) -> Page[OrderSummary]:
     query = authorized_orders(
         account, status=status, order_type=order_type, from_at=from_at, to_at=to_at
     )
+    scene_quotes = select(RouteQuote.id).where(
+        RouteQuote.network_id.in_(select(CityScenario.network_id))
+    )
+    if mode != "ALL":
+        query = query.where(
+            RideOrder.quote_id.in_(scene_quotes)
+            if mode == "SIMULATION"
+            else ~RideOrder.quote_id.in_(scene_quotes)
+        )
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     rows = db.scalars(
         query.order_by(RideOrder.id.desc()).offset((page - 1) * page_size).limit(page_size)

@@ -21,7 +21,7 @@ from app.modules.admin.service import PricingRuleUnavailable, rule_catalog
 from app.modules.auth.models import UserAccount
 from app.modules.auth.schemas import Role
 from app.modules.auth.service import IdentityService, Principal, utcnow
-from app.modules.driver.models import DriverProfile, QualificationSubmission, Vehicle
+from app.modules.driver.models import DriverLocation, DriverProfile, QualificationSubmission, Vehicle
 from app.modules.driver.service import driver_eligibility
 from app.modules.intelligent.models import CityScenario, RouteQuote
 
@@ -331,7 +331,21 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
             .with_for_update()
         )
         if appointment is None and occupied is not None:
-            raise BusinessError(409, "ACTIVE_ORDER_EXISTS", "请先处理未结束或待支付的即时订单")
+            previous = db.get(RideOrder, occupied)
+            previous_quote = db.get(RouteQuote, previous.quote_id)
+            previous_scene = db.scalar(
+                select(CityScenario.id).where(CityScenario.network_id == previous_quote.network_id)
+            )
+            raise BusinessError(
+                409,
+                "ACTIVE_ORDER_EXISTS",
+                "请先处理未结束或待支付的即时订单",
+                {
+                    "order_id": str(occupied),
+                    "mode": "SIMULATION" if previous_scene else "REAL",
+                    "scenario_id": previous_scene,
+                },
+            )
         estimated_end = departure + timedelta(seconds=float(quote.duration_s))
         if conflicting(db, departure, estimated_end, passenger_id=principal.account.id):
             raise BusinessError(409, "RESERVATION_CONFLICT", "与本人未结束订单及前后10分钟缓冲区间冲突")
@@ -416,6 +430,10 @@ def mutate(
             city = db.scalar(select(CityScenario).where(CityScenario.network_id == quote.network_id))
             if city and not any(d["driver_id"] == driver_id for d in city.fleet_json):
                 raise BusinessError(404, "RESOURCE_NOT_FOUND", "请先加入该城市场景")
+            from app.modules.driver.workspace import membership
+
+            if not city and membership(db, principal.account.id):
+                raise BusinessError(409, "SIMULATION_ACTIVE", "请先退出模拟场景，再接实际订单")
             if city and candidate.status == "DISPATCHING":
                 membership = next(d for d in city.fleet_json if d["driver_id"] == driver_id)
                 if not membership["simulated"] and membership.get("preference", "PLATFORM") != "HALL":
@@ -456,6 +474,24 @@ def mutate(
             raise conflict(order) from None
         now = utcnow()
         if accepting:
+            from app.modules.driver.workspace import real_candidate
+            from app.modules.intelligent.models import RoadNetwork
+            from app.modules.intelligent.schemas import PointDTO
+
+            from .driving_quote import VERSION
+
+            if db.get(RoadNetwork, quote.network_id).version_tag == VERSION:
+                location = db.get(
+                    DriverLocation, driver.id, populate_existing=True, with_for_update=True
+                )
+                origin = PointDTO.model_validate(
+                    {
+                        k: quote.locations_json["origin"][k]
+                        for k in ("longitude", "latitude", "coord_system")
+                    }
+                )
+                if not real_candidate(location, origin, now):
+                    raise conflict(order, "实际接单须在服务半径内，并上传15秒内的真实定位")
             if order.status == "DISPATCHING" and not city and driver.dispatch_preference == "PLATFORM":
                 raise conflict(order, "当前仅接收平台派单，请先切换抢单或兼收模式")
             excluded = db.scalar(

@@ -473,12 +473,27 @@ def hall(
             select(RouteQuote.id).where(RouteQuote.network_id.in_(select(CityScenario.network_id)))
         )
     )
-    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
-    rows = db.scalars(
-        query.order_by(RideOrder.accept_deadline, RideOrder.id)
-        .offset((page - 1) * page_size)
-        .limit(page_size)
-    ).all()
+    from app.modules.intelligent.models import RoadNetwork
+    from app.modules.intelligent.schemas import PointDTO
+    from app.modules.order.driving_quote import VERSION
+
+    from .workspace import membership, real_candidate
+
+    if membership(db, principal.account.id):
+        raise BusinessError(409, "SIMULATION_ACTIVE", "请先退出模拟场景，再进入实际抢单大厅")
+    location = db.get(DriverLocation, profile.id)
+    rows = []
+    for row in db.scalars(query.order_by(RideOrder.accept_deadline, RideOrder.id)):
+        quote = db.get(RouteQuote, row.quote_id)
+        network = db.get(RoadNetwork, quote.network_id)
+        origin = PointDTO.model_validate(
+            {k: quote.locations_json["origin"][k] for k in ("longitude", "latitude", "coord_system")}
+        )
+        if network.version_tag == VERSION and not real_candidate(location, origin, now):
+            continue
+        rows.append(row)
+    total = len(rows)
+    rows = rows[(page - 1) * page_size : page * page_size]
     items = []
     for row in rows:
         quote = db.get(RouteQuote, row.quote_id)
@@ -524,6 +539,10 @@ def record_location(
     """
     now = utcnow()
     sampled = _naive_utc(body.collected_at)
+    from .workspace import membership
+
+    if body.source == "REAL" and membership(db, principal.account.id):
+        raise BusinessError(409, "SIMULATION_ACTIVE", "模拟场景内不能上传真实定位，请先退出场景")
     if db.get_bind().dialect.name == "mysql":
         # Bind the sample and its replay key at the precision of DATETIME(3).
         sampled = sampled.replace(microsecond=sampled.microsecond // 1000 * 1000)

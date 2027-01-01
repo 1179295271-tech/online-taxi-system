@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, watch, ref } from "vue";
 import type { Types } from "../../api/http";
 import { businessTime } from "../passenger/trip";
 import { incomeFilters, useIncome } from "./useIncome";
+import { useRoute } from "vue-router";
+const route = useRoute();
 
 const { data, loading, error, load } = useIncome();
 const start = ref("");
@@ -20,16 +22,42 @@ const time = (value: string) => businessTime.format(new Date(value));
 async function search(reset = true) {
   if (invalid.value) return;
   if (reset) page.value = 1;
-  await load({ ...incomeFilters(start.value, end.value), page: page.value });
+  await load({
+    ...incomeFilters(start.value, end.value),
+    page: page.value,
+    mode: route.query.mode === "SIMULATION" ? "SIMULATION" : "REAL",
+  });
 }
 async function go(target: number) {
   page.value = target;
   await search(false);
 }
-onMounted(() => search());
+watch(
+  () => route.query.mode,
+  () => void search(),
+  { immediate: true },
+);
 </script>
 <template>
   <h1>我的收入</h1>
+  <p>
+    {{
+      route.query.mode === "SIMULATION"
+        ? "模拟场景收入（测试流水）"
+        : "实际业务结算"
+    }}
+    ·
+    <RouterLink
+      :to="
+        route.query.mode === 'SIMULATION'
+          ? '/driver/income'
+          : '/driver/income?mode=SIMULATION'
+      "
+      >{{
+        route.query.mode === "SIMULATION" ? "查看实际业务" : "单独查看模拟收入"
+      }}</RouterLink
+    >
+  </p>
   <form class="panel filters" @submit.prevent="search()">
     <label>开始日期<input v-model="start" type="date" /></label>
     <label>结束日期<input v-model="end" type="date" /></label>

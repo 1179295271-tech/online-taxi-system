@@ -27,6 +27,7 @@ def demo(fleet, monkeypatch, tmp_path):  # noqa: F811
     port = Adapter(tmp_path / "test-channel.db")
     app.dependency_overrides[router.available_payment_port] = lambda: port
     scene = create(fleet)
+    call(fleet, "/city/join", {"scenario_id": scene["id"]}, role="DRIVER")
     path, _ = book(fleet, scene)
     scene = call(fleet, path + "/tick")
     driver = next(d for d in scene["drivers"] if d["state"] == "OFFERED")
@@ -61,7 +62,7 @@ def state(demo):
     return response.json()["data"]
 
 
-def step(demo, action, *, key=None, body=None, status=200, role="PASSENGER"):
+def step(demo, action, *, key=None, body=None, status=200, role="DRIVER"):
     people, _, path, _ = demo
     data = state(demo)
     body = body or {

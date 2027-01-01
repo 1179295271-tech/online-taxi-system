@@ -188,7 +188,7 @@
 - 负责人为C，建议分支为`feature/C04-功能英文名`。
 - 前置任务为C03、D03。
 - 实现内容为实现出收车和合格订单大厅，前端调用 accept/reject；提供当前司机资格、位置和负载快照。
-- 提供或消费的接口包括`POST /drivers/me/online`、`GET /drivers/me/hall`、`POST /orders/{id}/accept`、`POST /offers/{id}/reject`。
+- 提供或消费的接口包括`POST /drivers/me/online`、`GET /drivers/me/hall`、`GET /drivers/me/workspace`、`GET /map/nearby-vehicles`、`POST /city/leave`、`POST /orders/{id}/accept`、`POST /offers/{id}/reject`。
 - 服务交接为资格服务由 C，订单占用和接拒单由 D03/D06；大厅资格过滤与提交复核同规则。
 - 验收条件为未审核/停用/不合车型不可出车或接单；司机只看到可接范围；抢单失败展示最新状态。
 - 对应需求为FR-14、FR-15、FR-16。

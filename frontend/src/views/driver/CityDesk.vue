@@ -5,7 +5,10 @@ import { cityApi } from "../../api/city";
 import { driverInfo } from "../../api/driver";
 import { useAuth } from "../../stores/auth";
 import TripMap from "../../components/TripMap.vue";
+import DemoJourney from "../../components/DemoJourney.vue";
+import { useRouter } from "vue-router";
 const auth = useAuth();
+const router = useRouter();
 const {
   scene,
   active,
@@ -22,7 +25,28 @@ const myDriverId = ref("");
 const me = computed(() =>
   scene.value?.drivers.find((d) => d.id === myDriverId.value),
 );
-const tab = ref<"PLATFORM" | "HALL">("PLATFORM");
+const tab = ref<"PLATFORM" | "HALL">("HALL");
+const myTrip = computed(() =>
+  scene.value?.orders.find(
+    (o) =>
+      o.driver?.id === myDriverId.value &&
+      !["CANCELLED", "COMPLETED"].includes(o.status),
+  ),
+);
+const legacyTrip = computed(() =>
+  scene.value?.orders.find(
+    (o) =>
+      scene.value?.drivers.some((d) => d.simulated && d.id === o.driver?.id) &&
+      ["ACCEPTED", "ARRIVED", "IN_TRIP", "WAIT_PAYMENT"].includes(o.status),
+  ),
+);
+async function leave() {
+  const result = await run(cityApi.leave);
+  if (result) {
+    scene.value = undefined;
+    await router.push("/driver");
+  }
+}
 async function join() {
   const result = await run(() => cityApi.join(code.value.trim()));
   if (result) {
@@ -67,9 +91,11 @@ const myOffer = computed(() =>
   <div class="ride-experience">
     <div class="ride-heading">
       <div>
-        <span class="eyebrow">同途车主 · 司机工作台</span>
+        <span class="eyebrow">独立模拟场景 · 司机端</span>
         <h1>{{ auth.user?.display_name }}，出发接好每一单</h1>
-        <p>平台指派与自主抢单，实时查看你的城市机会。</p>
+        <p>
+          输入乘客提供的场景码加入。此页只处理场景订单，接单后在本页控制模拟接驾和行驶。
+        </p>
       </div>
       <span class="live-pill">{{
         me?.state === "BUSY"
@@ -81,6 +107,17 @@ const myOffer = computed(() =>
               : "待加入场景"
       }}</span>
     </div>
+    <p>
+      <RouterLink to="/driver">返回实际司机工作台</RouterLink
+      ><button
+        v-if="scene"
+        class="outline"
+        :disabled="busy || me?.state === 'BUSY' || me?.state === 'OFFERED'"
+        @click="leave"
+      >
+        退出场景并收车
+      </button>
+    </p>
     <div class="city-toolbar">
       <label
         >城市场景
@@ -100,6 +137,24 @@ const myOffer = computed(() =>
     <p class="ride-message" role="alert" v-if="message">{{ message }}</p>
     <p v-if="loading">正在加载司机场景…</p>
     <template v-if="scene">
+      <p class="sim-badge">
+        模拟场景 {{ scene.id }} · 不采集真实GPS · 订单与实际业务隔离
+      </p>
+      <DemoJourney
+        v-if="myTrip"
+        :scene-id="scene.id"
+        :order="myTrip"
+        :key="myTrip.id"
+      />
+      <section v-else-if="legacyTrip" class="card">
+        <h2>恢复旧版虚拟司机订单</h2>
+        <p>这是一笔历史模拟订单，加入场景的司机可继续控制，以保留已有进度。</p>
+        <DemoJourney
+          :scene-id="scene.id"
+          :order="legacyTrip"
+          :key="legacyTrip.id"
+        />
+      </section>
       <div class="driver-overview">
         <div class="card">
           <span>当前城市</span><strong>{{ scene.city }}</strong>
@@ -229,9 +284,12 @@ const myOffer = computed(() =>
             </div></template
           >
           <div class="driver-links">
-            <RouterLink to="/driver/trip">当前行程 →</RouterLink
-            ><RouterLink to="/driver/income">收入 →</RouterLink
-            ><RouterLink to="/driver/reviews">评价 →</RouterLink>
+            <span>接单后在本页上方继续模拟履约</span
+            ><RouterLink to="/driver/income?mode=SIMULATION"
+              >模拟收入 →</RouterLink
+            ><RouterLink to="/driver/reviews?mode=SIMULATION"
+              >模拟评价 →</RouterLink
+            >
           </div>
           <button class="outline" :disabled="busy" @click="refresh">
             刷新订单与位置
@@ -269,7 +327,10 @@ const myOffer = computed(() =>
     <section v-else-if="!loading" class="card city-welcome">
       <span class="status-orbit">◎</span>
       <h2>加入城市，开启听单</h2>
-      <p>在“我的 → 演示工具”复制场景码到这里。司机接单结果会同步回乘客端。</p>
+      <p>
+        请乘客在“独立模拟场景 →
+        场景码与设置”复制场景码到这里。司机接单结果会同步回乘客端。
+      </p>
     </section>
   </div>
 </template>

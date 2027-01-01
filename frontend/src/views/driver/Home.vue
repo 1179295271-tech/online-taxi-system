@@ -2,9 +2,10 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import type { Types } from "../../api/http";
-import { driverInfo, hall, setOnline } from "../../api/driver";
+import { driverInfo, driverWorkspace, hall, setOnline } from "../../api/driver";
 import { acceptOrder, rejectOffer } from "../../api/order";
-import CityDesk from "./CityDesk.vue";
+import TripMap from "../../components/TripMap.vue";
+import DriverTracking from "../../components/DriverTracking.vue";
 import { useAuth } from "../../stores/auth";
 import {
   dispatchPreference,
@@ -19,7 +20,7 @@ const message = ref("");
 const busy = ref(false);
 let timer: ReturnType<typeof setInterval> | undefined;
 const offerKeys = new Map<string, string>();
-const showSimulation = ref(false);
+const workspace = ref<Types["DriverWorkspace"]>();
 const auth = useAuth();
 const preference = ref<Types["DispatchPreference"]["mode"]>();
 async function changePreference(mode: Types["DispatchPreference"]["mode"]) {
@@ -77,6 +78,11 @@ async function loadHall() {
 async function load() {
   try {
     info.value = await driverInfo();
+    workspace.value = await driverWorkspace();
+    if (workspace.value.scenario_id) {
+      board.value = undefined;
+      return;
+    }
     preference.value = (await dispatchPreference()).mode;
     const usable = info.value.vehicles.filter(
       (v) => v.enabled && v.approval_status === "APPROVED",
@@ -141,17 +147,54 @@ onMounted(() => {
 onUnmounted(() => clearInterval(timer));
 </script>
 <template>
-  <button
-    v-if="auth.demo"
-    class="link"
-    @click="showSimulation = !showSimulation"
-  >
-    {{ showSimulation ? "返回常规司机工作台" : "进入模拟车队演示" }}
-  </button>
-  <CityDesk v-if="showSimulation" />
-  <details v-else open class="driver-operations">
-    <summary>常规出车管理与订单操作</summary>
+  <p>
+    <b>实际业务 · 司机端</b>
+    <RouterLink v-if="auth.demo" to="/driver/simulation"
+      >独立模拟场景 →</RouterLink
+    >
+  </p>
+  <section v-if="workspace?.scenario_id" class="panel">
+    <h2>当前账号仍在模拟场景中</h2>
+    <p>
+      模拟定位不会用于实际订单。请返回模拟场景完成行程并退出，再重新出车和开启真实定位。
+    </p>
+    <RouterLink to="/driver/simulation">返回已加入的模拟场景 →</RouterLink>
+  </section>
+  <div v-else class="driver-operations">
     <h1>司机工作台</h1>
+    <DriverTracking />
+    <section class="panel">
+      <h2>附近叫车与司机地图</h2>
+      <p>
+        仅接收服务半径
+        {{ ((workspace?.radius_m ?? 5000) / 1000).toFixed(1) }}
+        公里内的实际订单；须出车并上传15秒内真实定位。无可用订单时保持空白。
+      </p>
+      <TripMap
+        v-if="workspace?.position?.source === 'REAL'"
+        auto-load
+        camera-key="real-driver"
+        :origin="workspace.position"
+        :position="workspace.position"
+        :position-stale="
+          Date.now() - Date.parse(workspace.position.collected_at) > 15000
+        "
+        :stops="
+          (board?.items ?? []).map((o) => ({
+            ...o.origin,
+            node_id: null,
+            coord_system: 'GCJ02' as const,
+            source: 'AMAP' as const,
+          }))
+        "
+      />
+      <p v-else>尚无真实定位，请出车并开启设备定位后查看地图。</p>
+      <RouterLink v-if="workspace?.active_order" to="/driver/trip"
+        >继续行程：{{ workspace.active_order.display_status }} ·
+        {{ workspace.active_order.origin.name }} →
+        {{ workspace.active_order.destination.name }} →</RouterLink
+      >
+    </section>
     <section class="panel dispatch-settings">
       <h2>接单方式</h2>
       <div role="group" aria-label="常规接单方式">
@@ -268,7 +311,7 @@ onUnmounted(() => clearInterval(timer));
         </ul>
       </template>
     </section>
-  </details>
+  </div>
 </template>
 <style scoped>
 .driver-operations {

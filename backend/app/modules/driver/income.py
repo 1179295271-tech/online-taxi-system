@@ -18,6 +18,7 @@ from app.modules.driver.schemas import (
     IncomeEntryDTO,
     IncomeSummaryDTO,
 )
+from app.modules.intelligent.models import CityScenario, RouteQuote
 from app.modules.order.models import RideOrder, SettlementEntry
 
 
@@ -43,6 +44,7 @@ def driver_income(
     to_at: datetime | None = None,
     page: int = 1,
     page_size: int = 20,
+    mode: str = "REAL",
 ) -> DriverIncomeDTO:
     if from_at is not None and to_at is not None and from_at >= to_at:
         raise BusinessError(422, "INVALID_ARGUMENT", "时间区间须满足 from < to")
@@ -50,6 +52,17 @@ def driver_income(
     if profile is None:
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "暂无司机档案")
     conditions = [SettlementEntry.driver_id == profile.id]
+    scene_orders = (
+        select(RideOrder.id)
+        .join(RouteQuote, RouteQuote.id == RideOrder.quote_id)
+        .where(RouteQuote.network_id.in_(select(CityScenario.network_id)))
+    )
+    if mode != "ALL":
+        conditions.append(
+            SettlementEntry.order_id.in_(scene_orders)
+            if mode == "SIMULATION"
+            else ~SettlementEntry.order_id.in_(scene_orders)
+        )
     if from_at is not None:
         conditions.append(SettlementEntry.occurred_at >= _naive(from_at))
     if to_at is not None:

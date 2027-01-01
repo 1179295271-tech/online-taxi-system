@@ -5,6 +5,11 @@ const meta = { passengerOnly: true };
 
 export const passengerRoutes: RouteRecordRaw[] = [
   {
+    path: "/passenger/simulation",
+    component: () => import("../views/passenger/Simulation.vue"),
+    meta,
+  },
+  {
     path: "/passenger/me",
     component: () => import("../views/passenger/Me.vue"),
     meta,
@@ -41,7 +46,7 @@ export const passengerRoutes: RouteRecordRaw[] = [
   {
     path: "/passenger/reservation",
     component: planner,
-    props: { reservation: true },
+    props: { reservation: true, regular: true },
     meta,
   },
   {

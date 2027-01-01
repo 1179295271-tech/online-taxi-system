@@ -13,6 +13,10 @@ export const router = createRouter({
     ...passengerRoutes,
     { path: "/driver", component: () => import("../views/driver/Home.vue") },
     {
+      path: "/driver/simulation",
+      component: () => import("../views/driver/CityDesk.vue"),
+    },
+    {
       path: "/driver/trip",
       component: () => import("../views/driver/Trip.vue"),
     },

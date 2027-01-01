@@ -7,7 +7,6 @@ import { useAuth } from "../stores/auth";
 import { samePoint, viewport, camera, imagePlacement } from "./mapGeometry";
 import { useMapNavigation } from "../composables/mapNavigation";
 import { covers } from "../composables/mapFrames";
-import type { CityDriver } from "../api/city";
 import { decodeMapImage, useMapFrame } from "../composables/mapPresentation";
 import MapVehicle from "./MapVehicle.vue";
 
@@ -18,7 +17,12 @@ const props = defineProps<{
   reference?: Point[];
   stops?: MapStop[];
   selecting?: "起点" | "终点";
-  drivers?: CityDriver[];
+  drivers?: {
+    id: string;
+    name: string;
+    position: Point;
+    state: "IDLE" | "BUSY" | "OFFERED" | "OFFLINE";
+  }[];
   autoLoad?: boolean;
   immersive?: boolean;
   position?: Point;

@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
 from pydantic import AwareDatetime
@@ -6,7 +6,7 @@ from pydantic import AwareDatetime
 from app.core.dependencies import DB, Role, User, require
 from app.core.http import Page, Result, error_responses, ok
 from app.modules.driver import income as income_service
-from app.modules.driver import service
+from app.modules.driver import service, workspace
 from app.modules.driver.schemas import (
     DriverIncomeDTO,
     DriverProfileDTO,
@@ -20,9 +20,41 @@ from app.modules.driver.schemas import (
     ReviewStatus,
     SubmitMaterialsRequest,
 )
+from app.modules.intelligent.schemas import PointDTO
 
 router = APIRouter(tags=["司机业务"])
 driver_role = require(Role.DRIVER)
+
+
+@router.get(
+    "/drivers/me/workspace",
+    responses=error_responses(404, 409, 422),
+    response_model=Result[workspace.DriverWorkspace],
+    summary="本人真实定位、场景归属与当前行程",
+)
+def driver_workspace(request: Request, db: DB, user: User):
+    driver_role(user)
+    return ok(request, workspace.workspace(db, user))
+
+
+@router.get(
+    "/map/nearby-vehicles",
+    responses=error_responses(422),
+    response_model=Result[workspace.NearbyFleet],
+    summary="附近真实空闲车辆，排除模拟场景和过期定位",
+)
+def nearby_vehicles(
+    request: Request,
+    db: DB,
+    user: User,
+    longitude: Annotated[float, Query(ge=73, le=136)],
+    latitude: Annotated[float, Query(ge=18, le=54)],
+):
+    require(Role.PASSENGER)(user)
+    return ok(
+        request,
+        workspace.nearby(db, PointDTO(longitude=longitude, latitude=latitude, coord_system="GCJ02")),
+    )
 
 
 @router.get(
@@ -125,11 +157,12 @@ def driver_income(
     to_at: Annotated[AwareDatetime | None, Query(alias="to")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    mode: Literal["REAL", "SIMULATION", "ALL"] = "REAL",
 ):
     account = driver_role(user)
     return ok(
         request,
         income_service.driver_income(
-            db, account, from_at=from_at, to_at=to_at, page=page, page_size=page_size
+            db, account, from_at=from_at, to_at=to_at, page=page, page_size=page_size, mode=mode
         ),
     )

@@ -11,6 +11,7 @@ export const cityApi = {
   create: (body: Types["CityCreate"]) =>
     post<CityState>("/city/scenarios", body),
   join: (scenario_id: string) => post<CityState>("/city/join", { scenario_id }),
+  leave: () => post<{ left: boolean }>("/city/leave"),
   mode: (id: string, mode: "PLATFORM" | "HALL") =>
     post<CityState>(path(id) + "/mode", { mode }),
   preference: (id: string, mode: "PLATFORM" | "HALL") =>

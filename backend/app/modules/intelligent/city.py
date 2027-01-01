@@ -388,6 +388,10 @@ def tick(db, row, user):
         # Idle simulated cars move one grid edge, at most once per 30s; busy cars stay bound.
         for i, entry in enumerate(row.fleet_json):
             if not entry["simulated"]:
+                joined = db.get(DriverProfile, entry["driver_id"])
+                loc = db.get(DriverLocation, entry["driver_id"])
+                if joined.online and not joined.busy_order_id and loc and loc.source == "SIMULATED":
+                    loc.collected_at = loc.received_at = now
                 continue
             driver = db.get(DriverProfile, entry["driver_id"])
             if not driver.online:
@@ -559,6 +563,8 @@ def join(db, row, user):
     if user.account.role != "DRIVER":
         raise BusinessError(403, "FORBIDDEN", "请使用司机账号加入场景")
     driver = db.scalar(select(DriverProfile).where(DriverProfile.account_id == user.account.id))
+    if driver and any(e["account_id"] == user.account.id for e in row.fleet_json):
+        return state(db, row, user)
     if not driver or driver.busy_order_id or driver.pending_offer_id:
         raise BusinessError(409, "DRIVER_INELIGIBLE", "请先结束当前任务后再加入场景")
     vehicle = db.scalar(
@@ -578,6 +584,7 @@ def join(db, row, user):
     )
     if vehicle is None:
         raise BusinessError(409, "DRIVER_INELIGIBLE", "没有符合场景车型的已审核车辆")
+    original_preference = driver.dispatch_preference
     # A real driver belongs to at most one scene. Remove old membership before moving.
     for previous in db.scalars(select(CityScenario).order_by(CityScenario.id).with_for_update()):
         previous.fleet_json = [d for d in previous.fleet_json if d["account_id"] != user.account.id]
@@ -598,15 +605,45 @@ def join(db, row, user):
         utcnow(),
     )
     db.refresh(row, with_for_update=True)
+    driver.dispatch_preference = "BOTH"
     row.fleet_json = [
         *row.fleet_json,
         {
             "driver_id": driver.id,
             "account_id": user.account.id,
             "simulated": False,
-            "preference": "PLATFORM",
+            "preference": "HALL",
+            "original_dispatch_preference": original_preference,
         },
     ]
     note(row, "司机加入场景", user.account.display_name + " · 已启用模拟位置，请在司机端应答")
     db.commit()
     return state(db, row, user)
+
+
+def leave(db, user):
+    if user.account.role != "DRIVER":
+        raise BusinessError(403, "FORBIDDEN", "仅司机可退出已加入场景")
+    db.get(UserAccount, user.account.id, with_for_update=True)
+    from app.modules.driver.workspace import membership
+
+    current_scene = membership(db, user.account.id)
+    if current_scene is None:
+        return {"left": True}
+    driver = db.scalar(
+        select(DriverProfile).where(DriverProfile.account_id == user.account.id).with_for_update()
+    )
+    if driver is None or driver.busy_order_id or driver.pending_offer_id:
+        raise BusinessError(409, "STATE_CONFLICT", "请先完成模拟行程或处理待应答指派")
+    for row in db.scalars(select(CityScenario).order_by(CityScenario.id).with_for_update()):
+        entry = next((e for e in row.fleet_json if e["account_id"] == user.account.id), None)
+        if entry and entry.get("original_dispatch_preference"):
+            driver.dispatch_preference = entry["original_dispatch_preference"]
+        row.fleet_json = [e for e in row.fleet_json if e["account_id"] != user.account.id]
+    # Do not reuse synthetic coordinates or an online simulator shift as real supply.
+    loc = db.get(DriverLocation, driver.id)
+    if loc:
+        db.delete(loc)
+    set_online(db, user, OnlineRequest(online=False))
+    db.commit()
+    return {"left": True}

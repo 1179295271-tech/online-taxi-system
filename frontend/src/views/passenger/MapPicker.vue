@@ -10,14 +10,17 @@ import type { MapStop, Point } from "../../types/passenger";
 import { businessTime } from "./trip";
 import { useQuery } from "./useQuery";
 import SavedPlaces from "../../components/SavedPlaces.vue";
+import { useNearbyVehicles } from "../../composables/nearbyVehicles";
 
 const props = defineProps<{
   origin?: MapStop;
   destination?: MapStop;
   stops: MapStop[];
   offer?: Offer;
+  real?: boolean;
 }>();
 const emit = defineEmits<{ pick: [target: "起点" | "终点", place: MapStop] }>();
+const nearby = useNearbyVehicles(() => (props.real ? props.origin : undefined));
 const selecting = ref<"起点" | "终点">("起点");
 const keyword = ref(""),
   region = ref(""),
@@ -190,9 +193,17 @@ async function resolve(point?: Point) {
         <button class="link">设为{{ selecting }}</button>
       </form>
     </details>
+    <p v-if="real && origin" role="status">
+      {{
+        nearby.error.value ||
+        `周围${(nearby.data.value?.radius_m ?? 5000) / 1000}公里内 ${nearby.vehicles.value.length} 辆真实空闲车`
+      }}
+      · 只显示有效定位，车辆标记为近似位置。
+    </p>
     <TripMap
       :auto-load="!stops.length"
       :stops="stops"
+      :drivers="real ? nearby.vehicles.value : undefined"
       :origin="offer?.origin ?? origin"
       :destination="offer?.destination ?? destination"
       :route="offer?.route.polyline"

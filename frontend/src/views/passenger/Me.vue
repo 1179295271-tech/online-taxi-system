@@ -86,9 +86,12 @@ const shortcuts = [
         ><span class="service-icon blue"><User /></span>
         <div><b>个人资料与账户</b><small>昵称、实名信息与手机号</small></div>
         <span>›</span></RouterLink
-      ><RouterLink v-if="auth.demo" to="/passenger/simulator"
+      ><RouterLink v-if="auth.demo" to="/passenger/simulation"
         ><span class="service-icon grey"><Tools /></span>
-        <div><b>演示工具</b><small>模拟司机、车队与调度验证</small></div>
+        <div>
+          <b>独立模拟场景</b
+          ><small>创建场景、分享场景码，与司机端联合演示</small>
+        </div>
         <span>›</span></RouterLink
       >
     </section>

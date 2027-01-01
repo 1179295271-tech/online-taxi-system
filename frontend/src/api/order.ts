@@ -11,6 +11,7 @@ export const orders = (page = 1) =>
   get<Types["Page_OrderSummary_"]>("/orders", { page });
 
 export type OrderFilters = {
+  mode?: "REAL" | "SIMULATION" | "ALL";
   page?: number;
   page_size?: number;
   status?: Types["OrderStatus"];

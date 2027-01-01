@@ -873,9 +873,9 @@
             "type": "string"
           },
           "drivers": {
-            "default": 8,
+            "default": 0,
             "maximum": 20.0,
-            "minimum": 2.0,
+            "minimum": 0.0,
             "title": "Drivers",
             "type": "integer"
           },
@@ -1670,6 +1670,54 @@
           "rating_updated_at"
         ],
         "title": "DriverReviews",
+        "type": "object"
+      },
+      "DriverWorkspace": {
+        "additionalProperties": false,
+        "properties": {
+          "active_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PositionDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "radius_m": {
+            "title": "Radius M",
+            "type": "integer"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Id"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "position",
+          "active_order",
+          "radius_m"
+        ],
+        "title": "DriverWorkspace",
         "type": "object"
       },
       "ErrorDetail": {
@@ -3040,6 +3088,58 @@
         "title": "MessageInput",
         "type": "object"
       },
+      "NearbyFleet": {
+        "additionalProperties": false,
+        "properties": {
+          "radius_m": {
+            "title": "Radius M",
+            "type": "integer"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/NearbyVehicle"
+            },
+            "title": "Vehicles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "vehicles",
+          "radius_m",
+          "updated_at"
+        ],
+        "title": "NearbyFleet",
+        "type": "object"
+      },
+      "NearbyVehicle": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "$ref": "#/components/schemas/PointDTO"
+          },
+          "vehicle_type_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Vehicle Type Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "vehicle_type_id"
+        ],
+        "title": "NearbyVehicle",
+        "type": "object"
+      },
       "NotifyEvent": {
         "additionalProperties": false,
         "properties": {
@@ -3488,6 +3588,17 @@
             ],
             "title": "Review Status",
             "type": "string"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Id"
           },
           "service_eta": {
             "$ref": "#/components/schemas/EtaDTO"
@@ -6178,6 +6289,23 @@
         "title": "Result[DriverReviews]",
         "type": "object"
       },
+      "Result_DriverWorkspace_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DriverWorkspace"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[DriverWorkspace]",
+        "type": "object"
+      },
       "Result_ExperimentDetail_": {
         "properties": {
           "data": {
@@ -6380,6 +6508,23 @@
           "trace_id"
         ],
         "title": "Result[MessageDTO]",
+        "type": "object"
+      },
+      "Result_NearbyFleet_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/NearbyFleet"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[NearbyFleet]",
         "type": "object"
       },
       "Result_OnlineStatusDTO_": {
@@ -7109,6 +7254,27 @@
           "trace_id"
         ],
         "title": "Result[bool]",
+        "type": "object"
+      },
+      "Result_dict_str__bool__": {
+        "properties": {
+          "data": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Data",
+            "type": "object"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[dict[str, bool]]",
         "type": "object"
       },
       "Result_list_AvailablePromotionDTO__": {
@@ -13900,6 +14066,158 @@
         ]
       }
     },
+    "/api/v1/city/leave": {
+      "post": {
+        "operationId": "leave_api_v1_city_leave_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_dict_str__bool__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "司机退出模拟场景并清除模拟定位、收车",
+        "tags": [
+          "城市调度模拟"
+        ]
+      }
+    },
     "/api/v1/city/resolve": {
       "get": {
         "operationId": "resolve_city_api_v1_city_resolve_get",
@@ -16638,6 +16956,21 @@
               "title": "Page Size",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "REAL",
+              "enum": [
+                "REAL",
+                "SIMULATION",
+                "ALL"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -17434,6 +17767,21 @@
         "parameters": [
           {
             "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "REAL",
+              "enum": [
+                "REAL",
+                "SIMULATION",
+                "ALL"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "page",
             "required": false,
             "schema": {
@@ -17585,6 +17933,158 @@
         "summary": "司机本人收到的评价与全量平均分",
         "tags": [
           "乘客业务"
+        ]
+      }
+    },
+    "/api/v1/drivers/me/workspace": {
+      "get": {
+        "operationId": "driver_workspace_api_v1_drivers_me_workspace_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_DriverWorkspace_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "本人真实定位、场景归属与当前行程",
+        "tags": [
+          "司机业务"
         ]
       }
     },
@@ -18075,6 +18575,146 @@
         "tags": [
           "乘客业务",
           "共享地图"
+        ]
+      }
+    },
+    "/api/v1/map/nearby-vehicles": {
+      "get": {
+        "operationId": "nearby_vehicles_api_v1_map_nearby_vehicles_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "longitude",
+            "required": true,
+            "schema": {
+              "maximum": 136,
+              "minimum": 73,
+              "title": "Longitude",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "latitude",
+            "required": true,
+            "schema": {
+              "maximum": 54,
+              "minimum": 18,
+              "title": "Latitude",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_NearbyFleet_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "附近真实空闲车辆，排除模拟场景和过期定位",
+        "tags": [
+          "司机业务"
         ]
       }
     },
@@ -18977,6 +19617,23 @@
     "/api/v1/me/active-order": {
       "get": {
         "operationId": "active_order_api_v1_me_active_order_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "REAL",
+              "enum": [
+                "REAL",
+                "SIMULATION",
+                "ALL"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -20828,6 +21485,21 @@
               ],
               "title": "To"
             }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "REAL",
+              "enum": [
+                "REAL",
+                "SIMULATION",
+                "ALL"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -21121,6 +21793,21 @@
       "get": {
         "operationId": "export_orders_api_v1_orders_export_get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "REAL",
+              "enum": [
+                "REAL",
+                "SIMULATION",
+                "ALL"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          },
           {
             "in": "query",
             "name": "format",

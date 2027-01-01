@@ -35,7 +35,7 @@ const stage = computed(
       ① 下单 → ② 派单/接单 → ③ 接驾 → ④ 上车 → ⑤ 行驶 → ⑥ 送达支付 → ⑦ 评价
     </p>
     <p>
-      仅控制本场景模拟司机，按真实经过时间模拟，暂停时继续记录停车位置。演示速度约43km/h，推荐200～500米短路线。
+      仅在司机模拟端控制场景行程，按真实经过时间模拟，暂停时继续记录停车位置。演示速度约43km/h，推荐200～500米短路线。
     </p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <button :disabled="busy" @click="load">刷新分步状态</button>
@@ -149,13 +149,12 @@ const stage = computed(
       <p v-if="status === 'COMPLETED'">
         订单已完成。进入详情提交评价；订单已产生结算流水，模拟车队可继续接下一单。
       </p>
-      <RouterLink class="next" :to="'/passenger/orders/' + order.id">{{
-        status === "WAIT_PAYMENT"
-          ? "去订单详情测试支付 →"
-          : status === "COMPLETED"
-            ? "查看账单 / 提交评价 →"
-            : "打开乘客行程详情 →"
-      }}</RouterLink>
+      <p
+        class="next"
+        v-if="status === 'WAIT_PAYMENT' || status === 'COMPLETED'"
+      >
+        司机端履约已完成，请乘客在自己的订单详情测试支付、评价。
+      </p>
     </template>
   </section>
 </template>

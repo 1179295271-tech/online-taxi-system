@@ -131,6 +131,9 @@ def _workload(db: Session, ids: list[int], now: datetime) -> dict[int, Decimal]:
             RideOrder.driver_id.in_(ids),
             RideOrder.accepted_at < now,
             RideOrder.ended_at > start,
+            ~RideOrder.quote_id.in_(
+                select(RouteQuote.id).where(RouteQuote.network_id.in_(select(CityScenario.network_id)))
+            ),
         )
         .order_by(RideOrder.driver_id, RideOrder.accepted_at)
     )

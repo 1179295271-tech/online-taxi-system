@@ -2,7 +2,12 @@ import { ref, shallowRef } from "vue";
 import type { Types } from "../../api/http";
 import { driverIncome } from "../../api/driver";
 
-export type IncomeFilters = { from?: string; to?: string; page?: number };
+export type IncomeFilters = {
+  from?: string;
+  to?: string;
+  page?: number;
+  mode?: "REAL" | "SIMULATION" | "ALL";
+};
 
 // 日期包含结束日：API 的右端点是次日北京时间零点（与乘客历史筛选同一口径）。
 export function incomeFilters(start: string, end: string) {

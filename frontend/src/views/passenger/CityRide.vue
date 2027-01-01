@@ -8,6 +8,7 @@ import { cancelOrder } from "../../api/order";
 import { useAuth } from "../../stores/auth";
 import TripMap from "../../components/TripMap.vue";
 import SavedPlaces from "../../components/SavedPlaces.vue";
+import LiveTrip from "../../components/LiveTrip.vue";
 import CarIcon from "../../components/CarIcon.vue";
 import { vehicleTypes } from "../../api/passenger";
 import { samePoint } from "../../components/mapGeometry";
@@ -20,7 +21,6 @@ import {
   Search,
   Location,
   Aim,
-  Calendar,
   Service,
 } from "@element-plus/icons-vue";
 import type { Types } from "../../api/http";
@@ -30,7 +30,7 @@ const auth = useAuth();
 const { scene, capabilities, active, busy, loading, message, run, refresh } =
   useCity();
 const cityName = ref("杭州"),
-  count = ref(8),
+  count = ref(0),
   stage = ref<"home" | "places" | "cars">("home");
 const showCity = ref(false),
   autoStarting = ref(false);
@@ -194,8 +194,8 @@ async function create(center?: Point, manual = true) {
         coord_system: "GCJ02",
       },
       drivers: count.value,
-      mode: "PLATFORM",
-      automatic: true,
+      mode: "HALL",
+      automatic: false,
       seed: 42,
     });
   });
@@ -220,8 +220,8 @@ async function locate() {
         city: located.city,
         center: located.point,
         drivers: count.value,
-        mode: "PLATFORM",
-        automatic: true,
+        mode: "HALL",
+        automatic: false,
         seed: 42,
       })
       .catch((error: unknown) => {
@@ -666,8 +666,9 @@ const tripStops = computed(() =>
           ><RouterLink :to="'/passenger/orders/' + active.id" class="ride-solid"
             >查看行程</RouterLink
           >
-          <RouterLink to="/passenger/simulator">分步演示控制台 →</RouterLink>
+          <RouterLink to="/passenger/simulator">查看场景码 →</RouterLink>
         </div>
+        <LiveTrip v-if="active.driver" :order="active" />
       </template>
       <template v-else-if="stage === 'home'">
         <div class="home-intro">
@@ -689,9 +690,8 @@ const tripStops = computed(() =>
           <Search /><span>输入目的地</span><i>›</i>
         </button>
         <div class="home-shortcuts">
-          <RouterLink to="/passenger/reservation"
-            ><Calendar />预约用车</RouterLink
-          ><RouterLink to="/passenger/history"><Location />我的行程</RouterLink
+          <RouterLink to="/passenger/history?mode=SIMULATION"
+            ><Location />模拟行程</RouterLink
           ><RouterLink to="/passenger/after-sales"
             ><Service />客服与售后</RouterLink
           >

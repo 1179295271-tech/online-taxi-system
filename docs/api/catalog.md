@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共108项操作。每项仅一名后端负责人，页面调用方单列。
+共111项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -116,6 +116,9 @@
 | API-LIVE-12 | `GET /admin/map/static-map` | C | C | [C09](../development/roadmap.md#c09) | 已有能力 | 建议补全 |
 | API-DEMO-01 | `GET /city/scenarios/{id}/journeys/{order_id}` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
 | API-DEMO-02 | `POST /city/scenarios/{id}/journey-step` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
+| API-MODE-01 | `GET /drivers/me/workspace` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
+| API-MODE-02 | `GET /map/nearby-vehicles` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
+| API-MODE-03 | `POST /city/leave` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -313,7 +316,7 @@
 
 - 操作为`GET /drivers/me/income`，后端负责人C，调用方C。
 - 权限要求为司机本人。
-- 请求要点为from/to、分页。
+- 请求要点为from/to、分页；mode=REAL/SIMULATION/ALL，默认REAL。
 - 返回要点为汇总（收入/冲正/净额/条数）与流水分页（DriverIncomeDTO）。
 - 主要异常为区间/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -323,7 +326,7 @@
 
 - 操作为`GET /drivers/me/reviews`，后端负责人B，调用方C。
 - 权限要求为司机本人。
-- 请求要点为page、page_size（默认1/20，单页最多100）。
+- 请求要点为page、page_size（默认1/20，单页最多100）；mode=REAL/SIMULATION/ALL，默认REAL。
 - 返回要点为本人评价分页（review_id、score、content、created_at），全量 average_score、rating_version、rating_updated_at。
 - 主要异常为权限/司机档案不存在/分页参数。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -353,7 +356,7 @@
 
 - 操作为`GET /orders`，后端负责人D，调用方B、C。
 - 权限要求为乘客/司机本人。
-- 请求要点为page/page_size/status/order_type/from/to；带时区，创建时间 [from,to)。
+- 请求要点为page/page_size/status/order_type/from/to；带时区，创建时间 [from,to)；mode=REAL/SIMULATION/ALL，默认REAL。
 - 返回要点为分页 OrderSummary，按 id 倒序，先按本人归属过滤。
 - 主要异常为非法分页/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -473,7 +476,7 @@
 
 - 操作为`GET /orders/export`，后端负责人B，调用方B。
 - 权限要求为乘客本人。
-- 请求要点为format=csv/pdf，按下单时间 from/to、status、order_type 筛选，最多1000条。
+- 请求要点为format=csv/pdf，按下单时间 from/to、status、order_type 筛选，最多1000条；mode=REAL/SIMULATION/ALL，默认REAL。
 - 返回要点为UTF-8 BOM CSV 或中文 PDF 附件。
 - 主要异常为超限 EXPORT_LIMIT_EXCEEDED/权限/无效区间或参数。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -1063,7 +1066,7 @@
 
 - 操作为`GET /me/active-order`，后端负责人D，调用方B、C。
 - 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
-- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py；mode=REAL/SIMULATION/ALL，默认REAL。
 - 返回要点为OrderDTO | null。
 - 主要异常为401/403/404/409/422/429/503，按接口适用。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -1179,22 +1182,52 @@
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C09](../development/roadmap.md#c09)，当前已有能力，来源为建议补全。
 
-### API-DEMO-01 · 场景所有者读取模拟行程分步进度
+### API-DEMO-01 · 场景成员读取模拟行程进度
 
 - 操作为`GET /city/scenarios/{id}/journeys/{order_id}`，后端负责人D，调用方B、C。
-- 权限要求为仅开发测试环境、场景所有者、所属订单的模拟司机；真人账号不可代理。
+- 权限要求为仅开发测试环境、场景所有者或已加入司机。
 - 请求要点为JourneyStep / order_id。
 - 返回要点为JourneyDTO。
 - 主要异常为401/403/404/409/422/503。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
 
-### API-DEMO-02 · 场景所有者分步推进接驾与履约
+### API-DEMO-02 · 场景履约司机分步推进模拟接驾与载客
 
 - 操作为`POST /city/scenarios/{id}/journey-step`，后端负责人D，调用方B、C。
-- 权限要求为仅开发测试环境、场景所有者、所属订单的模拟司机；真人账号不可代理。
+- 权限要求为仅开发测试环境、已加入场景的履约司机；旧版虚拟司机订单由场景司机恢复；乘客禁止推进。
 - 请求要点为JourneyStep / order_id。
 - 返回要点为JourneyDTO。
 - 主要异常为401/403/404/409/422/503。
 - 幂等键需要，expected_version需要。
 - 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
+
+### API-MODE-01 · 司机实际业务状态、场景归属及当前订单
+
+- 操作为`GET /drivers/me/workspace`，后端负责人C，调用方B、C。
+- 权限要求为仅司机本人。
+- 请求要点为无。
+- 返回要点为DriverWorkspace。
+- 主要异常为401/403/409/422。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C04](../development/roadmap.md#c04)，当前已有能力，来源为建议补全。
+
+### API-MODE-02 · 周围真实空闲车辆，不含场景司机或过期定位
+
+- 操作为`GET /map/nearby-vehicles`，后端负责人C，调用方B、C。
+- 权限要求为仅乘客。
+- 请求要点为longitude/latitude。
+- 返回要点为NearbyFleet。
+- 主要异常为401/403/409/422。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C04](../development/roadmap.md#c04)，当前已有能力，来源为建议补全。
+
+### API-MODE-03 · 司机退出模拟场景并清除位置、收车
+
+- 操作为`POST /city/leave`，后端负责人C，调用方B、C。
+- 权限要求为已加入场景的司机；存在占用则拒绝。
+- 请求要点为无。
+- 返回要点为left。
+- 主要异常为401/403/409/422。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C04](../development/roadmap.md#c04)，当前已有能力，来源为建议补全。

@@ -1,18 +1,8 @@
 <script setup lang="ts">
-import { useAuth } from "../../stores/auth";
-import CityRide from "./CityRide.vue";
 import Home from "./Home.vue";
-import ActiveTripNotice from "../../components/ActiveTripNotice.vue";
-const auth = useAuth();
 </script>
 <template>
-  <ActiveTripNotice v-if="auth.demo" />
-  <div v-if="auth.demo" class="mode-banner">
-    <span>模拟车队演示 · 周围车辆及自动接单为演示数据</span>
-    <RouterLink to="/passenger/book">切换常规用车 →</RouterLink>
-  </div>
-  <CityRide v-if="auth.demo" />
-  <Home v-else regular />
+  <Home regular />
 </template>
 <style scoped>
 .mode-banner {

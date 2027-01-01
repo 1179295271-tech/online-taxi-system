@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
+from app.core.config import settings
 from app.core.http import BusinessError
 from app.integrations.amap import service as amap
 from app.integrations.amap.schemas import MapPoint
@@ -19,7 +20,13 @@ def pickup_pairs(orders, drivers, networks, excluded):
         if network is None or not network.provider:
             continue
         target = network.graph.nodes[order.target].point
-        eligible = [d for d in drivers if (order.order_id, d.driver_id) not in excluded]
+        eligible = [
+            d
+            for d in drivers
+            if (order.order_id, d.driver_id) not in excluded
+            and d.source == "REAL"
+            and ground_distance(d.position, target) <= settings.pickup_radius_m
+        ]
         eligible.sort(key=lambda d: (ground_distance(d.position, target), d.driver_id))
         choices.append([(order, d, target) for d in eligible[:6]])
     for rank in range(6):

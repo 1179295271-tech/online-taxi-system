@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 from pydantic import AwareDatetime
@@ -77,6 +77,7 @@ def orders(
     order_type: OrderType | None = None,
     from_at: Annotated[AwareDatetime | None, Query(alias="from")] = None,
     to_at: Annotated[AwareDatetime | None, Query(alias="to")] = None,
+    mode: Literal["REAL", "SIMULATION", "ALL"] = "REAL",
     account=access,
 ):
     return ok(
@@ -90,6 +91,7 @@ def orders(
             order_type=order_type,
             from_at=from_at,
             to_at=to_at,
+            mode=mode,
         ),
     )
 

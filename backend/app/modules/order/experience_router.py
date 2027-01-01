@@ -13,6 +13,7 @@ from app.integrations.amap.schemas import MapPoint
 from app.modules.auth.models import UserAccount
 from app.modules.auth.service import utcnow
 from app.modules.driver.models import DriverProfile
+from app.modules.intelligent.models import CityScenario, RouteQuote
 from app.modules.intelligent.schemas import PlaceDTO
 from app.modules.passenger.map_router import Latitude, Longitude
 from app.modules.passenger.models import SavedPlace
@@ -62,11 +63,22 @@ def admin_map(
     response_model=Result[OrderDTO | None],
     summary="恢复本人未完成即时行程，不受历史分页影响",
 )
-def active_order(request: Request, db: DB, user: User):
+def active_order(
+    request: Request, db: DB, user: User, mode: Literal["REAL", "SIMULATION", "ALL"] = "REAL"
+):
     require(Role.PASSENGER)(user)
+    query = select(RideOrder)
+    scene_quotes = select(RouteQuote.id).where(
+        RouteQuote.network_id.in_(select(CityScenario.network_id))
+    )
+    if mode != "ALL":
+        query = query.where(
+            RideOrder.quote_id.in_(scene_quotes)
+            if mode == "SIMULATION"
+            else ~RideOrder.quote_id.in_(scene_quotes)
+        )
     row = db.scalar(
-        select(RideOrder)
-        .where(
+        query.where(
             RideOrder.passenger_id == user.account.id,
             RideOrder.status.not_in(("SCHEDULED", "COMPLETED", "CANCELLED")),
         )

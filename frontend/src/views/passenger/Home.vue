@@ -226,8 +226,8 @@ function source(place: MapStop) {
     使用高德实际道路报价，由已审核并出车的司机承接。请选择城市并搜索或点选地点；无可用司机时会等待匹配，不生成模拟司机。
   </p>
   <ActiveTripNotice v-if="regular" />
-  <RouterLink v-if="regular && auth.demo" to="/passenger"
-    >返回模拟车队演示</RouterLink
+  <RouterLink v-if="regular && auth.demo" to="/passenger/simulation"
+    >单独进入模拟场景 →</RouterLink
   >
   <div class="planner">
     <section class="panel booking">
@@ -416,6 +416,7 @@ function source(place: MapStop) {
       </button>
     </section>
     <MapPicker
+      :real="regular"
       :inert="locked"
       :origin="origin"
       :destination="destination"
@@ -426,7 +427,7 @@ function source(place: MapStop) {
     <section class="panel history">
       <h2>我的行程</h2>
       <RouterLink to="/passenger/history">历史行程 <ArrowRight /></RouterLink>
-      <RouterLink v-if="auth.demo" to="/passenger/orders/example"
+      <RouterLink v-if="auth.demo && !regular" to="/passenger/orders/example"
         >查看订单详情示例 <ArrowRight
       /></RouterLink>
     </section>
