@@ -27,6 +27,7 @@ from app.modules.intelligent.schemas import DispatchResult, MatchedPair, PlaceDT
 
 from .models import DispatchOffer, RideOrder
 from .ports import EligibilityRequest
+from .provider_pickup import pickup_pairs
 from .read import aware, naive
 from .schedule_rules import TERMINAL, overlaps
 from .service import issue_offers
@@ -173,6 +174,7 @@ def _drivers(
         .join(UserAccount, UserAccount.id == d.account_id)
         .where(
             d.online.is_(True),
+            d.dispatch_preference.in_(("PLATFORM", "BOTH")),
             ~select(DispatchOffer.id).where(DispatchOffer.pending_driver_id == d.id).exists(),
             UserAccount.role == "DRIVER",
             d.busy_order_id.is_(None),
@@ -311,7 +313,10 @@ def _networks(db: Session, orders: list[Demand]) -> dict[str, Network]:
         eta = EtaService.from_history(
             version, network.region_json.get("historical"), production=production, db=db
         )
-        result[version] = Network(graph, eta, synthetic or bool(eta.basis and eta.basis.synthetic))
+        provider = network.region_json.get("provider") == "AMAP"
+        result[version] = Network(
+            graph, eta, synthetic or bool(eta.basis and eta.basis.synthetic), provider
+        )
     return result
 
 
@@ -333,7 +338,13 @@ class DispatchService:
         drivers, excluded = _drivers(db, orders, now, driver_ids)
         networks = _networks(db, orders) if drivers else {}
         timings = {"snapshot": perf_counter() - start}
-        result = match(orders, drivers, networks, excluded, aware(now), timings)
+        references = {}
+        if any(n.provider for n in networks.values()):
+            db.commit()
+            references = pickup_pairs(orders, drivers, networks, excluded)
+        result = match(
+            orders, drivers, networks, excluded, aware(now), timings, reference_pairs=references
+        )
         by_order = {str(o.order_id): o for o in orders}
         by_driver = {str(d.driver_id): d for d in drivers}
         suggestions = []
@@ -522,6 +533,7 @@ def _review(
             or driver is None
             or driver.account_id != account.id
             or driver.version != candidate.version
+            or driver.dispatch_preference not in ("PLATFORM", "BOTH")
             or driver.rating != candidate.rating
             or vehicle is None
             or driver.active_vehicle_id != vehicle.id

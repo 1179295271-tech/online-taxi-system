@@ -414,6 +414,8 @@ def hall(
     """接单大厅：只列当前司机车型可抢的待派单；资格与位置过滤同接单复核规则。"""
     profile = _profile(db, principal.account)
     reasons: list[EligibilityReason] = []
+    if profile.dispatch_preference == "PLATFORM":
+        raise BusinessError(409, "STATE_CONFLICT", "当前仅接收平台派单，请先切换抢单或兼收模式")
     if profile.qualification_status != ReviewStatus.APPROVED.value:
         reasons.append(EligibilityReason.QUALIFICATION_INVALID)
     if not profile.online or profile.active_vehicle_id is None:

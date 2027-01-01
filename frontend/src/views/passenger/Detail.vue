@@ -16,6 +16,8 @@ import {
 import { useOrderDetail } from "./useOrderDetail";
 import SharePanel from "./SharePanel.vue";
 import OrderBill from "./OrderBill.vue";
+import LiveTrip from "../../components/LiveTrip.vue";
+import TripSupport from "../../components/TripSupport.vue";
 
 const route = useRoute();
 const auth = useAuth();
@@ -79,6 +81,9 @@ const positionAgeText = computed(() => {
   </p>
   <p v-if="loading && !data" role="status">正在加载订单…</p>
   <div v-if="data" class="columns">
+    <div v-if="!sample && order" class="panel">
+      <LiveTrip :order="order" /><TripSupport :order="order" />
+    </div>
     <section class="panel">
       <div class="row">
         <h2 aria-live="polite">

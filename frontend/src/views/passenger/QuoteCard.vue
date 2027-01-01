@@ -51,7 +51,8 @@ const duration = computed(() => {
         </div>
         <div>
           匹配节点 {{ offer.origin.node_id }} →
-          {{ offer.destination.node_id }} · Dijkstra ·
+          {{ offer.destination.node_id }} ·
+          {{ offer.route.source === "AMAP" ? "高德驾车规划" : "Dijkstra" }} ·
           {{ offer.route.network_version }}
         </div>
         <div>{{ eta?.source }} · 北京时间 {{ eta?.updated }} 更新</div>

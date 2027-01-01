@@ -78,6 +78,22 @@ it("禁止混用坐标系、转换失败或异常坐标进入请求", async () =
     coord_system: "WGS84",
   });
 });
+it("常规下单调用高德道路报价并拒绝来源错误的替代报价", async () => {
+  const state = useQuote("AMAP");
+  vi.mocked(post).mockResolvedValueOnce({
+    ...fresh(),
+    route: { ...quote.route, source: "AMAP" },
+    service_eta: { ...quote.service_eta, method: "AMAP", model_version: null },
+  });
+  await state.load(quoteRequest);
+  expect(post).toHaveBeenCalledWith("/quotes/driving", quoteRequest);
+  expect(state.offer.value?.route.source).toBe("AMAP");
+  state.reset();
+  vi.mocked(post).mockResolvedValueOnce(fresh());
+  await state.load(quoteRequest);
+  expect(state.offer.value).toBeUndefined();
+  expect(state.error.value).toContain("不完整");
+});
 it("地图投影点选可还原，预设节点同坐标系", () => {
   const view = viewport(presets);
   for (const p of presets) {

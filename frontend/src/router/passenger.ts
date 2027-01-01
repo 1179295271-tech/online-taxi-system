@@ -30,7 +30,7 @@ export const passengerRoutes: RouteRecordRaw[] = [
   },
   {
     path: "/passenger",
-    component: () => import("../views/passenger/CityRide.vue"),
+    component: () => import("../views/passenger/RideHome.vue"),
     meta,
   },
   {
@@ -47,6 +47,18 @@ export const passengerRoutes: RouteRecordRaw[] = [
   {
     path: "/passenger/history",
     component: () => import("../views/passenger/History.vue"),
+    meta,
+  },
+  {
+    path: "/passenger/book",
+    component: planner,
+    props: { regular: true },
+    meta,
+  },
+  {
+    path: "/passenger/book-reservation",
+    component: planner,
+    props: { regular: true, reservation: true },
     meta,
   },
   {

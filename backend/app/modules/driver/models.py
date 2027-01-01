@@ -39,6 +39,7 @@ class DriverProfile(Base):
         comment="资质状态",
     )
     online = sa.Column("online", sa.BOOLEAN, nullable=False, server_default="0", comment="出车标记")
+    dispatch_preference = sa.Column(sa.VARCHAR(16), nullable=False, server_default="BOTH")
     active_vehicle_id = sa.Column(
         "active_vehicle_id",
         mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),

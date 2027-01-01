@@ -7,6 +7,8 @@ import { businessTime } from "./trip";
 import ReviewForm from "./ReviewForm.vue";
 import type { useReview } from "./useReview";
 import type { usePayment } from "./usePayment";
+import { useAuth } from "../../stores/auth";
+const auth = useAuth();
 
 const props = defineProps<{
   order: Types["OrderDTO"];
@@ -39,6 +41,9 @@ const button = computed(() => {
 
 <template>
   <section class="bill" aria-label="行程账单">
+    <p v-if="auth.demo" role="status">
+      当前使用测试支付渠道，支付及退款用于验证业务流程，不发生真实扣款。
+    </p>
     <div class="amount">
       <span>实际费用</span>
       <b>{{

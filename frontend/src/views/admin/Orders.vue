@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import type { Types } from "../../api/http";
 import { businessTime, orderLabels } from "../passenger/trip";
 import { adminRange, useAdminOrders } from "./useMonitor";
+import { getOrder } from "../../api/order";
+import LiveTrip from "../../components/LiveTrip.vue";
 
 const { data, loading, error, load } = useAdminOrders();
 const start = ref("");
@@ -12,6 +14,21 @@ const orderType = ref<"" | Types["OrderType"]>("");
 const orderNo = ref("");
 const abnormal = ref(false);
 const page = ref(1);
+const selected = ref<Types["OrderDTO"]>(),
+  detailBusy = ref(false),
+  detailError = ref("");
+async function inspect(id: string) {
+  if (detailBusy.value) return;
+  detailBusy.value = true;
+  detailError.value = "";
+  try {
+    selected.value = await getOrder(id);
+  } catch {
+    detailError.value = "行程详情加载失败，请重试";
+  } finally {
+    detailBusy.value = false;
+  }
+}
 const invalid = computed(
   () => !!start.value && !!end.value && start.value > end.value,
 );
@@ -50,6 +67,22 @@ onMounted(() => search());
 </script>
 <template>
   <h1>订单监控</h1>
+  <section v-if="selected" class="panel">
+    <b>行程监控 · {{ selected.order_no }}</b>
+    <button @click="selected = undefined">收起行程</button>
+    <button :disabled="detailBusy" @click="inspect(selected.id)">
+      刷新订单
+    </button>
+    <LiveTrip
+      :key="selected.id"
+      :order="selected"
+      @changed="inspect(selected.id)"
+    />
+    <small
+      >只在订单履约期间显示所属司机位置；定位过期不展示动态ETA。异常可通过后台工单处理。</small
+    >
+  </section>
+  <p v-if="detailError" role="alert">{{ detailError }}</p>
   <form class="panel filters" @submit.prevent="search()">
     <label>开始日期<input v-model="start" type="date" /></label>
     <label>结束日期<input v-model="end" type="date" /></label>
@@ -156,6 +189,9 @@ onMounted(() => search());
         <dt>未结工单</dt>
         <dd>{{ order.open_tickets }}</dd>
       </dl>
+      <button :disabled="detailBusy" @click="inspect(order.id)">
+        查看路线与实时接驾
+      </button>
       <details>
         <summary>状态轨迹（{{ order.status_history.length }} 条）</summary>
         <ol>

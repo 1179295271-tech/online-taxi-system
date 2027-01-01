@@ -1832,6 +1832,245 @@
       "status": "implemented",
       "idempotency": false,
       "expected_version": false
+    },
+    {
+      "id": "API-LIVE-01",
+      "method": "GET",
+      "path": "/me/active-order",
+      "title": "恢复本人未完成行程",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D03",
+      "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
+      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "response": "OrderDTO | null",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-LIVE-02",
+      "method": "POST",
+      "path": "/quotes/driving",
+      "title": "高德实际道路报价",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D02",
+      "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
+      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "response": "QuoteDTO",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-LIVE-03",
+      "method": "GET",
+      "path": "/drivers/me/dispatch-preference",
+      "title": "读取常规司机接单偏好",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
+      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "response": "DispatchPreference",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-LIVE-04",
+      "method": "POST",
+      "path": "/drivers/me/dispatch-preference",
+      "title": "切换常规司机接单偏好",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D09",
+      "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
+      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "response": "DispatchPreference",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-LIVE-05",
+      "method": "GET",
+      "path": "/me/places",
+      "title": "本人常用地址",
+      "backend_owner": "B",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "B02",
+      "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
+      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "response": "SavedPlaceDTO[]",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-LIVE-06",
+      "method": "POST",
+      "path": "/me/places",
+      "title": "按标签保存常用地址",
+      "backend_owner": "B",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "B02",
+      "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
+      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "response": "SavedPlaceDTO",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-LIVE-07",
+      "method": "DELETE",
+      "path": "/me/places/{id}",
+      "title": "删除本人常用地址",
+      "backend_owner": "B",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "B02",
+      "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
+      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "response": "bool",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-LIVE-08",
+      "method": "GET",
+      "path": "/orders/{id}/messages",
+      "title": "读取本人订单司乘消息",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D10",
+      "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
+      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "response": "MessageDTO[]",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-LIVE-09",
+      "method": "POST",
+      "path": "/orders/{id}/messages",
+      "title": "幂等发送司乘消息",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D10",
+      "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
+      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "response": "MessageDTO",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": true,
+      "expected_version": false
+    },
+    {
+      "id": "API-LIVE-10",
+      "method": "GET",
+      "path": "/orders/{id}/guidance",
+      "title": "实时接驾和剩余道路路线",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D04",
+      "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
+      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "response": "LiveGuidance",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-LIVE-11",
+      "method": "GET",
+      "path": "/map/coordinates",
+      "title": "设备坐标转GCJ02",
+      "backend_owner": "B",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "B03",
+      "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
+      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "response": "MapPoint",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-LIVE-12",
+      "method": "GET",
+      "path": "/admin/map/static-map",
+      "title": "后台行程监控底图",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C09",
+      "auth": "仅管理员",
+      "request": "longitude/latitude/zoom/width/height/coord_system",
+      "response": "PNG/JPEG",
+      "errors": "401/403/422/503",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
     }
   ]
 }

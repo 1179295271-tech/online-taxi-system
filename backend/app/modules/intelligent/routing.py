@@ -64,6 +64,8 @@ class RouteService:
             query = query.filter_by(version_tag=version)
         else:
             query = query.where(~RoadNetwork.id.in_(select(CityScenario.network_id)))
+            # Provider endpoint registries are not a routable graph.
+            query = query.where(RoadNetwork.version_tag != "amap-driving-v1")
         network = db.scalar(query.order_by(RoadNetwork.id.desc()).limit(1))
         if network is None:
             raise BusinessError(503, "ROUTE_UNAVAILABLE", "暂无可用路网，请稍后重试")

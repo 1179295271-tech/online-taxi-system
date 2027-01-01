@@ -208,6 +208,7 @@ def main():
             dp.goto(BASE)
             dp.get_by_role("button", name="司机", exact=True).click()
             dp.get_by_role("button", name="登录", exact=True).click()
+            dp.get_by_role("button", name="进入模拟车队演示", exact=True).click()
             dp.get_by_label("司机场景码").fill(code)
             dp.get_by_role("button", name="加入并开启模拟位置", exact=True).click()
             expect(dp.get_by_text("正在听单", exact=True)).to_be_visible()

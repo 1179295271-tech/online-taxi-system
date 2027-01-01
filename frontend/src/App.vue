@@ -4,6 +4,7 @@ import { useRouter } from "vue-router";
 import { homes, roleNames } from "./router/access";
 import Brand from "./components/Brand.vue";
 import PassengerNav from "./components/PassengerNav.vue";
+import DriverTracking from "./components/DriverTracking.vue";
 const auth = useAuth();
 const router = useRouter();
 async function exit() {
@@ -45,7 +46,10 @@ async function exit() {
     >
       <span class="tag" v-if="auth.demo && auth.user.role !== 'PASSENGER'"
         >本地演示</span
-      ><RouterView />
+      ><DriverTracking
+        v-if="auth.user.role === 'DRIVER'"
+        :key="auth.user.id"
+      /><RouterView />
     </main>
     <PassengerNav v-if="auth.user.role === 'PASSENGER'" />
   </template>

@@ -2,6 +2,8 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import type { MapStop, Point } from "../types/passenger";
 import { mapPort } from "../api/map";
+import { mapImage } from "../api/http";
+import { useAuth } from "../stores/auth";
 import { samePoint, viewport, camera, imagePlacement } from "./mapGeometry";
 import { useMapNavigation } from "../composables/mapNavigation";
 import { covers } from "../composables/mapFrames";
@@ -17,8 +19,11 @@ const props = defineProps<{
   drivers?: CityDriver[];
   autoLoad?: boolean;
   immersive?: boolean;
+  position?: Point;
+  positionStale?: boolean;
 }>();
 const emit = defineEmits<{ pick: [stop: MapStop]; point: [point: Point] }>();
+const auth = useAuth();
 const mapElement = ref<HTMLElement>();
 const size = ref({ width: 640, height: 400 });
 let observer: ResizeObserver | undefined;
@@ -148,10 +153,21 @@ watch(
     const timer = window.setTimeout(
       async () => {
         try {
-          const blob = await mapPort.static_map(frame.center, frame.zoom, {
-            width: frame.width,
-            height: frame.height,
-          });
+          const blob =
+            auth.user?.role === "ADMIN"
+              ? await mapImage(
+                  {
+                    ...frame.center,
+                    zoom: frame.zoom,
+                    width: frame.width,
+                    height: frame.height,
+                  },
+                  true,
+                )
+              : await mapPort.static_map(frame.center, frame.zoom, {
+                  width: frame.width,
+                  height: frame.height,
+                });
           if (cancelled || current !== sequence) return;
           const url = URL.createObjectURL(blob);
           frames.set(frameKey, { url, frame });
@@ -273,6 +289,9 @@ const markers = computed(() =>
   [props.origin, props.destination].map((p, i) =>
     p ? { ...view.value.pixel(p), label: i ? "终" : "起" } : null,
   ),
+);
+const driverMarker = computed(() =>
+  props.position ? view.value.pixel(props.position) : null,
 );
 const cars = computed(
   () =>
@@ -429,6 +448,19 @@ const streetPins = computed(() =>
         </template>
       </g>
     </svg>
+    <div
+      v-if="driverMarker"
+      class="live-driver"
+      :class="{ stale: positionStale }"
+      :style="{
+        left: (driverMarker.x / size.width) * 100 + '%',
+        top: (driverMarker.y / size.height) * 100 + '%',
+      }"
+      role="img"
+      :aria-label="positionStale ? '司机位置已过期' : '司机当前位置'"
+    >
+      车
+    </div>
     <div class="map-controls" @pointerdown.stop @click.stop>
       <button
         aria-label="放大地图"
@@ -589,6 +621,26 @@ const streetPins = computed(() =>
 }
 .map.dragging {
   cursor: grabbing;
+}
+.live-driver {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  background: #2084db;
+  color: white;
+  border: 3px solid white;
+  box-shadow: 0 0 0 8px #2084db22;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  pointer-events: none;
+}
+.live-driver.stale {
+  background: #7d8790;
+  box-shadow: none;
 }
 .map-controls {
   position: absolute;

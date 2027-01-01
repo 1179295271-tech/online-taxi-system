@@ -27,11 +27,15 @@ export function quoteBody(
   };
 }
 
-function validate(offer: Offer, request: QuoteRequest) {
+function validate(
+  offer: Offer,
+  request: QuoteRequest,
+  provider: "SELF_DIJKSTRA" | "AMAP",
+) {
   if (
     !/^[1-9]\d*$/.test(offer?.quote_id ?? "") ||
     offer.vehicle_type_id !== request.vehicle_type_id ||
-    offer.route?.source !== "SELF_DIJKSTRA" ||
+    offer.route?.source !== provider ||
     !offer.origin?.node_id ||
     !offer.destination?.node_id ||
     offer.service_eta?.segment_type !== "SERVICE" ||
@@ -93,7 +97,7 @@ function failure(error: unknown) {
   return detail?.message || "暂时无法获取正式报价，请稍后重试。";
 }
 
-export function useQuote() {
+export function useQuote(provider: "SELF_DIJKSTRA" | "AMAP" = "SELF_DIJKSTRA") {
   const offer = shallowRef<Offer>(),
     loading = ref(false),
     error = ref(""),
@@ -135,7 +139,7 @@ export function useQuote() {
       let result: Offer;
       let replaced = replacement !== undefined;
       try {
-        result = replacement ?? (await createQuote(body));
+        result = replacement ?? (await createQuote(body, provider));
       } catch (e) {
         const detail: components["schemas"]["QuoteChangedError"] | undefined =
           isAxiosError(e) ? e.response?.data?.error : undefined;
@@ -148,7 +152,7 @@ export function useQuote() {
         replaced = true;
       }
       if (current !== version) return;
-      validate(result, body);
+      validate(result, body, provider);
       change.value = quoteChange(previous, result, replaced);
       offer.value = previous = result;
       tick();

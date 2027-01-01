@@ -387,6 +387,8 @@ def tick(db, row, user):
         )
         # Idle simulated cars move one grid edge, at most once per 30s; busy cars stay bound.
         for i, entry in enumerate(row.fleet_json):
+            if not entry["simulated"]:
+                continue
             driver = db.get(DriverProfile, entry["driver_id"])
             if not driver.online:
                 continue

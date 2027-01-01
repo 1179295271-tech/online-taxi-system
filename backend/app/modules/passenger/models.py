@@ -38,6 +38,30 @@ class EmergencyContact(Base):
     )
 
 
+class SavedPlace(Base):
+    __tablename__ = "saved_place"
+    __table_args__ = (
+        sa.Index("uq_saved_place_label", "account_id", "label", unique=True),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"},
+    )
+    id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        primary_key=True,
+        autoincrement=True,
+    )
+    account_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("user_account.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    label = sa.Column(sa.String(32), nullable=False)
+    name = sa.Column(sa.String(100), nullable=False)
+    longitude = sa.Column(sa.DECIMAL(11, 7), nullable=False)
+    latitude = sa.Column(sa.DECIMAL(10, 7), nullable=False)
+    city = sa.Column(sa.String(40), nullable=False)
+    created_at = sa.Column(sa.DateTime(), nullable=False)
+
+
 class Review(Base):
     """保存已支付订单的一次评价。"""
 

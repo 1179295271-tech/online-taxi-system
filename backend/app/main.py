@@ -14,6 +14,7 @@ from app.modules.intelligent import router as intelligent
 from app.modules.intelligent.city_router import router as cities
 from app.modules.intelligent.experiment_router import router as experiments
 from app.modules.order import router as order
+from app.modules.order.experience_router import router as experience
 from app.modules.passenger import router as passenger
 
 app = FastAPI(
@@ -40,6 +41,9 @@ app.include_router(admin.catalog_router, prefix="/api/v1", responses=error_respo
 app.include_router(admin.promotion_router, prefix="/api/v1", responses=error_responses(401, 403))
 app.include_router(admin.ticket_router, prefix="/api/v1", responses=error_responses(401, 403))
 app.include_router(experiments, prefix="/api/v1", responses=error_responses(401, 403))
+app.include_router(
+    experience, prefix="/api/v1", responses=error_responses(401, 403, 404, 409, 422, 429, 503)
+)
 if settings.app_env != "production":
     app.include_router(cities, prefix="/api/v1", responses=error_responses(401, 403, 404, 409, 422, 503))
     app.include_router(intelligent.router, prefix="/api/v1", responses=error_responses(401, 403, 422))

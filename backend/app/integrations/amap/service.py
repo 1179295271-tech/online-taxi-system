@@ -141,6 +141,17 @@ def reverse(point: PointDTO) -> MapAddress:
     )
 
 
+@cached(10, MapPoint)
+def convert(point: PointDTO) -> MapPoint:
+    if point.coord_system == "GCJ02":
+        return MapPoint(**point.model_dump())
+    data = _request("/v3/assistant/coordinate/convert", locations=_pair(point), coordsys="gps")
+    try:
+        return _point(data.get("locations"))
+    except (TypeError, ValueError):
+        raise unavailable() from None
+
+
 @cached(30, ReferenceDriving)
 def driving(origin: MapPoint, destination: MapPoint) -> ReferenceDriving:
     data = _request(

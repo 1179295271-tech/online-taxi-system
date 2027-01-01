@@ -134,6 +134,8 @@ export function useTrip(account: () => string | undefined) {
       if (current !== generation) return;
       retry = undefined;
       show(result);
+      if (action === "start" && typeof window !== "undefined")
+        window.dispatchEvent(new Event("trip-started"));
       if (action === "end") {
         notice.value =
           result.billing_status === "REVIEW_REQUIRED"

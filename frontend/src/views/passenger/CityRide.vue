@@ -7,6 +7,7 @@ import { mapPort } from "../../api/map";
 import { cancelOrder } from "../../api/order";
 import { useAuth } from "../../stores/auth";
 import TripMap from "../../components/TripMap.vue";
+import SavedPlaces from "../../components/SavedPlaces.vue";
 import CarIcon from "../../components/CarIcon.vue";
 import { vehicleTypes } from "../../api/passenger";
 import { samePoint } from "../../components/mapGeometry";
@@ -304,6 +305,25 @@ function pick(p: Types["PlaceDTO"], target = selecting.value) {
   keyword.value = "";
   placeMessage.value = "已确认" + target + "：" + place.name;
   mapSelecting.value = false;
+}
+function swapPlaces() {
+  if (busy.value || pendingBooking.value || !placesConfirmed.value) return;
+  const previous = origin.value;
+  origin.value = destination.value;
+  destination.value = previous;
+  searchSequence++;
+  pointSequence++;
+  clearTimeout(searchTimer);
+  results.value = [];
+  keyword.value = "";
+  placeMessage.value = "起终点已交换，请重新确认路线和价格";
+}
+function useSaved(p: Types["PlaceDTO"], city: string) {
+  pick(p);
+  if (scene.value && city !== scene.value.city) {
+    placeMessage.value =
+      "该地址位于" + city + "，请核对上车城市；跨城终点可直接使用。";
+  }
 }
 async function mapPick(point: Point) {
   if (active.value || pendingBooking.value) return;
@@ -715,6 +735,12 @@ const tripStops = computed(() =>
           </label>
         </div>
         <div class="place-actions">
+          <button
+            :disabled="busy || !placesConfirmed || !!pendingBooking"
+            @click="swapPlaces"
+          >
+            交换起终点
+          </button>
           <button :disabled="searching || !keyword.trim()" @click="search">
             {{ searching ? "正在搜索…" : "搜索地址" }}
           </button>
@@ -745,6 +771,20 @@ const tripStops = computed(() =>
             </button>
           </details>
         </div>
+        <SavedPlaces
+          :place="
+            selecting === '起点'
+              ? originText === origin?.name
+                ? origin
+                : undefined
+              : destinationText === destination?.name
+                ? destination
+                : undefined
+          "
+          :city="scene.city"
+          selectable
+          @pick="useSaved"
+        />
         <button
           class="ride-solid full"
           :disabled="

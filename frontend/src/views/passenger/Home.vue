@@ -15,10 +15,11 @@ import { businessTime, reservationMessage } from "./trip";
 import { useQuery } from "./useQuery";
 import { useBooking } from "./useBooking";
 import { useQuote, quoteBody, quoteChange } from "./useQuote";
+import ActiveTripNotice from "../../components/ActiveTripNotice.vue";
 
-const props = defineProps<{ reservation?: boolean }>();
+const props = defineProps<{ reservation?: boolean; regular?: boolean }>();
 const auth = useAuth();
-const stops = computed(() => (auth.demo ? presets : []));
+const stops = computed(() => (auth.demo && !props.regular ? presets : []));
 const origin = ref<MapStop | undefined>(stops.value[0]),
   destination = ref<MapStop | undefined>(stops.value[1]);
 const departure = ref(""),
@@ -40,7 +41,7 @@ const {
   failed: contactFailed,
   load: loadContacts,
 } = useQuery(contacts);
-const quote = useQuote();
+const quote = useQuote(props.regular ? "AMAP" : "SELF_DIJKSTRA");
 const { offer, loading, error, expired, tick, load, reset, confirm } = quote;
 const router = useRouter();
 const { submit, busy, pending, message, locked } = useBooking(quote, () =>
@@ -220,11 +221,26 @@ function source(place: MapStop) {
   <h1 class="passenger-title">
     {{ reservation ? "预约用车" : "你好，" + auth.user?.display_name }}
   </h1>
+  <p v-if="regular" class="panel">
+    常规用车 ·
+    使用高德实际道路报价，由已审核并出车的司机承接。请选择城市并搜索或点选地点；无可用司机时会等待匹配，不生成模拟司机。
+  </p>
+  <ActiveTripNotice v-if="regular" />
+  <RouterLink v-if="regular && auth.demo" to="/passenger"
+    >返回模拟车队演示</RouterLink
+  >
   <div class="planner">
     <section class="panel booking">
       <div class="modes" role="group" aria-label="用车方式">
-        <RouterLink to="/passenger">现在出发</RouterLink>
-        <RouterLink to="/passenger/reservation">预约用车</RouterLink>
+        <RouterLink :to="regular ? '/passenger/book' : '/passenger'"
+          >现在出发</RouterLink
+        >
+        <RouterLink
+          :to="
+            regular ? '/passenger/book-reservation' : '/passenger/reservation'
+          "
+          >预约用车</RouterLink
+        >
       </div>
       <div v-show="!pending || offer" :inert="locked">
         <h2>行程报价</h2>

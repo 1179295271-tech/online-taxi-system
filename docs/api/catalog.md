@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共94项操作。每项仅一名后端负责人，页面调用方单列。
+共106项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -102,6 +102,18 @@
 | API-CITY-10 | `POST /city/scenarios/{id}/tick` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
 | API-CITY-11 | `POST /city/scenarios/{id}/automatic` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
 | API-CITY-12 | `POST /city/scenarios/{id}/preference` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-LIVE-01 | `GET /me/active-order` | D | B、C | [D03](../development/roadmap.md#d03) | 已有能力 | 建议补全 |
+| API-LIVE-02 | `POST /quotes/driving` | D | B、C | [D02](../development/roadmap.md#d02) | 已有能力 | 建议补全 |
+| API-LIVE-03 | `GET /drivers/me/dispatch-preference` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-LIVE-04 | `POST /drivers/me/dispatch-preference` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
+| API-LIVE-05 | `GET /me/places` | B | B、C | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
+| API-LIVE-06 | `POST /me/places` | B | B、C | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
+| API-LIVE-07 | `DELETE /me/places/{id}` | B | B、C | [B02](../development/roadmap.md#b02) | 已有能力 | 建议补全 |
+| API-LIVE-08 | `GET /orders/{id}/messages` | D | B、C | [D10](../development/roadmap.md#d10) | 已有能力 | 建议补全 |
+| API-LIVE-09 | `POST /orders/{id}/messages` | D | B、C | [D10](../development/roadmap.md#d10) | 已有能力 | 建议补全 |
+| API-LIVE-10 | `GET /orders/{id}/guidance` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
+| API-LIVE-11 | `GET /map/coordinates` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
+| API-LIVE-12 | `GET /admin/map/static-map` | C | C | [C09](../development/roadmap.md#c09) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -1044,3 +1056,123 @@
 - 主要异常为401/403/404/409/422。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-LIVE-01 · 恢复本人未完成行程
+
+- 操作为`GET /me/active-order`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为OrderDTO | null。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为建议补全。
+
+### API-LIVE-02 · 高德实际道路报价
+
+- 操作为`POST /quotes/driving`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为QuoteDTO。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D02](../development/roadmap.md#d02)，当前已有能力，来源为建议补全。
+
+### API-LIVE-03 · 读取常规司机接单偏好
+
+- 操作为`GET /drivers/me/dispatch-preference`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为DispatchPreference。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-LIVE-04 · 切换常规司机接单偏好
+
+- 操作为`POST /drivers/me/dispatch-preference`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为DispatchPreference。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
+
+### API-LIVE-05 · 本人常用地址
+
+- 操作为`GET /me/places`，后端负责人B，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为SavedPlaceDTO[]。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B02](../development/roadmap.md#b02)，当前已有能力，来源为建议补全。
+
+### API-LIVE-06 · 按标签保存常用地址
+
+- 操作为`POST /me/places`，后端负责人B，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为SavedPlaceDTO。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B02](../development/roadmap.md#b02)，当前已有能力，来源为建议补全。
+
+### API-LIVE-07 · 删除本人常用地址
+
+- 操作为`DELETE /me/places/{id}`，后端负责人B，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为bool。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B02](../development/roadmap.md#b02)，当前已有能力，来源为建议补全。
+
+### API-LIVE-08 · 读取本人订单司乘消息
+
+- 操作为`GET /orders/{id}/messages`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为MessageDTO[]。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D10](../development/roadmap.md#d10)，当前已有能力，来源为建议补全。
+
+### API-LIVE-09 · 幂等发送司乘消息
+
+- 操作为`POST /orders/{id}/messages`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为MessageDTO。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D10](../development/roadmap.md#d10)，当前已有能力，来源为建议补全。
+
+### API-LIVE-10 · 实时接驾和剩余道路路线
+
+- 操作为`GET /orders/{id}/guidance`，后端负责人D，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为LiveGuidance。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
+
+### API-LIVE-11 · 设备坐标转GCJ02
+
+- 操作为`GET /map/coordinates`，后端负责人B，调用方B、C。
+- 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
+- 请求要点为experience_router.py / order.schemas.py / map_router.py。
+- 返回要点为MapPoint。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B03](../development/roadmap.md#b03)，当前已有能力，来源为建议补全。
+
+### API-LIVE-12 · 后台行程监控底图
+
+- 操作为`GET /admin/map/static-map`，后端负责人C，调用方C。
+- 权限要求为仅管理员。
+- 请求要点为longitude/latitude/zoom/width/height/coord_system。
+- 返回要点为PNG/JPEG。
+- 主要异常为401/403/422/503。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C09](../development/roadmap.md#c09)，当前已有能力，来源为建议补全。

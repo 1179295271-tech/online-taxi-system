@@ -35,6 +35,16 @@ def reverse(request: Request, longitude: Longitude, latitude: Latitude, coord_sy
     )
 
 
+@router.get("/coordinates", response_model=Result[MapPoint], summary="将设备坐标转换为GCJ02，不查询地址")
+def coordinates(
+    request: Request, longitude: Longitude, latitude: Latitude, coord_system: CoordinateSystem
+):
+    return ok(
+        request,
+        service.convert(PointDTO(longitude=longitude, latitude=latitude, coord_system=coord_system)),
+    )
+
+
 @router.get(
     "/reference-driving", response_model=Result[ReferenceDriving], summary="高德参考驾车路线，不用于计价"
 )

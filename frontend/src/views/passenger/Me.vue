@@ -14,6 +14,7 @@ import {
   Tools,
 } from "@element-plus/icons-vue";
 import { useAuth } from "../../stores/auth";
+import SavedPlaces from "../../components/SavedPlaces.vue";
 const auth = useAuth(),
   router = useRouter();
 async function exit() {
@@ -76,6 +77,7 @@ const shortcuts = [
     </section>
     <section class="me-services">
       <h2>出行服务</h2>
+      <SavedPlaces />
       <RouterLink to="/passenger/contacts"
         ><span class="service-icon"><Lock /></span>
         <div><b>安全联系人</b><small>维护紧急联系人，安心出行</small></div>

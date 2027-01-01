@@ -9,6 +9,7 @@ import type { Offer } from "./useQuote";
 import type { MapStop, Point } from "../../types/passenger";
 import { businessTime } from "./trip";
 import { useQuery } from "./useQuery";
+import SavedPlaces from "../../components/SavedPlaces.vue";
 
 const props = defineProps<{
   origin?: MapStop;
@@ -190,6 +191,7 @@ async function resolve(point?: Point) {
       </form>
     </details>
     <TripMap
+      :auto-load="!stops.length"
       :stops="stops"
       :origin="offer?.origin ?? origin"
       :destination="offer?.destination ?? destination"
@@ -199,8 +201,27 @@ async function resolve(point?: Point) {
       @pick="select"
       @point="resolve"
     />
+    <SavedPlaces
+      :place="selecting === '起点' ? origin : destination"
+      :city="region || undefined"
+      selectable
+      @pick="
+        (place) =>
+          select({
+            ...place,
+            node_id: null,
+            coord_system: 'GCJ02',
+            source: 'AMAP',
+          })
+      "
+    />
     <div class="row guide">
-      <span v-if="offer" class="solid">实线 · 自主送达路线</span>
+      <span v-if="offer" class="solid"
+        >实线 ·
+        {{
+          offer.route.source === "AMAP" ? "高德道路行程路线" : "自主送达路线"
+        }}</span
+      >
       <span v-else>点选{{ selecting }}，也可搜索地点</span>
       <button
         class="link"

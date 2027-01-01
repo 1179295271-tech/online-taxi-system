@@ -86,6 +86,12 @@ def main():
             )
         )
         processes.append(subprocess.Popen([node, str(vite)], cwd=frontend))
+        processes.append(
+            subprocess.Popen(
+                [str(python), "-m", "app.workers", "--scan-orders", "--watch", "--limit", "100"],
+                cwd=backend,
+            )
+        )
         while all(child.poll() is None for child in processes):
             time.sleep(0.5)
         sys.exit("一个服务已停止，请查看上面的日志。")

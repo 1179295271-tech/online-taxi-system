@@ -456,6 +456,8 @@ def mutate(
             raise conflict(order) from None
         now = utcnow()
         if accepting:
+            if order.status == "DISPATCHING" and not city and driver.dispatch_preference == "PLATFORM":
+                raise conflict(order, "当前仅接收平台派单，请先切换抢单或兼收模式")
             excluded = db.scalar(
                 select(DispatchOffer.id)
                 .where(

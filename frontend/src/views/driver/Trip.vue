@@ -4,6 +4,8 @@ import TripMap from "../../components/TripMap.vue";
 import { useAuth } from "../../stores/auth";
 import { businessTime, etaDisplay } from "../passenger/trip";
 import { useTrip } from "./useTrip";
+import LiveTrip from "../../components/LiveTrip.vue";
+import TripSupport from "../../components/TripSupport.vue";
 
 const auth = useAuth();
 const {
@@ -68,6 +70,9 @@ const observationSource = computed(() => {
   </p>
   <p v-if="loading && !order" role="status">正在加载行程…</p>
   <div v-if="order" class="columns">
+    <div class="panel">
+      <LiveTrip :order="order" driver /><TripSupport :order="order" />
+    </div>
     <section class="panel">
       <div class="row">
         <h2 aria-live="polite">
