@@ -15,7 +15,10 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.http import BusinessError
+from app.integrations.amap import service as amap
+from app.integrations.amap.schemas import MapPoint
 from app.modules.admin.models import VehicleType
 from app.modules.auth.models import AuthSession, UserAccount
 from app.modules.auth.service import Principal, utcnow
@@ -304,16 +307,40 @@ def quote(db, row, user, body: QuoteRequest):
         "vehicle_type_ids", [row.config_json["vehicle_type_id"]]
     ):
         raise BusinessError(422, "VEHICLE_TYPE_UNAVAILABLE", "该场景使用创建时选择的车型")
-    # Add selected addresses to this scene's synthetic network, never mutate shared/real roads.
+    # External requests finish before taking the scene lock. No silent synthetic fallback.
+    configured = bool(
+        settings.amap_web_service_key and settings.amap_web_service_key.get_secret_value().strip()
+    )
+    for place in (body.origin, body.destination):
+        if (
+            place.coord_system != "GCJ02"
+            or not 73 < place.longitude < 136
+            or not 18 < place.latitude < 54
+        ):
+            raise BusinessError(422, "INVALID_COORDINATE", "请选择中国境内有效地址")
+    w, s, e, n = db.get(RoadNetwork, row.network_id).region_json["bounds"]
+    if not w < body.origin.longitude < e or not s < body.origin.latitude < n:
+        raise BusinessError(422, "INVALID_COORDINATE", "上车点不在当前车队服务城市，请先切换出发城市")
+    driving = (
+        amap.driving(
+            MapPoint(**body.origin.model_dump(exclude={"name", "node_id"})),
+            MapPoint(**body.destination.model_dump(exclude={"name", "node_id"})),
+        )
+        if configured
+        else None
+    )
+    # Add addresses to the dispatch graph. AMAP service geometry is frozen separately.
     db.refresh(row, with_for_update=True)
     network = db.get(RoadNetwork, row.network_id)
     nodes = list(db.scalars(select(RoadNode).where(RoadNode.network_id == row.network_id)))
-    for place in (body.origin, body.destination):
+    for field in ("origin", "destination"):
+        place = getattr(body, field)
         w, s, e, n = network.region_json["bounds"]
-        if place.coord_system != "GCJ02" or not w < place.longitude < e or not s < place.latitude < n:
+        if driving is None and not (w < place.longitude < e and s < place.latitude < n):
             raise BusinessError(422, "INVALID_COORDINATE", "选点超出城市模拟范围，请切换城市或调整选点")
         nearest = min(nodes, key=lambda p: ground_distance(place, point(p)))
         if ground_distance(place, point(nearest)) < 1:
+            body = body.model_copy(update={field: place.model_copy(update={"node_id": str(nearest.id)})})
             continue
         if len(nodes) >= 100:
             raise BusinessError(409, "STATE_CONFLICT", "本场景选点已达上限，请结束行程后新建场景")
@@ -327,11 +354,12 @@ def quote(db, row, user, body: QuoteRequest):
         )
         db.add(node)
         db.flush()
+        body = body.model_copy(update={field: place.model_copy(update={"node_id": str(node.id)})})
         for other in sorted(nodes, key=lambda p: ground_distance(place, point(p)))[:3]:
             edge(db, network, node, other)
         nodes.append(node)
     db.flush()
-    return create_quote(db, user.account.id, body, network_version=network.version_tag)
+    return create_quote(db, user.account.id, body, network_version=network.version_tag, driving=driving)
 
 
 def book(db, row, user, body: CreateOrderRequest, key):

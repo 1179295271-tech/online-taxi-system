@@ -11,6 +11,7 @@ import CarIcon from "../../components/CarIcon.vue";
 import { vehicleTypes } from "../../api/passenger";
 import { samePoint } from "../../components/mapGeometry";
 import { loadCityQuotes } from "./cityQuotes";
+import { etaDisplay } from "./trip";
 import { currentLocation } from "./currentLocation";
 import { passengerNavigationHidden } from "../../composables/passengerNavigation";
 import {
@@ -85,6 +86,24 @@ const selecting = ref<"起点" | "终点">("终点"),
   keyword = ref("");
 const results = ref<MapStop[]>([]),
   offer = ref<Types["QuoteDTO"]>();
+const originText = ref(""),
+  destinationText = ref(""),
+  placeMessage = ref(""),
+  mapSelecting = ref(false);
+let searchSequence = 0;
+let searchTimer: ReturnType<typeof setTimeout>;
+let pointSequence = 0;
+onUnmounted(() => {
+  clearTimeout(searchTimer);
+  searchSequence++;
+  pointSequence++;
+});
+watch(origin, (p) => {
+  originText.value = p?.name ?? "";
+});
+watch(destination, (p) => {
+  destinationText.value = p?.name ?? "";
+});
 const searching = ref(false),
   pendingKey = ref("");
 const pendingBooking = ref<{ quote_id: string; key: string }>();
@@ -241,39 +260,115 @@ async function locate() {
       ? "账号有未完成行程，暂时保留原城市。请到我的行程查看后重试定位。"
       : message.value || "暂时无法定位，保留原城市，请手动选择或重试。";
 }
-function pick(p: Types["PlaceDTO"]) {
+function focusPlace(target: "起点" | "终点") {
+  pointSequence++;
+  clearTimeout(searchTimer);
+  searching.value = false;
+  selecting.value = target;
+  keyword.value = target === "起点" ? originText.value : destinationText.value;
+  results.value = [];
+  searchSequence++;
+}
+function editPlace(target: "起点" | "终点") {
+  pointSequence++;
+  selecting.value = target;
+  keyword.value = target === "起点" ? originText.value : destinationText.value;
+  searchSequence++;
+  searching.value = false;
+  clearTimeout(searchTimer);
+  results.value = [];
+  placeMessage.value = "请从搜索结果确认地址";
+  searchTimer = setTimeout(() => void search(), 350);
+}
+function pick(p: Types["PlaceDTO"], target = selecting.value) {
   if (active.value || pendingBooking.value) return;
-  if (selecting.value === "起点") {
-    origin.value = p;
+  const place = {
+    name: p.name,
+    longitude: p.longitude,
+    latitude: p.latitude,
+    coord_system: p.coord_system,
+    node_id: null,
+  };
+  if (target === "起点") {
+    origin.value = place;
+    originText.value = place.name;
     selecting.value = "终点";
-  } else destination.value = p;
+  } else {
+    destination.value = place;
+    destinationText.value = place.name;
+  }
+  searchSequence++;
+  searching.value = false;
+  clearTimeout(searchTimer);
   results.value = [];
   keyword.value = "";
+  placeMessage.value = "已确认" + target + "：" + place.name;
+  mapSelecting.value = false;
 }
 async function mapPick(point: Point) {
-  if (capabilities.value?.amap_configured) {
-    const place = await run(() => mapPort.reverse_geocode(point));
-    if (place)
-      pick({
+  if (active.value || pendingBooking.value) return;
+  const current = ++pointSequence;
+  const target = selecting.value;
+  placeMessage.value = "正在识别地图地址…";
+  try {
+    const place = capabilities.value?.amap_configured
+      ? await mapPort.reverse_geocode(point)
+      : undefined;
+    if (current !== pointSequence || !alive || selecting.value !== target)
+      return;
+    pick(
+      {
         ...point,
-        name: place.address?.slice(0, 100) || "地图选点",
+        name:
+          place?.address?.slice(0, 100) ||
+          `地图选点 ${point.longitude.toFixed(5)}, ${point.latitude.toFixed(5)}`,
         node_id: null,
-      });
-  } else pick({ ...point, name: "地图选点", node_id: null });
+      },
+      target,
+    );
+  } catch {
+    if (current === pointSequence)
+      placeMessage.value = "地址识别失败，请重新点选或输入地址搜索。";
+  }
 }
 async function search() {
-  if (!keyword.value.trim()) return;
+  const text = keyword.value.trim();
+  if (!text) return;
+  clearTimeout(searchTimer);
+  const current = ++searchSequence;
+  const target = selecting.value;
   searching.value = true;
-  const result = await run(() =>
-    mapPort.search(keyword.value, scene.value?.city ?? cityName.value),
-  );
-  if (result) results.value = result;
-  searching.value = false;
+  placeMessage.value = "正在搜索真实地址…";
+  try {
+    const matches = await mapPort.search(
+      text,
+      scene.value?.city ?? cityName.value,
+    );
+    if (current !== searchSequence || !alive || target !== selecting.value)
+      return;
+    results.value = matches;
+    placeMessage.value = matches.length
+      ? "请选择与实际位置一致的地址"
+      : "没有找到该地址，请补充名称或在地图选点。";
+  } catch {
+    if (current === searchSequence)
+      placeMessage.value = "地址搜索暂不可用，请重试或在地图选点。";
+  } finally {
+    if (current === searchSequence) searching.value = false;
+  }
 }
+const placesConfirmed = computed(
+  () =>
+    !!origin.value &&
+    !!destination.value &&
+    originText.value === origin.value.name &&
+    destinationText.value === destination.value.name,
+);
 async function quote() {
   if (
     pendingBooking.value ||
     !scene.value ||
+    !placesConfirmed.value ||
     !origin.value ||
     !destination.value ||
     samePoint(origin.value, destination.value)
@@ -313,7 +408,7 @@ async function quote() {
 }
 function openPlaces(target: "起点" | "终点" = "终点") {
   if (!active.value && !pendingBooking.value) {
-    selecting.value = target;
+    focusPlace(target);
     stage.value = "places";
   }
 }
@@ -382,7 +477,10 @@ const tripStops = computed(() =>
 <template>
   <div
     class="rider-shell"
-    :class="{ 'choosing-cars': stage === 'cars' && !active }"
+    :class="{
+      'choosing-cars': stage === 'cars' && !active,
+      'map-picking': mapSelecting,
+    }"
   >
     <header class="rider-top">
       <div class="rider-brand">
@@ -489,6 +587,21 @@ const tripStops = computed(() =>
         恢复叫车结果
       </button>
     </div>
+    <div v-if="mapSelecting" class="map-pick-banner" role="status">
+      {{
+        placeMessage === "正在识别地图地址…" ||
+        placeMessage.startsWith("地址识别失败")
+          ? placeMessage
+          : "点击地图选择" + selecting + "，可先拖动或缩放"
+      }}<button
+        @click="
+          mapSelecting = false;
+          pointSequence++;
+        "
+      >
+        返回地址输入
+      </button>
+    </div>
     <section class="rider-sheet" v-if="scene">
       <div class="sheet-handle"></div>
       <template v-if="active">
@@ -576,111 +689,68 @@ const tripStops = computed(() =>
           <span>{{ scene.city }}</span>
         </div>
         <div class="address-fields">
-          <label
-            :class="{ focused: selecting === '起点' }"
-            @click="selecting = '起点'"
-            ><i class="point-green"></i
-            ><select
-              v-model="origin"
+          <label :class="{ focused: selecting === '起点' }">
+            <i class="point-green"></i
+            ><input
+              v-model="originText"
               aria-label="上车地点"
+              placeholder="输入上车地址"
               :disabled="busy || !!pendingBooking"
-            >
-              <option
-                v-if="
-                  origin &&
-                  !scene.stops.some((s) => s.node_id === origin?.node_id)
-                "
-                :value="origin"
-              >
-                {{ origin.name }}
-              </option>
-              <option
-                v-for="p in scene.stops"
-                :key="p.node_id ?? p.name"
-                :value="p"
-              >
-                {{ p.name }}
-              </option>
-            </select></label
-          ><label
-            :class="{ focused: selecting === '终点' }"
-            @click="selecting = '终点'"
-            ><i class="point-orange"></i
-            ><select
-              v-model="destination"
+              @focus="focusPlace('起点')"
+              @input="editPlace('起点')"
+              @keydown.enter.prevent="search"
+            />
+          </label>
+          <label :class="{ focused: selecting === '终点' }">
+            <i class="point-orange"></i
+            ><input
+              v-model="destinationText"
               aria-label="目的地"
+              placeholder="输入目的地、商圈、车站"
               :disabled="busy || !!pendingBooking"
-            >
-              <option :value="undefined" disabled>你要去哪里</option>
-              <option
-                v-if="
-                  destination &&
-                  !scene.stops.some((s) => s.node_id === destination?.node_id)
-                "
-                :value="destination"
-              >
-                {{ destination.name }}
-              </option>
-              <option
-                v-for="p in scene.stops"
-                :key="p.node_id ?? p.name"
-                :value="p"
-              >
-                {{ p.name }}
-              </option>
-            </select></label
-          >
+              @focus="focusPlace('终点')"
+              @input="editPlace('终点')"
+              @keydown.enter.prevent="search"
+            />
+          </label>
         </div>
-        <form class="rider-address-search" @submit.prevent="search">
-          <Search /><input
-            v-model="keyword"
-            aria-label="搜索城市地址"
-            :placeholder="'搜索' + selecting + '：地址、商圈、车站'"
-          /><button :disabled="busy || searching || !keyword.trim()">
-            搜索
+        <div class="place-actions">
+          <button :disabled="searching || !keyword.trim()" @click="search">
+            {{ searching ? "正在搜索…" : "搜索地址" }}
           </button>
-        </form>
+          <button :disabled="busy" @click="mapSelecting = true">
+            地图选{{ selecting }}
+          </button>
+        </div>
+        <p class="place-note" role="status">
+          {{ placeMessage || "输入地址后从搜索结果确认地点，或点击地图选点。" }}
+        </p>
         <div class="suggested-places">
-          <template v-if="results.length"
-            ><button
-              v-for="p in results"
-              :key="p.name + p.longitude"
-              @click="pick(p)"
-            >
-              <Location />
-              <div>
-                <b>{{ p.name }}</b
-                ><small>{{ p.address }}</small>
-              </div>
-              <span>选择</span>
-            </button></template
-          ><template v-else
-            ><span class="place-note">{{
-              capabilities?.amap_configured
-                ? "推荐上车点，也可在地图点选"
-                : "附近模拟站点 · 配置高德后可搜索真实地址"
-            }}</span
-            ><button
-              v-for="p in shownStops
-                .filter((p) => p.name !== origin?.name)
-                .slice(0, 4)"
-              :key="p.name"
-              @click="pick(p)"
-            >
-              <Location />
-              <div>
-                <b>{{ p.name }}</b
-                ><small>{{ scene.city }} · 演示站点</small>
-              </div>
-              <span>›</span>
-            </button></template
+          <button
+            v-for="p in results"
+            :key="p.name + p.longitude"
+            @click="pick(p)"
           >
+            <Location />
+            <div>
+              <b>{{ p.name }}</b
+              ><small>{{ p.address }}</small>
+            </div>
+            <span>选择</span>
+          </button>
+          <details v-if="!capabilities?.amap_configured">
+            <summary>演示站点（非真实地址）</summary>
+            <button v-for="p in shownStops" :key="p.name" @click="pick(p)">
+              {{ p.name }}
+            </button>
+          </details>
         </div>
         <button
           class="ride-solid full"
           :disabled="
             busy ||
             !!pendingBooking ||
+            !placesConfirmed ||
             !origin ||
             !destination ||
             samePoint(origin, destination)
@@ -707,6 +777,14 @@ const tripStops = computed(() =>
               : "正在计算行程"
           }}</span>
         </div>
+        <p v-if="offer" class="route-estimate" role="status">
+          {{
+            offer.route.source === "AMAP"
+              ? "高德驾车路线"
+              : "自主 Dijkstra · 模拟路网"
+          }}
+          · 预计 {{ etaDisplay(offer.service_eta)?.arrival }} 到达（上车后）
+        </p>
         <div class="compact-route">
           <span><i class="point-green"></i>{{ origin?.name }}</span
           ><span>→</span
@@ -801,7 +879,11 @@ const tripStops = computed(() =>
             <dd>¥{{ offer.fare.total }}</dd>
           </dl>
           <p>
-            最终费用按实际行程结算。当前道路与车辆为教学模拟，底图来源单独标识。
+            最终费用按实际行程结算。{{
+              offer.route.source === "AMAP"
+                ? "路线、里程和时长来自高德驾车规划；车队仍为模拟演示。"
+                : "当前道路与车辆为教学模拟。"
+            }}
           </p>
         </details>
         <div class="booking-bottom">

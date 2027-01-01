@@ -258,6 +258,69 @@ def test_city_coordinates_quote_isolation_and_manual_points(fleet):
     )
 
 
+def test_real_driving_quote_freezes_geometry_eta_fare_and_order(fleet, monkeypatch):
+    from pydantic import SecretStr
+
+    from app.core.config import settings
+    from app.core.http import BusinessError
+    from app.integrations.amap import service as amap
+    from app.integrations.amap.schemas import ReferenceDriving
+
+    scene = create(fleet)
+    path = "/city/scenarios/" + scene["id"]
+    body = {
+        "origin": dict(scene["stops"][4], name="真实上车地址", node_id=None),
+        "destination": {
+            "longitude": 121.1,
+            "latitude": 30.5,
+            "coord_system": "GCJ02",
+            "name": "跨城真实终点",
+        },
+        "vehicle_type_id": scene["vehicle_type_id"],
+        "departure_at": datetime.now(UTC).isoformat(),
+    }
+    monkeypatch.setattr(settings, "amap_web_service_key", SecretStr("test-only"))
+    geometry = [
+        {k: p[k] for k in ("longitude", "latitude", "coord_system")}
+        for p in (body["origin"], body["destination"])
+    ]
+    monkeypatch.setattr(
+        amap,
+        "driving",
+        lambda *_: ReferenceDriving(
+            source="AMAP",
+            polyline=geometry,
+            distance_m=45678,
+            duration_s=3600,
+            updated_at=datetime.now(UTC),
+        ),
+    )
+    quoted = call(fleet, path + "/quotes", body, status=201)
+    assert quoted["route"]["source"] == "AMAP"
+    assert quoted["route"]["polyline"] == geometry
+    assert quoted["route"]["distance_m"] == 45678
+    assert quoted["service_eta"]["method"] == "AMAP"
+    assert quoted["service_eta"]["duration_s"] == 3600
+    assert quoted["origin"]["name"] == "真实上车地址"
+    order = call(
+        fleet, path + "/orders", {"quote_id": quoted["quote_id"], "type": "IMMEDIATE"}, status=201
+    )
+    assert order["service_route"] == quoted["route"]
+    assert order["service_eta"] == quoted["service_eta"]
+    assert order["estimated_fare"] == quoted["fare"]["total"]
+    assert order["destination"]["name"] == "跨城真实终点"
+
+    def unavailable(*_):
+        raise BusinessError(503, "MAP_UNAVAILABLE", "provider unavailable")
+
+    monkeypatch.setattr(amap, "driving", unavailable)
+    with SessionLocal() as db:
+        before = db.query(RouteQuote).count()
+    call(fleet, path + "/quotes", body, status=503)
+    with SessionLocal() as db:
+        assert db.query(RouteQuote).count() == before
+
+
 def test_driver_preference_controls_matching_without_passenger_choice(fleet):
     scene = create(fleet, "HALL")  # Simulated drivers stay out of matching.
     path = "/city/scenarios/" + scene["id"]

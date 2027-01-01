@@ -336,6 +336,7 @@
       },
       "EtaMethod": {
         "enum": [
+          "AMAP",
           "RF",
           "HISTORICAL",
           "UNAVAILABLE"

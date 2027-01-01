@@ -135,7 +135,8 @@ def main():
             page.set_viewport_size({"width": 390, "height": 844})
             page.screenshot(path=output / "rider-home-mobile.png", full_page=True)
             page.get_by_role("button", name="输入目的地", exact=False).click()
-            page.get_by_label("目的地", exact=True).select_option(label="东北接驾点")
+            page.get_by_text("演示站点（非真实地址）", exact=True).click()
+            page.get_by_role("button", name="东北接驾点", exact=True).click()
             page.get_by_role("button", name="查看车型和优惠价", exact=True).click()
             expect(page.get_by_role("radio")).to_have_count(3, timeout=20000)
             expect(
@@ -218,7 +219,8 @@ def main():
             # driver's own preference selects hall participation.
             page.get_by_role("link", name="返回叫车", exact=True).click()
             page.get_by_role("button", name="输入目的地", exact=False).click()
-            page.get_by_label("目的地", exact=True).select_option(label="东北接驾点")
+            page.get_by_text("演示站点（非真实地址）", exact=True).click()
+            page.get_by_role("button", name="东北接驾点", exact=True).click()
             page.get_by_role("button", name="查看车型和优惠价", exact=True).click()
             expect(
                 page.get_by_role("button", name="立即打车", exact=True)
@@ -246,7 +248,8 @@ def main():
                 )
             ).to_be_visible()
             page.get_by_role("button", name="输入目的地", exact=False).click()
-            page.get_by_label("目的地", exact=True).select_option(label="东北接驾点")
+            page.get_by_text("演示站点（非真实地址）", exact=True).click()
+            page.get_by_role("button", name="东北接驾点", exact=True).click()
             page.get_by_role("button", name="查看车型和优惠价", exact=True).click()
             expect(
                 page.get_by_role("button", name="立即打车", exact=True)

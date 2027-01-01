@@ -411,7 +411,8 @@
 .address-fields label:first-child {
   border-bottom: 1px solid #e9ebee;
 }
-.address-fields select {
+.address-fields select,
+.address-fields input {
   width: 100%;
   background: transparent;
   border: none;
@@ -984,4 +985,47 @@
 .location-status a {
   pointer-events: auto;
   text-decoration: underline;
+}
+.place-actions {
+  display: flex;
+  gap: 12px;
+  margin: 12px 0;
+}
+.place-actions button {
+  background: #fff1e7;
+  color: #bd5b23;
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+.suggested-places {
+  max-height: 240px;
+  overflow: auto;
+}
+.route-estimate {
+  font-size: 12px;
+  color: #33735e;
+  background: #edf7f1;
+  padding: 10px;
+  border-radius: 8px;
+}
+.map-picking .rider-sheet {
+  display: none;
+}
+.map-pick-banner {
+  position: absolute;
+  z-index: 6;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+  padding: 14px;
+  border-radius: 12px;
+  width: min(90%, 440px);
+  box-shadow: 0 4px 24px #0002;
+  font-size: 13px;
+}
+.map-pick-banner button {
+  display: block;
+  margin-top: 8px;
+  color: #d46a30;
 }

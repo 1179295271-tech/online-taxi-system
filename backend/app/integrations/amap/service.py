@@ -2,13 +2,17 @@
 
 import json
 from datetime import UTC, datetime
+from functools import wraps
 from http.client import HTTPException, HTTPSConnection
 from urllib.parse import urlencode
+
+from pydantic import TypeAdapter
 
 from app.core.config import settings
 from app.core.http import BusinessError
 from app.modules.intelligent.schemas import PointDTO
 
+from .cache import remember
 from .schemas import MapAddress, MapCandidate, MapPoint, ReferenceDriving
 
 MAX_BYTES = 2 * 1024 * 1024
@@ -49,6 +53,31 @@ def _request(path: str, **params: str) -> dict:
     return data
 
 
+def cached(ttl, response_type):
+    adapter = TypeAdapter(response_type)
+
+    def decorate(function):
+        @wraps(function)
+        def call(*args, **kwargs):
+            key = settings.amap_web_service_key
+            if key is None or not key.get_secret_value().strip():
+                raise unavailable()
+            cache_key = (
+                key.get_secret_value(),
+                id(_fetch),
+                id(HTTPSConnection),
+                function.__name__,
+                repr(args),
+                repr(sorted(kwargs.items())),
+            )
+            raw = remember(cache_key, ttl, lambda: adapter.dump_json(function(*args, **kwargs)))
+            return adapter.validate_json(raw)
+
+        return call
+
+    return decorate
+
+
 def _pair(point: PointDTO) -> str:
     return f"{point.longitude:.6f},{point.latitude:.6f}"
 
@@ -66,6 +95,7 @@ def _text(value: object) -> str | None:
     return value.strip() or None
 
 
+@cached(60, list[MapCandidate])
 def search(keyword: str, region: str) -> list[MapCandidate]:
     if not keyword.strip():
         raise BusinessError(422, "INVALID_ARGUMENT", "请输入地点名称")
@@ -93,6 +123,7 @@ def search(keyword: str, region: str) -> list[MapCandidate]:
     return results
 
 
+@cached(60, MapAddress)
 def reverse(point: PointDTO) -> MapAddress:
     # 浏览器坐标必须经转换成功后才能进入 GCJ02 页面。地址缺失不改变坐标。
     if point.coord_system == "WGS84":
@@ -110,6 +141,7 @@ def reverse(point: PointDTO) -> MapAddress:
     )
 
 
+@cached(30, ReferenceDriving)
 def driving(origin: MapPoint, destination: MapPoint) -> ReferenceDriving:
     data = _request(
         "/v5/direction/driving",
@@ -143,11 +175,30 @@ def driving(origin: MapPoint, destination: MapPoint) -> ReferenceDriving:
 
 
 def static_map(center: MapPoint, zoom: int, width: int = 640, height: int = 400) -> tuple[bytes, str]:
-    image = _fetch(
-        "/v3/staticmap", location=_pair(center), zoom=str(zoom), size=f"{width}*{height}", scale="1"
+    key = settings.amap_web_service_key
+    if key is None or not key.get_secret_value().strip():
+        raise unavailable()
+
+    def load():
+        image = _fetch(
+            "/v3/staticmap", location=_pair(center), zoom=str(zoom), size=f"{width}*{height}", scale="1"
+        )
+        if not image.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")):
+            raise unavailable()
+        return image
+
+    image = remember(
+        (
+            key.get_secret_value(),
+            id(_fetch),
+            id(HTTPSConnection),
+            "image",
+            _pair(center),
+            zoom,
+            width,
+            height,
+        ),
+        300,
+        load,
     )
-    if image.startswith(b"\x89PNG\r\n\x1a\n"):
-        return image, "image/png"
-    if image.startswith(b"\xff\xd8\xff"):
-        return image, "image/jpeg"
-    raise unavailable()
+    return image, "image/png" if image.startswith(b"\x89PNG") else "image/jpeg"

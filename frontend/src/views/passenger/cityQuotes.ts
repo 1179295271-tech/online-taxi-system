@@ -1,4 +1,5 @@
 import { cityApi } from "../../api/city";
+import { isAxiosError } from "axios";
 import { availableCoupons } from "../../api/passenger";
 import type { Types } from "../../api/http";
 
@@ -50,8 +51,11 @@ export async function loadCityQuotes(
           })
         : gross;
       items.push({ vehicle, quote, coupon });
-    } catch {
-      failed.push(vehicle.name + "报价暂不可用");
+    } catch (error) {
+      const detail = isAxiosError(error)
+        ? error.response?.data?.error?.message
+        : undefined;
+      failed.push(vehicle.name + "：" + (detail || "报价暂不可用，请重试"));
     }
   }
   items.sort((a, b) => Number(a.quote.fare.total) - Number(b.quote.fare.total));

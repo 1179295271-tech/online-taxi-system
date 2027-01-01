@@ -1,5 +1,6 @@
 import type { Types } from "../../api/http";
-import type { EtaDTO } from "../../types/passenger";
+import type { EtaDTO as PlannedEtaDTO } from "../../types/passenger";
+type EtaDTO = Omit<PlannedEtaDTO, "method"> & { method: Types["EtaMethod"] };
 
 export const orderLabels: Record<Types["OrderStatus"], string> = {
   SCHEDULED: "预约待触发",
@@ -35,7 +36,12 @@ export function etaDisplay(eta: EtaDTO | null) {
   return {
     arrival: businessTime.format(new Date(eta.estimated_arrival_at)),
     minutes: Math.ceil(eta.duration_s / 60),
-    source: eta.method === "HISTORICAL" ? "按历史均速估算" : "随机森林预测",
+    source:
+      eta.method === "AMAP"
+        ? "高德道路预计时长"
+        : eta.method === "HISTORICAL"
+          ? "按历史均速估算"
+          : "随机森林预测",
     updated: businessTime.format(new Date(eta.updated_at)),
   };
 }

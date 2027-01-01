@@ -1,5 +1,6 @@
 """D04 driver commands and one-time settlement use D03's transaction/dedup boundary."""
 
+from datetime import timedelta
 from decimal import Decimal
 
 from pydantic import ValidationError
@@ -14,7 +15,7 @@ from app.modules.driver.models import DriverProfile, QualificationSubmission, Ve
 from app.modules.driver.service import driver_eligibility
 from app.modules.intelligent.eta import EtaService, HistoricalBasis
 from app.modules.intelligent.models import RouteQuote
-from app.modules.intelligent.schemas import RouteDTO, SegmentType
+from app.modules.intelligent.schemas import EtaDTO, EtaMethod, RouteDTO, SegmentType
 
 from . import promotions
 from .fare import FareService
@@ -130,9 +131,19 @@ def command(
                 basis = HistoricalBasis.model_validate(raw) if raw else None
             except ValidationError:
                 basis = None
-            eta = EtaService.from_db(db, route.network_version, basis).predict(
-                route, aware(now), SegmentType.SERVICE
-            )
+            if route.source == "AMAP":
+                # Retain the quoted provider estimate; never do network I/O under order locks.
+                eta = EtaDTO.model_validate(quote.locations_json["eta"])
+                eta = eta.model_copy(
+                    update={
+                        "estimated_arrival_at": aware(now) + timedelta(seconds=eta.duration_s),
+                        "method": EtaMethod.AMAP,
+                    }
+                )
+            else:
+                eta = EtaService.from_db(db, route.network_version, basis).predict(
+                    route, aware(now), SegmentType.SERVICE
+                )
             order.service_eta_json = eta.model_dump(mode="json")
             if eta.estimated_arrival_at is not None:
                 order.estimated_end_at = naive(eta.estimated_arrival_at)

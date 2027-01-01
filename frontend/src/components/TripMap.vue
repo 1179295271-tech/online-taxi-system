@@ -4,6 +4,7 @@ import type { MapStop, Point } from "../types/passenger";
 import { mapPort } from "../api/map";
 import { samePoint, viewport, camera, imagePlacement } from "./mapGeometry";
 import { useMapNavigation } from "../composables/mapNavigation";
+import { covers } from "../composables/mapFrames";
 import type { CityDriver } from "../api/city";
 
 const props = defineProps<{
@@ -57,7 +58,7 @@ const fitted = computed(() =>
       ...(props.destination ? [props.destination] : []),
       ...(props.route ?? []),
       ...(props.reference ?? []),
-      ...(props.drivers?.length
+      ...(props.drivers?.length && !props.origin
         ? [...(props.stops ?? []), ...props.drivers.map((d) => d.position)]
         : []),
     ],
@@ -66,7 +67,17 @@ const fitted = computed(() =>
     size.value.height,
   ),
 );
-const navigation = useMapNavigation(fitted);
+const initialFrame = computed(() =>
+  props.origin && !props.destination
+    ? camera(
+        props.origin,
+        props.immersive ? 15 : fitted.value.zoom,
+        size.value.width,
+        size.value.height,
+      )
+    : fitted.value,
+);
+const navigation = useMapNavigation(initialFrame);
 const { view, dragging } = navigation;
 const loadedFrame = ref<ReturnType<typeof camera>>();
 const imageTransform = computed(() => {
@@ -84,40 +95,82 @@ const bounds = computed(() =>
     ? JSON.stringify([view.value.center, view.value.zoom, size.value])
     : "",
 );
+const frames = new Map<
+  string,
+  { url: string; frame: ReturnType<typeof camera> }
+>();
 let sequence = 0;
 watch(
-  bounds,
-  (key, _, onCleanup) => {
+  [bounds, dragging],
+  ([key, moving], _, onCleanup) => {
     const current = ++sequence;
     let cancelled = false;
     loading.value = !!key;
     if (!key) {
       loading.value = false;
-      if (image.value) URL.revokeObjectURL(image.value);
+      frames.forEach(({ url }) => URL.revokeObjectURL(url));
+      frames.clear();
       image.value = "";
       loadedFrame.value = undefined;
       return;
     }
-    const frame = view.value;
-    const timer = window.setTimeout(async () => {
-      try {
-        const blob = await mapPort.static_map(
-          frame.center,
-          frame.zoom,
-          props.immersive ? size.value : undefined,
-        );
-        if (cancelled || current !== sequence) return;
-        const url = URL.createObjectURL(blob);
-        if (image.value) URL.revokeObjectURL(image.value);
-        image.value = url;
-        loadedFrame.value = frame;
-        failed.value = false;
-      } catch {
-        if (!cancelled && current === sequence) failed.value = true;
-      } finally {
-        if (!cancelled && current === sequence) loading.value = false;
-      }
-    }, 180);
+    if (
+      moving ||
+      (loadedFrame.value && covers(loadedFrame.value, view.value))
+    ) {
+      loading.value = false;
+      return;
+    }
+    const frame = camera(
+      view.value.center,
+      view.value.zoom,
+      props.immersive
+        ? Math.min(1024, size.value.width + 320)
+        : size.value.width,
+      props.immersive
+        ? Math.min(1024, size.value.height + 320)
+        : size.value.height,
+    );
+    const frameKey = JSON.stringify([
+      frame.center,
+      frame.zoom,
+      frame.width,
+      frame.height,
+    ]);
+    const saved = frames.get(frameKey);
+    if (saved) {
+      image.value = saved.url;
+      loadedFrame.value = saved.frame;
+      loading.value = false;
+      failed.value = false;
+      return;
+    }
+    const timer = window.setTimeout(
+      async () => {
+        try {
+          const blob = await mapPort.static_map(frame.center, frame.zoom, {
+            width: frame.width,
+            height: frame.height,
+          });
+          if (cancelled || current !== sequence) return;
+          const url = URL.createObjectURL(blob);
+          frames.set(frameKey, { url, frame });
+          if (frames.size > 16) {
+            const oldest = frames.keys().next().value!;
+            URL.revokeObjectURL(frames.get(oldest)!.url);
+            frames.delete(oldest);
+          }
+          image.value = url;
+          loadedFrame.value = frame;
+          failed.value = false;
+        } catch {
+          if (!cancelled && current === sequence) failed.value = true;
+        } finally {
+          if (!cancelled && current === sequence) loading.value = false;
+        }
+      },
+      image.value ? 80 : 0,
+    );
     onCleanup(() => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -127,15 +180,10 @@ watch(
 );
 onUnmounted(() => {
   sequence++;
-  if (image.value) URL.revokeObjectURL(image.value);
+  frames.forEach(({ url }) => URL.revokeObjectURL(url));
 });
 watch(
-  () => [
-    props.origin?.longitude,
-    props.origin?.latitude,
-    props.destination?.longitude,
-    props.destination?.latitude,
-  ],
+  () => JSON.stringify([props.origin, props.destination, props.route]),
   () => navigation.reset(),
 );
 let suppressClick = false;

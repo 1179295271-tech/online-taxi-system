@@ -995,13 +995,13 @@
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
 
-### API-CITY-08 · Quote
+### API-CITY-08 · 城市真实地址路线与优惠报价
 
 - 操作为`POST /city/scenarios/{id}/quotes`，后端负责人D，调用方B、C。
 - 权限要求为开发环境登录司乘，场景所有者或加入司机。
-- 请求要点为city_schemas.py / order.schemas.py。
-- 返回要点为CityState / QuoteDTO / OrderDTO。
-- 主要异常为角色、归属、版本、占用或城市服务错误。
+- 请求要点为QuoteRequest；起终点 GCJ02 地址；配置高德时使用供应商驾车里程与时长。
+- 返回要点为QuoteDTO；路线 source=AMAP 与 ETA method=AMAP，或明确标记的自主模拟结果。
+- 主要异常为403/404 角色归属；422 城市范围/路线不可达；503 高德或计价不可用，不伪造回退报价。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。
 
