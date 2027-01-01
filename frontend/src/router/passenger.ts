@@ -1,12 +1,15 @@
+import { useAuth } from "../stores/auth";
 import type { RouteRecordRaw } from "vue-router";
 
-const planner = () => import("../views/passenger/Home.vue");
 const meta = { passengerOnly: true };
 
 export const passengerRoutes: RouteRecordRaw[] = [
   {
     path: "/passenger/simulation",
-    component: () => import("../views/passenger/Simulation.vue"),
+    redirect: (to) => ({
+      path: "/passenger",
+      query: { ...to.query, mode: "simulation" },
+    }),
     meta,
   },
   {
@@ -21,6 +24,7 @@ export const passengerRoutes: RouteRecordRaw[] = [
   },
   {
     path: "/passenger/simulator",
+    beforeEnter: () => useAuth().demo || "/passenger",
     component: () => import("../views/passenger/Simulator.vue"),
     meta,
   },
@@ -35,7 +39,7 @@ export const passengerRoutes: RouteRecordRaw[] = [
   },
   {
     path: "/passenger",
-    component: () => import("../views/passenger/RideHome.vue"),
+    component: () => import("../views/passenger/Home.vue"),
     meta,
   },
   {
@@ -45,8 +49,10 @@ export const passengerRoutes: RouteRecordRaw[] = [
   },
   {
     path: "/passenger/reservation",
-    component: planner,
-    props: { reservation: true, regular: true },
+    redirect: (to) => ({
+      path: "/passenger",
+      query: { ...to.query, trip: "reservation" },
+    }),
     meta,
   },
   {
@@ -56,14 +62,15 @@ export const passengerRoutes: RouteRecordRaw[] = [
   },
   {
     path: "/passenger/book",
-    component: planner,
-    props: { regular: true },
+    redirect: "/passenger",
     meta,
   },
   {
     path: "/passenger/book-reservation",
-    component: planner,
-    props: { regular: true, reservation: true },
+    redirect: (to) => ({
+      path: "/passenger",
+      query: { ...to.query, trip: "reservation" },
+    }),
     meta,
   },
   {

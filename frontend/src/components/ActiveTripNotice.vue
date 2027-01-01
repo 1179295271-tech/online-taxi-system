@@ -47,17 +47,8 @@ onUnmounted(() => {
         : "您有一笔" + current.display_status + "的实际订单"
     }}</b>
     <p>{{ current.origin.name }} → {{ current.destination.name }}</p>
-    <RouterLink
-      :to="
-        current.scenario_id
-          ? '/passenger/simulation'
-          : '/passenger/orders/' + current.id
-      "
-      >{{
-        current.scenario_id
-          ? "进入模拟场景处理；处理完毕后可下实际订单 →"
-          : "继续行程 / 查看接驾 / 支付与帮助 →"
-      }}</RouterLink
+    <RouterLink :to="'/passenger/orders/' + current.id"
+      >查看行程与处理进度</RouterLink
     >
   </section>
   <p v-if="failed" role="status">

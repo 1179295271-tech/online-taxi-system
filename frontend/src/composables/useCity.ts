@@ -3,7 +3,7 @@ import { isAxiosError } from "axios";
 import { cityApi, type CityState } from "../api/city";
 import type { Types } from "../api/http";
 
-export function useCity() {
+export function useCity(enabled = true) {
   const scene = ref<CityState>();
   const capabilities = ref<Types["MapCapabilities"]>();
   const busy = ref(false),
@@ -58,6 +58,10 @@ export function useCity() {
     return refreshJob;
   }
   onMounted(async () => {
+    if (!enabled) {
+      loading.value = false;
+      return;
+    }
     try {
       const [features, current] = await Promise.all([
         cityApi.capabilities(),

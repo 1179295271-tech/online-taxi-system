@@ -4,7 +4,7 @@
 
 乘客与司机默认进入实际业务。乘客搜索或点选地址、获取高德道路报价，并查看附近有效真实定位的空闲车辆；司机出车、上传真实定位，在服务半径内抢单或接受平台指派，接单后通过司机履约页查看接驾地图、导航、到达、开始和送达。无在线运力时不生成车辆或伪造接单成功。
 
-没有实际司机时，使用独立入口：乘客 `/passenger/simulation` 创建场景并提供场景码，司机 `/driver/simulation` 输入场景码加入、接单并控制模拟行程。场景订单、位置、历史、收入与评价按模式分开。入口与职责见[实际业务与模拟场景分离](docs/development/mode-separation.md)，完整操作见[双端分步演示](docs/development/step-demo.md)。底图依赖本地后端 `AMAP_WEB_SERVICE_KEY`，本地支付仍为TEST，不发生真实扣款。
+乘客统一从 `/passenger` 选点、比较车型与优惠、下单。默认实际用车支持即时和预约；在开发或测试环境可切换到“模拟体验”并提供场景码，司机 `/driver/simulation` 输入场景码加入、接单并控制模拟行程。场景订单、位置、历史、收入与评价按模式分开。入口与职责见[实际业务与模拟场景分离](docs/development/mode-separation.md)，完整操作见[双端分步演示](docs/development/step-demo.md)。底图依赖本地后端 `AMAP_WEB_SERVICE_KEY`，本地支付仍为TEST，不发生真实扣款。
 
 ## 在 VS Code 中启动
 

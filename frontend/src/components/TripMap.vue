@@ -28,6 +28,8 @@ const props = defineProps<{
   position?: Point;
   positionStale?: boolean;
   cameraKey?: string;
+  cityCenter?: Point;
+  cityLabel?: string;
 }>();
 const emit = defineEmits<{ pick: [stop: MapStop]; point: [point: Point] }>();
 const auth = useAuth();
@@ -87,7 +89,9 @@ const initialFrame = computed(() =>
         size.value.width,
         size.value.height,
       )
-    : fitted.value,
+    : props.cityCenter && !props.origin && !props.destination
+      ? camera(props.cityCenter, 13, size.value.width, size.value.height)
+      : fitted.value,
 );
 const stableFrame = useMapFrame(initialFrame, () => props.cameraKey);
 const navigation = useMapNavigation(stableFrame);
@@ -209,7 +213,12 @@ onUnmounted(() => {
 watch(
   () =>
     props.cameraKey ??
-    JSON.stringify([props.origin, props.destination, props.route]),
+    JSON.stringify([
+      props.origin,
+      props.destination,
+      props.route,
+      props.cityCenter,
+    ]),
   () => navigation.reset(),
 );
 let suppressClick = false;
@@ -325,7 +334,12 @@ const streetPins = computed(() =>
   <div
     ref="mapElement"
     class="map"
-    :class="{ interactive: image && selecting, immersive, dragging }"
+    :class="{
+      interactive: image && selecting,
+      immersive,
+      dragging,
+      'coordinate-backdrop': !!cityLabel && !image,
+    }"
     @pointerdown="pointerDown"
     @pointermove="pointerMove"
     @pointerup="pointerEnd"
@@ -346,7 +360,7 @@ const streetPins = computed(() =>
       @error="fallback"
     />
     <svg :viewBox="`0 0 ${size.width} ${size.height}`" aria-hidden="true">
-      <g v-if="!image">
+      <g v-if="!image && !cityLabel">
         <defs>
           <pattern
             id="blocks"
@@ -480,9 +494,25 @@ const streetPins = computed(() =>
         −</button
       ><button aria-label="回到上车点" @click="recenter">◎</button>
     </div>
-    <span v-if="loading || failed" class="map-loading-note" role="status">{{
-      loading ? "正在更新地图…" : "底图加载失败，当前标记仍可浏览"
-    }}</span>
+    <div
+      v-if="cityLabel && !image && !origin && !destination"
+      class="map-empty"
+      role="status"
+    >
+      <span class="map-compass" aria-hidden="true">⌖</span>
+      <b>{{ cityLabel }}</b>
+      <span>{{
+        loading ? "正在加载城市地图…" : "底图暂不可用，可手动输入上车坐标"
+      }}</span>
+    </div>
+    <span
+      v-if="
+        (loading || failed) && !(cityLabel && !image && !origin && !destination)
+      "
+      class="map-loading-note"
+      role="status"
+      >{{ loading ? "正在更新地图…" : "底图加载失败，当前标记仍可浏览" }}</span
+    >
     <MapVehicle
       v-for="car in drivers"
       :key="car.id"
@@ -750,5 +780,56 @@ const streetPins = computed(() =>
   background: #edf4f0;
   border-radius: 8px;
   margin-left: 4px;
+}
+
+.map.coordinate-backdrop {
+  background-color: #eef3ef;
+  background-image:
+    linear-gradient(90deg, #c3d4c552 1px, transparent 1px),
+    linear-gradient(#c3d4c552 1px, transparent 1px),
+    radial-gradient(ellipse at 74% 40%, #fbfaf3 0%, #edf4ee 46%, #e1ece7 100%);
+  background-size:
+    38px 38px,
+    38px 38px,
+    100% 100%;
+}
+.map-empty {
+  position: absolute;
+  pointer-events: none;
+  left: 69%;
+  top: 43%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  color: #53685f;
+}
+.map-empty b {
+  font-size: 19px;
+  color: #334b40;
+}
+.map-empty > span:last-child {
+  font-size: 12px;
+}
+.map-compass {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid #d4dfd8;
+  box-shadow: 0 0 0 12px #ecf2eb;
+  font-size: 32px;
+  color: #648675;
+  margin-bottom: 8px;
+}
+@media (max-width: 760px) {
+  .map-empty {
+    left: 50%;
+    top: 28%;
+    width: 70%;
+  }
 }
 </style>

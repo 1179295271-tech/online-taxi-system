@@ -18,8 +18,7 @@ async function copy() {
     <p>
       乘客只负责选择路线、下单、观察、测试支付和评价。接单、接驾、上车和送达由司机端操作。
     </p>
-    <RouterLink to="/passenger/simulation">返回模拟叫车</RouterLink> ·
-    <RouterLink to="/passenger">实际用车首页</RouterLink>
+    <RouterLink to="/passenger?mode=simulation">返回叫车首页</RouterLink>
     <p v-if="loading">正在读取场景…</p>
     <p v-if="message" role="alert">{{ message }}</p>
     <section v-if="scene" class="card">

@@ -16,21 +16,6 @@ const duration = computed(() => {
 </script>
 <template>
   <section aria-label="正式报价" class="fare" aria-live="polite">
-    <div class="fare-head">
-      <span>预计车费</span>
-      <span class="amount"
-        ><span class="currency">¥</span>{{ offer.fare.total }}</span
-      >
-    </div>
-    <div class="trip">
-      <span>{{ offer.origin.name }}</span>
-      <span aria-label="至" class="direction">→</span>
-      <span>{{ offer.destination.name }}</span>
-    </div>
-    <div class="trip-meta">
-      {{ offer.route.distance_m }} 米 · 约 {{ duration }}
-    </div>
-    <div class="trip-meta">预计到达 {{ eta?.arrival }}</div>
     <details class="breakdown">
       <summary>费用与路线明细</summary>
       <dl>
@@ -46,6 +31,12 @@ const duration = computed(() => {
         <dd>¥{{ offer.fare.rounding_adjustment }}</dd>
       </dl>
       <div class="references">
+        <div>{{ offer.origin.name }} → {{ offer.destination.name }}</div>
+        <div>
+          {{ (offer.route.distance_m / 1000).toFixed(2) }} 公里 · 约
+          {{ duration }}
+        </div>
+
         <div>
           计价规则 {{ offer.pricing_rule_id }} · 报价编号 {{ offer.quote_id }}
         </div>
@@ -82,52 +73,7 @@ const duration = computed(() => {
   color: #233c33;
   overflow-wrap: anywhere;
 }
-.fare-head,
-.trip,
-.fine-print {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.fare-head {
-  justify-content: space-between;
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 10px;
-}
-.amount {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 2px;
-  font:
-    600 19px/1.25 "Segoe UI",
-    "Microsoft YaHei",
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-  color: #134b3f;
-}
-.currency {
-  font-size: 13px;
-}
-.trip {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.5;
-}
-.direction {
-  color: #73867c;
-  font-weight: 400;
-}
-.trip-meta {
-  margin-top: 3px;
-  font-size: 13px;
-  color: #4c6058;
-}
 .breakdown {
-  border-top: 1px solid #e4eae7;
-  margin-top: 12px;
-  padding-top: 8px;
   font-size: 13px;
 }
 summary {
@@ -158,6 +104,8 @@ dd {
   margin-bottom: 8px;
 }
 .fine-print {
+  display: flex;
+  flex-wrap: wrap;
   gap: 2px 12px;
   margin-top: 5px;
 }

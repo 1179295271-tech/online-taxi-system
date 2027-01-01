@@ -43,6 +43,15 @@ describe("B01 乘客页面", () => {
     expect(redirect("ADMIN", path, restricted)).toBe("/admin");
     expect(redirect("DRIVER", path, restricted)).toBe("/driver");
   });
+  it.each([
+    ["/passenger/book", "/passenger"],
+    ["/passenger/simulation", "/passenger?mode=simulation"],
+    ["/passenger/book-reservation", "/passenger?trip=reservation"],
+    ["/passenger/reservation", "/passenger?trip=reservation"],
+  ])("旧地址 %s 保留对应叫车方式", async (from, target) => {
+    await router.push(from);
+    expect(router.currentRoute.value.fullPath).toBe(target);
+  });
   it("定位被拒绝时提示手选，无定位能力时也能降级", async () => {
     vi.stubGlobal("navigator", {
       geolocation: {
