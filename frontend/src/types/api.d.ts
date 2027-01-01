@@ -538,6 +538,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/city/scenarios/{id}/journey-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 场景所有者逐步推进模拟司机履约 */
+        post: operations["journey_step_api_v1_city_scenarios__id__journey_step_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/city/scenarios/{id}/journeys/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 场景所有者读取模拟行程分步进度 */
+        get: operations["journey_api_v1_city_scenarios__id__journeys__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/city/scenarios/{id}/mode": {
         parameters: {
             query?: never;
@@ -2370,6 +2404,52 @@ export interface components {
             /** Total Refund */
             total_refund: string;
         };
+        /** JourneyDTO */
+        JourneyDTO: {
+            /** Message */
+            message: string;
+            /** Moving */
+            moving: boolean;
+            order: components["schemas"]["OrderDTO"];
+            /** Phase */
+            phase: ("PICKUP" | "SERVICE") | null;
+            /** Revision */
+            revision: number;
+            route: components["schemas"]["RouteDTO"] | null;
+            /**
+             * Simulated
+             * @default true
+             * @constant
+             */
+            simulated: true;
+            /**
+             * Speed M S
+             * @default 12
+             */
+            speed_m_s: number;
+            /** Target M */
+            target_m: number;
+            /** Total M */
+            total_m: number;
+            /** Travelled M */
+            travelled_m: number;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** JourneyStep */
+        JourneyStep: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "PREPARE" | "MOVE" | "PAUSE" | "ARRIVE" | "START" | "END";
+            /** Expected Revision */
+            expected_revision: number;
+            /** Expected Version */
+            expected_version: number;
+            /** Order Id */
+            order_id: string;
+        };
         JsonValue: unknown;
         /** LiveGuidance */
         LiveGuidance: {
@@ -3585,6 +3665,12 @@ export interface components {
         /** Result[IdentityReview] */
         Result_IdentityReview_: {
             data: components["schemas"]["IdentityReview"];
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** Result[JourneyDTO] */
+        Result_JourneyDTO_: {
+            data: components["schemas"]["JourneyDTO"];
             /** Trace Id */
             trace_id: string;
         };
@@ -7594,6 +7680,211 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Result_CityState_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    journey_step_api_v1_city_scenarios__id__journey_step_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JourneyStep"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_JourneyDTO_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    journey_api_v1_city_scenarios__id__journeys__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_JourneyDTO_"];
                 };
             };
             /** @description Unauthorized */

@@ -392,6 +392,9 @@ def tick(db, row, user):
             driver = db.get(DriverProfile, entry["driver_id"])
             if not driver.online:
                 continue
+            if driver.busy_order_id:
+                # Active journeys are exclusively sampled by the journey simulator.
+                continue
             loc = db.get(DriverLocation, driver.id)
             if config["tick"] % 10 == 0 and not driver.busy_order_id and not driver.pending_offer_id:
                 node = min(

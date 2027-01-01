@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共106项操作。每项仅一名后端负责人，页面调用方单列。
+共108项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -114,6 +114,8 @@
 | API-LIVE-10 | `GET /orders/{id}/guidance` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
 | API-LIVE-11 | `GET /map/coordinates` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
 | API-LIVE-12 | `GET /admin/map/static-map` | C | C | [C09](../development/roadmap.md#c09) | 已有能力 | 建议补全 |
+| API-DEMO-01 | `GET /city/scenarios/{id}/journeys/{order_id}` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
+| API-DEMO-02 | `POST /city/scenarios/{id}/journey-step` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -1176,3 +1178,23 @@
 - 主要异常为401/403/422/503。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C09](../development/roadmap.md#c09)，当前已有能力，来源为建议补全。
+
+### API-DEMO-01 · 场景所有者读取模拟行程分步进度
+
+- 操作为`GET /city/scenarios/{id}/journeys/{order_id}`，后端负责人D，调用方B、C。
+- 权限要求为仅开发测试环境、场景所有者、所属订单的模拟司机；真人账号不可代理。
+- 请求要点为JourneyStep / order_id。
+- 返回要点为JourneyDTO。
+- 主要异常为401/403/404/409/422/503。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
+
+### API-DEMO-02 · 场景所有者分步推进接驾与履约
+
+- 操作为`POST /city/scenarios/{id}/journey-step`，后端负责人D，调用方B、C。
+- 权限要求为仅开发测试环境、场景所有者、所属订单的模拟司机；真人账号不可代理。
+- 请求要点为JourneyStep / order_id。
+- 返回要点为JourneyDTO。
+- 主要异常为401/403/404/409/422/503。
+- 幂等键需要，expected_version需要。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。

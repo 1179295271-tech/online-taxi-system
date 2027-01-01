@@ -75,10 +75,6 @@ watch(loading, async (value) => {
   }
   if (!alive) return;
   if (!scene.value) await create(undefined, false);
-  if (scene.value && !scene.value.automatic) {
-    const updated = await run(() => cityApi.automatic(scene.value!.id, true));
-    if (updated && alive) scene.value = updated;
-  }
   autoStarting.value = false;
 });
 const origin = ref<Types["PlaceDTO"]>(),
@@ -670,6 +666,7 @@ const tripStops = computed(() =>
           ><RouterLink :to="'/passenger/orders/' + active.id" class="ride-solid"
             >查看行程</RouterLink
           >
+          <RouterLink to="/passenger/simulator">分步演示控制台 →</RouterLink>
         </div>
       </template>
       <template v-else-if="stage === 'home'">

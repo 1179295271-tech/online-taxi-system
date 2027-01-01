@@ -64,7 +64,14 @@ async function load() {
   } finally {
     busy.value = false;
     if (alive)
-      timer = setTimeout(() => void load(), current !== generation ? 0 : 10000);
+      timer = setTimeout(
+        () => void load(),
+        current !== generation
+          ? 0
+          : data.value?.position_source === "SIMULATED"
+            ? 2500
+            : 10000,
+      );
   }
 }
 watch(

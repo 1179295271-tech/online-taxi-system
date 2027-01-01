@@ -13,7 +13,7 @@ from app.core.http import BusinessError
 from app.integrations.amap import service as amap
 from app.integrations.amap.schemas import MapPoint
 from app.modules.driver.models import DriverLocation
-from app.modules.intelligent.models import RouteQuote
+from app.modules.intelligent.models import DemoJourney, RouteQuote
 from app.modules.intelligent.schemas import EtaDTO, PointDTO, RouteDTO, SegmentType
 
 from .models import RideOrder
@@ -110,6 +110,19 @@ def guidance(db, user, identity):
         result.deviation_m = distance_to_route(
             position, RouteDTO.model_validate(snapshot["route"]).polyline
         )
+    demo = db.get(DemoJourney, order.id) if settings.app_env != "production" else None
+    if demo and stage is not None and result.position_source == "SIMULATED":
+        from .demo_journey import remaining_route
+
+        if not stale:
+            result.route = remaining_route(demo)
+        result.message = (
+            "分步演示 · 模拟车辆沿已确认路线移动；暂停时停靠，下一步需手动推进。"
+            if not stale
+            else "演示采样已中断，请检查本地订单扫描任务"
+        )
+        db.commit()
+        return result
     # Release the authentication/read transaction before provider network calls.
     db.commit()
     if stage is None or stale:

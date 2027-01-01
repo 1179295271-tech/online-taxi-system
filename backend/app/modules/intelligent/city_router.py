@@ -22,6 +22,8 @@ from .city_schemas import (
     CityMode,
     CityRespond,
     CityState,
+    JourneyDTO,
+    JourneyStep,
     MapCapabilities,
 )
 from .models import CityScenario, RouteQuote
@@ -176,3 +178,25 @@ def tick(request: Request, db: DB, user: User, id: str):
 @router.post("/city/scenarios/{id}/respond", response_model=Result[CityState])
 def respond(request: Request, db: DB, user: User, id: str, body: CityRespond, key: Key):
     return ok(request, city.respond(db, city.scene(db, id, user), user, body, key))
+
+
+@router.get(
+    "/city/scenarios/{id}/journeys/{order_id}",
+    response_model=Result[JourneyDTO],
+    summary="场景所有者读取模拟行程分步进度",
+)
+def journey(request: Request, db: DB, user: User, id: str, order_id: str):
+    from app.modules.order import demo_journey
+
+    return ok(request, demo_journey.read(db, user, id, order_id))
+
+
+@router.post(
+    "/city/scenarios/{id}/journey-step",
+    response_model=Result[JourneyDTO],
+    summary="场景所有者逐步推进模拟司机履约",
+)
+def journey_step(request: Request, db: DB, user: User, id: str, body: JourneyStep, key: Key):
+    from app.modules.order import demo_journey
+
+    return ok(request, demo_journey.command(db, user, id, body, key))

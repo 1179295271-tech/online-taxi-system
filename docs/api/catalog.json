@@ -2071,6 +2071,46 @@
       "status": "implemented",
       "idempotency": false,
       "expected_version": false
+    },
+    {
+      "id": "API-DEMO-01",
+      "method": "GET",
+      "path": "/city/scenarios/{id}/journeys/{order_id}",
+      "title": "场景所有者读取模拟行程分步进度",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D04",
+      "auth": "仅开发测试环境、场景所有者、所属订单的模拟司机；真人账号不可代理",
+      "request": "JourneyStep / order_id",
+      "response": "JourneyDTO",
+      "errors": "401/403/404/409/422/503",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-DEMO-02",
+      "method": "POST",
+      "path": "/city/scenarios/{id}/journey-step",
+      "title": "场景所有者分步推进接驾与履约",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D04",
+      "auth": "仅开发测试环境、场景所有者、所属订单的模拟司机；真人账号不可代理",
+      "request": "JourneyStep / order_id",
+      "response": "JourneyDTO",
+      "errors": "401/403/404/409/422/503",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": true,
+      "expected_version": true
     }
   ]
 }

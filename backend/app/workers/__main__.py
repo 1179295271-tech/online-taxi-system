@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.http import BusinessError
 from app.db.session import SessionLocal
 from app.integrations.payment.adapter import get_payment_port
+from app.modules.order import demo_journey
 from app.modules.order.dispatch import Proposal
 from app.modules.order.payment import reconcile_pending
 from app.modules.order.refund import reconcile_pending as reconcile_refunds
@@ -55,6 +56,8 @@ if __name__ == "__main__":
                     with SessionLocal() as db:
                         for outcome in scan(db, limit=args.limit, report=report_dispatch):
                             print("订单", outcome["order_id"], outcome["event"], flush=True)
+                    with SessionLocal() as db:
+                        demo_journey.scan(db)
                 if args.publish_events:
                     try:
                         published, deferred = publish_pending(args.limit)

@@ -29,7 +29,15 @@ from .service import active, conflict, emit, execute, lock
 
 
 def command(
-    db: Session, principal: Principal, order_id: str, body: OrderCommand, key: str, event: OrderEvent
+    db: Session,
+    principal: Principal,
+    order_id: str,
+    body: OrderCommand,
+    key: str,
+    event: OrderEvent,
+    *,
+    before_locked=None,
+    after_locked=None,
 ) -> OrderDTO:
     if principal.account.role != Role.DRIVER:
         raise BusinessError(403, "FORBIDDEN", "仅履约司机可执行行程命令")
@@ -56,6 +64,8 @@ def command(
         if driver.busy_order_id != order.id:
             raise conflict(order, "司机执行占用与订单不一致，请核查")
         now = utcnow()
+        if before_locked is not None:
+            before_locked(db, order, now)
         previous_time = {
             OrderEvent.ARRIVE: order.accepted_at,
             OrderEvent.START: order.arrived_at,
@@ -164,6 +174,8 @@ def command(
         if changed.rowcount != 1:
             raise conflict(order)
         db.refresh(order)
+        if after_locked is not None:
+            after_locked(db, order, now)
         # C05 records a new service baseline after START; never re-time a pickup
         # location into a service point or carry its accumulated distance forward.
         emit(

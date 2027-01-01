@@ -5,6 +5,26 @@ from app.db.base import Base
 from app.db.timestamp import CreatedAt
 
 
+class DemoJourney(Base):
+    """Development-only persistent, manually advanced simulator state."""
+
+    __tablename__ = "demo_journey"
+    order_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("ride_order.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    scenario_id = sa.Column(
+        sa.String(32), sa.ForeignKey("city_scenario.id", ondelete="CASCADE"), nullable=False
+    )
+    phase = sa.Column(sa.String(16), nullable=False)
+    route_json = sa.Column(sa.JSON, nullable=False)
+    travelled_m = sa.Column(sa.DECIMAL(12, 3), nullable=False)
+    target_m = sa.Column(sa.DECIMAL(12, 3), nullable=False)
+    updated_at = sa.Column(sa.DateTime().with_variant(mysql.DATETIME(fsp=3), "mysql"), nullable=False)
+    revision = sa.Column(sa.Integer(), nullable=False)
+
+
 class CityScenario(Base):
     """Development-only city simulation, ownership and explicitly managed fleet."""
 

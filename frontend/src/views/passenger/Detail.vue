@@ -102,6 +102,11 @@ const positionAgeText = computed(() => {
       <small v-else-if="polling">每 3 秒自动刷新行程状态</small>
       <p v-if="sample">固定示例，以下均为模拟数据，不会生成真实行程。</p>
       <p v-else-if="data.simulated" class="simulation">含教学模拟数据</p>
+      <RouterLink
+        v-if="!sample && auth.demo && data.simulated"
+        to="/passenger/simulator"
+        >前往模拟司机分步控制台 →</RouterLink
+      >
       <small v-if="data.status === 'SCHEDULED'">
         将于 {{ time(data.dispatch_at) }} 自动开始派单（预约出发前 15
         分钟），开始前可随时取消。

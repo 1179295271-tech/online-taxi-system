@@ -24,6 +24,12 @@ export const cityApi = {
     post<Types["OrderDTO"]>(path(id) + "/orders", body, key),
   respond: (id: string, body: Types["CityRespond"], key: string) =>
     post<CityState>(path(id) + "/respond", body, key),
+  journey: (id: string, orderId: string) =>
+    get<Types["JourneyDTO"]>(
+      path(id) + "/journeys/" + encodeURIComponent(orderId),
+    ),
+  journeyStep: (id: string, body: Types["JourneyStep"], key: string) =>
+    post<Types["JourneyDTO"]>(path(id) + "/journey-step", body, key),
 };
 
 // GCJ02 city centres for offline selection. Other cities resolve through AMap.

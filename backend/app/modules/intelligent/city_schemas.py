@@ -1,11 +1,33 @@
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AwareDatetime, Field
 
 from app.common.contracts import ContractModel, Identifier
 from app.modules.order.schemas import OrderDTO
 
-from .schemas import PlaceDTO, PointDTO
+from .schemas import PlaceDTO, PointDTO, RouteDTO
+
+
+class JourneyStep(ContractModel):
+    order_id: Identifier
+    expected_version: int = Field(ge=1, strict=True)
+    expected_revision: int = Field(ge=0, strict=True)
+    action: Literal["PREPARE", "MOVE", "PAUSE", "ARRIVE", "START", "END"]
+
+
+class JourneyDTO(ContractModel):
+    order: OrderDTO
+    revision: int
+    phase: Literal["PICKUP", "SERVICE"] | None
+    route: RouteDTO | None
+    travelled_m: float
+    target_m: float
+    total_m: float
+    moving: bool
+    updated_at: AwareDatetime | None
+    speed_m_s: float = 12.0
+    simulated: Literal[True] = True
+    message: str
 
 
 class CityCreate(ContractModel):

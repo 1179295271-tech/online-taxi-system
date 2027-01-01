@@ -2,8 +2,17 @@
 import { computed, ref } from "vue";
 import { useCity } from "../../composables/useCity";
 import { cityApi } from "../../api/city";
+import DemoJourney from "../../components/DemoJourney.vue";
 const { scene, active, busy, message, run, respond, refresh } = useCity();
 const count = ref(8);
+const latest = computed(() => active.value ?? scene.value?.orders[0]);
+const demonstrable = computed(
+  () =>
+    latest.value?.driver &&
+    scene.value?.drivers.some(
+      (d) => d.id === latest.value!.driver!.id && d.simulated && d.controllable,
+    ),
+);
 const idle = computed(
   () => scene.value?.drivers.filter((d) => d.state === "IDLE").length ?? 0,
 );
@@ -54,6 +63,24 @@ async function copy() {
       <RouterLink class="outline" to="/passenger">返回叫车</RouterLink>
     </div>
     <p role="alert" v-if="message" class="ride-message">{{ message }}</p>
+    <section class="card">
+      <h2>分步演示操作</h2>
+      <p>
+        先在乘客首页下单，等待模拟司机接单，再在下面逐步完成接驾和送达。送达后进入订单详情测试支付、评价。
+      </p>
+      <p>需要讲解派单与接单时，先关闭“自动应答”；首页会保留此选择。</p>
+    </section>
+    <DemoJourney
+      v-if="scene && latest && demonstrable"
+      :key="latest.id"
+      :scene-id="scene.id"
+      :order="latest"
+    />
+    <p v-else-if="latest">
+      当前订单{{
+        latest.display_status
+      }}，请先在下方接受模拟司机指派。真人司机账号的行程不由此工具控制。
+    </p>
     <template v-if="scene"
       ><section class="card">
         <div class="section-title">
