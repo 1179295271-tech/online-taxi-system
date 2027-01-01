@@ -4,25 +4,17 @@ import { isAxiosError } from "axios";
 import { cityApi, cities } from "../../api/city";
 import { useCity } from "../../composables/useCity";
 import { mapPort } from "../../api/map";
-import { cancelOrder } from "../../api/order";
 import { useAuth } from "../../stores/auth";
 import TripMap from "../../components/TripMap.vue";
 import SavedPlaces from "../../components/SavedPlaces.vue";
-import LiveTrip from "../../components/LiveTrip.vue";
 import CarIcon from "../../components/CarIcon.vue";
 import { vehicleTypes } from "../../api/passenger";
 import { samePoint } from "../../components/mapGeometry";
 import { loadCityQuotes, rideQuote } from "./cityQuotes";
 import { businessTime, etaDisplay, reservationMessage } from "./trip";
-import { currentLocation } from "./currentLocation";
+import { currentLocation, UnconvertedLocation } from "./currentLocation";
 import { passengerNavigationHidden } from "../../composables/passengerNavigation";
-import {
-  ArrowLeft,
-  Search,
-  Location,
-  Aim,
-  Service,
-} from "@element-plus/icons-vue";
+import { ArrowLeft, Location, Aim, Service } from "@element-plus/icons-vue";
 import type { Types } from "../../api/http";
 import type { MapStop, Point } from "../../types/passenger";
 
@@ -35,14 +27,12 @@ import { useQuery } from "./useQuery";
 import { useQuote, quoteChange } from "./useQuote";
 import { useBooking } from "./useBooking";
 
-const props = defineProps<{ simulation: boolean; reservation: boolean }>();
+const props = defineProps<{ reservation: boolean }>();
 const router = useRouter();
 const auth = useAuth();
 const realQuote = useQuote("AMAP");
 const realBooking = useBooking(realQuote, () =>
-  !props.simulation && auth.user?.role === "PASSENGER"
-    ? auth.user.id
-    : undefined,
+  auth.user?.role === "PASSENGER" ? auth.user.id : undefined,
 );
 const departure = ref("");
 const validation = ref("");
@@ -64,26 +54,15 @@ function describePlace(place: Types["PlaceDTO"]) {
 }
 const realCenter = ref<Point>({ ...cities[0], coord_system: "GCJ02" });
 const cityInput = ref("");
-const {
-  scene,
-  capabilities,
-  active,
-  busy: working,
-  loading,
-  message,
-  run,
-  refresh,
-} = useCity(props.simulation);
+const { scene, busy: working, message, run, refresh } = useCity(false);
 const busy = computed(() => working.value || realBooking.busy.value);
-const cityName = ref("杭州"),
-  count = ref(0),
-  stage = ref<"home" | "places" | "cars">("home");
-const showCity = ref(false),
-  autoStarting = ref(false);
+const cityName = ref("杭州");
+const stage = ref<"home" | "places" | "cars">("home");
+const showCity = ref(false);
 const locationStatus = ref("");
-const locationBlocked = ref(false);
+const locating = ref(false);
+const deviceFix = ref<UnconvertedLocation["position"]>();
 const tripMap = ref<InstanceType<typeof TripMap>>();
-const locationSession = () => `rider-location-attempt:${auth.user?.id}`;
 let alive = true;
 onUnmounted(() => {
   alive = false;
@@ -104,24 +83,6 @@ const selected = computed(() =>
 );
 watch(selected, (value) => {
   offer.value = value?.quote;
-});
-watch(loading, async (value) => {
-  if (value || !props.simulation) return;
-  await nextTick();
-  if (!alive || message.value) return;
-  autoStarting.value = true;
-  if (
-    !active.value &&
-    !pendingBooking.value &&
-    !sessionStorage.getItem(locationSession()) &&
-    capabilities.value?.amap_configured
-  ) {
-    sessionStorage.setItem(locationSession(), "attempted");
-    await locate();
-  }
-  if (!alive) return;
-  if (!scene.value) await create(undefined, false);
-  autoStarting.value = false;
 });
 const origin = ref<Types["PlaceDTO"]>(),
   destination = ref<Types["PlaceDTO"]>();
@@ -149,12 +110,37 @@ watch(destination, (p) => {
 });
 const searching = ref(false),
   pendingKey = ref("");
-const pendingBooking = ref<{ quote_id: string; key: string }>();
-const unresolved = computed(() =>
-  props.simulation ? !!pendingBooking.value : !!realBooking.pending.value,
+const sceneBookingPrefix = () => `city-booking:${auth.user?.id}:`;
+type SceneBooking = { quote_id: string; key: string; sceneId: string };
+function restoreSceneBooking(): SceneBooking | undefined {
+  if (!auth.demo) return;
+  const prefix = sceneBookingPrefix();
+  for (let i = 0; i < sessionStorage.length; i++) {
+    const key = sessionStorage.key(i);
+    if (!key?.startsWith(prefix)) continue;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
+      if (
+        saved &&
+        typeof saved.quote_id === "string" &&
+        typeof saved.key === "string"
+      )
+        return {
+          quote_id: saved.quote_id,
+          key: saved.key,
+          sceneId: key.slice(prefix.length),
+        };
+    } catch {
+      /* Ignore malformed records from older sessions. */
+    }
+  }
+}
+const pendingBooking = ref(restoreSceneBooking());
+const unresolved = computed(
+  () => !!pendingBooking.value || !!realBooking.pending.value,
 );
 const nearby = useNearbyVehicles(() =>
-  props.simulation ? undefined : origin.value,
+  scene.value ? undefined : origin.value,
 );
 const reference = useQuery(() =>
   mapPort.reference_driving(origin.value!, destination.value!),
@@ -176,20 +162,21 @@ function manualPoint() {
   );
   longitude.value = latitude.value = "";
 }
-const storageKey = () => `city-booking:${auth.user?.id}:${scene.value?.id}`;
 function clearPending() {
+  if (pendingBooking.value)
+    sessionStorage.removeItem(
+      sceneBookingPrefix() + pendingBooking.value.sceneId,
+    );
   pendingBooking.value = undefined;
-  sessionStorage.removeItem(storageKey());
 }
-watch(active, (value, previous) => {
-  if (value) clearPending();
-  else if (previous) {
-    stage.value = "home";
-    quotes.value = [];
-    offer.value = undefined;
-    destination.value = undefined;
-  }
-});
+watch(
+  () => scene.value?.id,
+  (id, _, onCleanup) => {
+    if (!id) return;
+    const timer = setInterval(() => void refresh(), 4000);
+    onCleanup(() => clearInterval(timer));
+  },
+);
 const shownStops = computed<MapStop[]>(() =>
   (scene.value?.stops.slice(0, 9) ?? []).map((p) => ({
     ...p,
@@ -202,7 +189,7 @@ const idle = computed(
   () => scene.value?.drivers.filter((d) => d.state === "IDLE").length ?? 0,
 );
 function supplyLabel(vehicleId: string) {
-  const fleet = props.simulation
+  const fleet = scene.value
     ? scene.value?.drivers.filter((d) => d.state === "IDLE")
     : nearby.data.value?.vehicles;
   if (!fleet) return "运力待更新";
@@ -210,45 +197,64 @@ function supplyLabel(vehicleId: string) {
     fleet.filter((d) => d.vehicle_type_id === vehicleId).length + " 辆空闲"
   );
 }
+let previousPlaces:
+  | { origin?: Types["PlaceDTO"]; destination?: Types["PlaceDTO"] }
+  | undefined;
+async function useExample() {
+  if (
+    !auth.demo ||
+    props.reservation ||
+    busy.value ||
+    unresolved.value ||
+    scene.value
+  )
+    return;
+  const current = await run(async () => {
+    const existing = await cityApi.current();
+    if (existing && existing.city === cityName.value) return existing;
+    const center =
+      cities.find((city) => city.name === cityName.value.replace(/市$/, "")) ??
+      realCenter.value;
+    return cityApi.create({
+      city: cityName.value,
+      center: {
+        longitude: center.longitude,
+        latitude: center.latitude,
+        coord_system: "GCJ02",
+      },
+      drivers: 0,
+      mode: "HALL",
+      automatic: false,
+      seed: 42,
+    });
+  });
+  if (!alive || !current || props.reservation) return;
+  const from = current.stops[4],
+    to = current.stops[5];
+  if (!from || !to) {
+    message.value = "示例站点暂不可用，请重新选择地点。";
+    return;
+  }
+  previousPlaces = { origin: origin.value, destination: destination.value };
+  focusPlace("起点");
+  scene.value = current;
+  pick(from, "起点", "示例站点");
+  pick(to, "终点", "示例站点");
+  placeMessage.value =
+    "已选示例路线，可更换站点。此行程使用测试车队与教学路网。";
+}
+function leaveExample() {
+  if (!scene.value || unresolved.value) return;
+  scene.value = undefined;
+  origin.value = previousPlaces?.origin;
+  destination.value = previousPlaces?.destination;
+  previousPlaces = undefined;
+  placeMessage.value = "";
+  focusPlace(origin.value ? "终点" : "起点");
+}
 watch(
-  () => scene.value?.id,
-  async () => {
-    if (!scene.value) return;
-    cityName.value = scene.value.city;
-
-    origin.value = scene.value.stops[4];
-    try {
-      const saved = JSON.parse(
-        sessionStorage.getItem(`rider-origin:${scene.value.id}`) ?? "null",
-      );
-      if (
-        saved &&
-        saved.coord_system === "GCJ02" &&
-        Number.isFinite(saved.longitude) &&
-        Number.isFinite(saved.latitude) &&
-        typeof saved.name === "string"
-      )
-        origin.value = saved;
-    } catch {
-      /* Use the scene centre when no valid saved pickup exists. */
-    }
-    destination.value = undefined;
-    stage.value = "home";
-    try {
-      const pending = JSON.parse(
-        sessionStorage.getItem(storageKey()) ?? "null",
-      );
-      pendingBooking.value =
-        pending &&
-        typeof pending.key === "string" &&
-        typeof pending.quote_id === "string"
-          ? pending
-          : undefined;
-      if (active.value) clearPending();
-    } catch {
-      clearPending();
-    }
-  },
+  () => props.reservation,
+  () => leaveExample(),
 );
 watch([origin, destination, departure, () => props.reservation], () => {
   tripRevision++;
@@ -265,127 +271,69 @@ watch([origin, destination, departure, () => props.reservation], () => {
 const expired = computed(
   () => !offer.value || now.value >= Date.parse(offer.value.expires_at),
 );
-async function create(center?: Point, manual = true) {
-  if (unresolved.value || busy.value || active.value) return;
-  const name = (manual ? cityInput.value : cityName.value).trim();
+async function create() {
+  if (unresolved.value || busy.value || scene.value) return;
+  const name = cityInput.value.trim();
   if (!name) {
     message.value = "请输入城市名称";
     return;
   }
-  if (!props.simulation) {
-    const known = cities.find((c) => c.name === name || c.name + "市" === name);
-    const result = await run(
-      async () => known ?? (await mapPort.search(name, name))[0],
-    );
-    if (!result) {
-      message.value ||= "未找到城市，请输入完整名称";
-      return;
-    }
-    realCenter.value = {
-      longitude: result.longitude,
-      latitude: result.latitude,
-      coord_system: "GCJ02",
-    };
-    cityName.value = name;
-    origin.value = destination.value = undefined;
-    originText.value = destinationText.value = "";
-    focusPlace("起点");
-    stage.value = "home";
-    showCity.value = false;
-    locationStatus.value = "";
+  const known = cities.find((c) => c.name === name || c.name + "市" === name);
+  const result = await run(
+    async () => known ?? (await mapPort.search(name, name))[0],
+  );
+  if (!result) {
+    message.value ||= "未找到城市，请输入完整名称";
     return;
   }
-  if (manual) sessionStorage.setItem(locationSession(), "manual");
-  const result = await run(async () => {
-    if (!name) throw new Error("请输入城市名称");
-    const known = cities.find((c) => c.name === name || c.name + "市" === name);
-    const point = center ?? known ?? (await cityApi.resolve(name));
-    return cityApi.create({
-      city: name || "当前位置",
-      center: {
-        longitude: point.longitude,
-        latitude: point.latitude,
-        coord_system: "GCJ02",
-      },
-      drivers: count.value,
-      mode: "HALL",
-      automatic: false,
-      seed: 42,
-    });
-  });
-  if (result) {
-    scene.value = result;
-    offer.value = undefined;
-    showCity.value = false;
-    if (manual)
-      locationStatus.value =
-        "已显示手动选择的城市；点击定位按钮可切换到当前位置。";
-  }
+  realCenter.value = {
+    longitude: result.longitude,
+    latitude: result.latitude,
+    coord_system: "GCJ02",
+  };
+  cityName.value = name;
+  origin.value = destination.value = undefined;
+  originText.value = destinationText.value = "";
+  focusPlace("起点");
+  stage.value = "home";
+  showCity.value = false;
+  locationStatus.value = "";
 }
 async function locate() {
-  if (active.value || unresolved.value || busy.value) return;
-  if (!props.simulation) {
-    locationStatus.value = "正在定位…";
-    const located = await run(currentLocation);
-    if (!alive) return;
-    locationStatus.value = "";
-    if (located) {
-      cityName.value = located.city;
-      pick(
-        { ...located.point, name: located.name, node_id: null },
-        "起点",
-        "设备定位",
-      );
-      tripMap.value?.recenter();
-    }
-    return;
-  }
-  locationBlocked.value = false;
-  locationStatus.value = "正在获取当前位置，请允许浏览器定位…";
-  const result = await run(async () => {
+  if (scene.value || unresolved.value || busy.value || locating.value) return;
+  const current = ++pointSequence;
+  locating.value = true;
+  deviceFix.value = undefined;
+  locationStatus.value = "正在获取设备位置…";
+  try {
     const located = await currentLocation();
-    if (!alive) return;
-    const fleet = await cityApi
-      .create({
-        city: located.city,
-        center: located.point,
-        drivers: count.value,
-        mode: "HALL",
-        automatic: false,
-        seed: 42,
-      })
-      .catch((error: unknown) => {
-        locationBlocked.value =
-          isAxiosError(error) &&
-          error.response?.data?.error?.code === "ACTIVE_ORDER_EXISTS";
-        throw error;
-      });
-    return { fleet, located };
-  });
-  if (!alive) return;
-  if (result) {
-    const pickup = {
-      ...result.located.point,
-      name: result.located.name,
-      node_id: null,
-    };
-    sessionStorage.setItem(locationSession(), "located");
-    sessionStorage.setItem(
-      `rider-origin:${result.fleet.id}`,
-      JSON.stringify(pickup),
+    if (!alive || current !== pointSequence) return;
+    if (located.city) cityName.value = located.city;
+    if (located.city) realCenter.value = located.point;
+    pick(
+      { ...located.point, name: located.name, node_id: null },
+      "起点",
+      "设备定位",
+      new Date(located.collectedAt),
     );
-    scene.value = result.fleet;
-    await nextTick();
-    origin.value = pickup;
-    cityName.value = result.located.city;
-    locationStatus.value = `已定位到当前位置${result.located.accuracy > 200 ? "（设备定位较粗略，请核对上车点）" : ""}`;
-    showCity.value = false;
+    locationStatus.value =
+      "设备精度约 " + Math.ceil(located.accuracy) + " 米，请核对上车点。";
     await nextTick();
     tripMap.value?.recenter();
-  } else
-    locationStatus.value = locationBlocked.value
-      ? "账号有未完成行程，暂时保留原城市。请到我的行程查看后重试定位。"
-      : message.value || "暂时无法定位，保留原城市，请手动选择或重试。";
+  } catch (error) {
+    if (alive && current === pointSequence) {
+      if (error instanceof UnconvertedLocation)
+        deviceFix.value = error.position;
+      locationStatus.value =
+        error instanceof Error ? error.message : "定位暂不可用，请手动选点。";
+    }
+  } finally {
+    if (alive) {
+      locating.value = false;
+      if (locationStatus.value === "正在获取设备位置…")
+        locationStatus.value = "";
+    }
+  }
 }
 function focusPlace(target: "起点" | "终点") {
   pointSequence++;
@@ -411,8 +359,9 @@ function pick(
   p: Types["PlaceDTO"],
   target = selecting.value,
   source = "高德地址",
+  collected = new Date(),
 ) {
-  if (active.value || unresolved.value) return;
+  if (unresolved.value) return;
   const place = {
     name: p.name,
     longitude: p.longitude,
@@ -422,7 +371,7 @@ function pick(
   };
   placeDetails.set(
     placeKey(place),
-    source + " · " + businessTime.format(new Date()),
+    source + " · " + businessTime.format(collected),
   );
   pointSequence++;
   if (target === "起点") {
@@ -455,51 +404,36 @@ function swapPlaces() {
 }
 function useSaved(p: Types["PlaceDTO"], city: string) {
   pick(p, selecting.value, "常用地址");
-  if (scene.value && city !== scene.value.city) {
+  if (city !== cityName.value) {
     placeMessage.value =
       "该地址位于" + city + "，请核对上车城市；跨城终点可直接使用。";
   }
 }
 async function mapPick(point: Point) {
-  if (active.value || unresolved.value) return;
+  if (scene.value || unresolved.value || busy.value || !mapSelecting.value)
+    return;
   const current = ++pointSequence;
   const target = selecting.value;
   placeMessage.value = "正在识别地图地址…";
-  try {
-    const place =
-      !props.simulation || capabilities.value?.amap_configured
-        ? await mapPort.reverse_geocode(point)
-        : undefined;
-    if (current !== pointSequence || !alive || selecting.value !== target)
-      return;
-    pick(
-      {
-        ...point,
-        name:
-          place?.address?.slice(0, 100) ||
-          `地图选点 ${point.longitude.toFixed(5)}, ${point.latitude.toFixed(5)}`,
-        node_id: null,
-      },
-      target,
-    );
-  } catch {
-    if (current === pointSequence)
-      placeMessage.value = "地址识别失败，请重新点选或输入地址搜索。";
-  }
+  const address = await mapPort.reverse_geocode(point).catch(() => undefined);
+  if (current !== pointSequence || !alive || selecting.value !== target) return;
+  const name =
+    address?.address?.slice(0, 100) ||
+    `地图选点 ${point.longitude.toFixed(5)}, ${point.latitude.toFixed(5)}`;
+  pick({ ...point, name, node_id: null }, target, "地图选点");
+  if (!address?.address)
+    placeMessage.value = "已保留选点坐标，暂未取得街道地址，请核对位置。";
 }
 async function search() {
   const text = keyword.value.trim();
-  if (!text) return;
+  if (!text || scene.value || unresolved.value || busy.value) return;
   clearTimeout(searchTimer);
   const current = ++searchSequence;
   const target = selecting.value;
   searching.value = true;
   placeMessage.value = "正在搜索真实地址…";
   try {
-    const matches = await mapPort.search(
-      text,
-      scene.value?.city ?? cityName.value,
-    );
+    const matches = await mapPort.search(text, cityName.value);
     if (current !== searchSequence || !alive || target !== selecting.value)
       return;
     results.value = matches;
@@ -508,7 +442,7 @@ async function search() {
       : "没有找到该地址，请补充名称或在地图选点。";
   } catch {
     if (current === searchSequence)
-      placeMessage.value = "地址搜索暂不可用，请重试或在地图选点。";
+      placeMessage.value = "地址搜索暂不可用，可选择常用地址或手动输入坐标。";
   } finally {
     if (current === searchSequence) searching.value = false;
   }
@@ -550,7 +484,6 @@ function invalidatePrice(reason: string) {
 async function quote() {
   const revision = tripRevision;
   if (
-    (props.simulation && !scene.value) ||
     busy.value ||
     unresolved.value ||
     !placesConfirmed.value ||
@@ -573,7 +506,7 @@ async function quote() {
     const vehicles = (await vehicleTypes()).filter(
       (v) =>
         v.enabled &&
-        (!props.simulation ||
+        (!scene.value ||
           (scene.value!.vehicle_type_ids?.length
             ? scene.value!.vehicle_type_ids!
             : [scene.value!.vehicle_type_id]
@@ -606,14 +539,14 @@ async function quote() {
   }
 }
 function openPlaces(target: "起点" | "终点" = "终点") {
-  if (!active.value && !unresolved.value && !busy.value) {
+  if (!unresolved.value && !busy.value) {
     focusPlace(target);
     stage.value = "places";
   }
 }
 async function book() {
   if (busy.value) return;
-  if (!props.simulation) {
+  if (!pendingBooking.value && !scene.value) {
     await run(async () => {
       if (!realBooking.pending.value) {
         const item = selected.value;
@@ -662,7 +595,7 @@ async function book() {
     });
     return;
   }
-  if (!scene.value || (!offer.value && !pendingBooking.value)) return;
+  if (!pendingBooking.value && (!scene.value || !offer.value)) return;
   if (
     !pendingBooking.value &&
     Date.now() >= Date.parse(offer.value!.expires_at)
@@ -672,15 +605,19 @@ async function book() {
     return;
   }
   const pending = pendingBooking.value ?? {
+    sceneId: scene.value!.id,
     quote_id: offer.value!.quote_id,
     key: pendingKey.value,
   };
   pendingBooking.value = pending;
-  sessionStorage.setItem(storageKey(), JSON.stringify(pending));
+  sessionStorage.setItem(
+    sceneBookingPrefix() + pending.sceneId,
+    JSON.stringify(pending),
+  );
   const result = await run(async () => {
     try {
       return await cityApi.book(
-        scene.value!.id,
+        pending.sceneId,
         { quote_id: pending.quote_id, type: "IMMEDIATE", appointment_at: null },
         pending.key,
       );
@@ -693,68 +630,22 @@ async function book() {
   if (result) {
     clearPending();
     offer.value = undefined;
-    await refresh();
+    if (alive) await router.push("/passenger/orders/" + result.id);
   }
 }
-async function cancel() {
-  if (!active.value) return;
-  const result = await run(() =>
-    cancelOrder(
-      active.value!.id,
-      {
-        expected_version: active.value!.version,
-        reason: "乘客取消城市模拟行程",
-      },
-      crypto.randomUUID(),
-    ),
-  );
-  if (result) {
-    stage.value = "home";
-    quotes.value = [];
-    offer.value = undefined;
-    destination.value = undefined;
-    await refresh();
-  }
-}
-const tripStops = computed(() =>
-  active.value
-    ? { origin: active.value.origin, destination: active.value.destination }
-    : { origin: origin.value, destination: destination.value },
-);
 </script>
 
 <template>
   <div
     class="rider-shell"
     :class="{
-      'choosing-cars': stage === 'cars' && !active,
+      'choosing-cars': stage === 'cars',
       'map-picking': mapSelecting,
     }"
   >
     <header class="rider-top">
       <div class="rider-brand">
         <span class="brand-mark">同</span><b>同途出行</b>
-      </div>
-      <div
-        v-if="auth.demo"
-        class="ride-source"
-        role="group"
-        aria-label="用车环境"
-      >
-        <button
-          v-for="mode in [false, true]"
-          :key="String(mode)"
-          :aria-pressed="simulation === mode"
-          :disabled="busy || unresolved"
-          @click="
-            router.push({
-              path: '/passenger',
-              query: mode ? { mode: 'simulation' } : {},
-            })
-          "
-        >
-          {{ mode ? "模拟体验" : "实际用车" }}
-        </button>
       </div>
       <RouterLink to="/passenger/me" class="rider-user"
         >{{ auth.user?.display_name }} <span>›</span></RouterLink
@@ -764,7 +655,7 @@ const tripStops = computed(() =>
       <div class="map-city-row">
         <button
           class="city-pill"
-          :disabled="busy || !!active || unresolved"
+          :disabled="busy || !!scene || unresolved"
           @click="
             cityInput = cityName;
             showCity = !showCity;
@@ -774,8 +665,8 @@ const tripStops = computed(() =>
         ><span class="nearby-pill"
           ><i></i
           >{{
-            simulation
-              ? "模拟车队 · " + idle + " 辆空闲"
+            scene
+              ? "示例路线 · " + idle + " 辆空闲"
               : !origin
                 ? "选定起点后查看附近车辆"
                 : nearby.error.value ||
@@ -785,58 +676,38 @@ const tripStops = computed(() =>
           }}</span
         >
       </div>
-      <div class="rider-map" v-if="!simulation || scene">
+      <div class="rider-map">
         <TripMap
           ref="tripMap"
           immersive
-          :origin="tripStops.origin"
-          :destination="tripStops.destination"
-          :route="active?.service_route.polyline ?? offer?.route.polyline"
+          :origin="origin"
+          :destination="destination"
+          :route="offer?.route.polyline"
           :stops="shownStops"
-          :drivers="simulation ? scene?.drivers : nearby.vehicles.value"
+          :drivers="scene ? scene.drivers : nearby.vehicles.value"
           :reference="reference.data.value?.polyline"
-          :city-center="simulation ? undefined : realCenter"
-          :city-label="simulation ? undefined : cityName"
-          :auto-load="!simulation || capabilities?.amap_configured"
-          :selecting="stage === 'places' ? selecting : undefined"
+          :city-center="scene ? undefined : realCenter"
+          :city-label="scene ? undefined : cityName"
+          :key="scene?.id ?? 'live'"
+          :auto-load="!scene"
+          :selecting="mapSelecting ? selecting : undefined"
           @pick="pick"
           @point="mapPick"
         />
       </div>
-      <div class="map-loading" v-else>
-        <Location />
-        <h2>
-          {{
-            loading || autoStarting ? "正在加载附近车辆…" : "选择城市，开启出行"
-          }}
-        </h2>
-        <button v-if="!loading && !autoStarting" @click="router.go(0)">
-          重新加载
-        </button>
-      </div>
-      <div class="map-action-stack">
+      <div class="map-action-stack" v-if="!scene">
         <button
-          title="定位我的城市"
-          aria-label="定位我的城市"
-          :disabled="busy || !!active || unresolved"
+          title="定位我的上车点"
+          aria-label="定位我的上车点"
+          :disabled="busy || locating || unresolved"
           @click="locate"
         >
           <Aim />
         </button>
       </div>
       <span class="map-data-note">{{
-        !simulation
-          ? "实际运力 · 车辆为近似位置"
-          : capabilities?.amap_configured
-            ? "高德底图 · 模拟车队"
-            : "高德未配置 · 当前为模拟示意图"
+        scene ? "示例路线 · 教学路网" : "附近车辆显示近似位置"
       }}</span>
-      <span class="location-status" v-if="locationStatus" role="status">
-        {{ locationStatus }}
-        <RouterLink v-if="locationBlocked" to="/passenger/history"
-          >查看我的行程 ›</RouterLink
-        >
-      </span>
     </div>
     <div class="city-dialog" v-if="showCity">
       <h3>选择出发城市</h3>
@@ -866,7 +737,7 @@ const tripStops = computed(() =>
     <div class="rider-notice" v-if="message" role="alert">
       {{ message }}<button @click="message = ''">关闭</button>
     </div>
-    <div class="booking-recovery" v-if="unresolved && !active" role="status">
+    <div class="booking-recovery" v-if="unresolved" role="status">
       上次叫车结果未确认。<button :disabled="busy" @click="book">
         恢复叫车结果
       </button>
@@ -886,64 +757,21 @@ const tripStops = computed(() =>
         返回地址输入
       </button>
     </div>
-    <section class="rider-sheet" v-if="!simulation || scene">
+    <section class="rider-sheet">
       <div class="sheet-handle"></div>
-      <template v-if="active">
-        <div class="sheet-title">
-          <h2>{{ active.display_status }}</h2>
-        </div>
-        <div class="driver-matched">
-          <span class="match-avatar">{{
-            active.driver?.display_name[0] || "…"
-          }}</span>
-          <div>
-            <h3>
-              {{
-                active.driver
-                  ? active.driver.display_name + " 已接单"
-                  : active.status === "OFFERED"
-                    ? "正在等待司机应答"
-                    : "正在为你寻找附近车辆"
-              }}
-            </h3>
-            <p>{{ active.vehicle?.plate_no || "匹配合适的司机，请稍候" }}</p>
-          </div>
-        </div>
-        <div class="active-route">
-          <span><i class="point-green"></i>{{ active.origin.name }}</span
-          ><span
-            ><i class="point-orange"></i>{{ active.destination.name }}</span
-          >
-        </div>
-        <div class="active-footer">
-          <span
-            >预估价 <b>¥{{ active.estimated_fare }}</b></span
-          ><button
-            v-if="
-              ['DISPATCHING', 'OFFERED', 'ACCEPTED', 'ARRIVED'].includes(
-                active.status,
-              )
-            "
-            :disabled="busy"
-            @click="cancel"
-          >
-            取消叫车</button
-          ><RouterLink :to="'/passenger/orders/' + active.id" class="ride-solid"
-            >查看行程</RouterLink
-          >
-          <RouterLink to="/passenger/simulator">查看场景码 →</RouterLink>
-        </div>
-        <LiveTrip v-if="active.driver" :order="active" />
-      </template>
-      <template v-else-if="stage === 'home'">
+      <div class="locate-feedback" v-if="locationStatus && !scene">
+        <span role="status">{{ locationStatus }}</span>
+        <details v-if="deviceFix">
+          <summary>查看设备坐标</summary>
+          WGS84 · {{ deviceFix.longitude.toFixed(5) }},
+          {{ deviceFix.latitude.toFixed(5) }} ·
+          {{ businessTime.format(new Date(deviceFix.collected_at)) }} 采集
+        </details>
+      </div>
+      <template v-if="stage === 'home'">
         <div class="home-intro">
           <h1>{{ reservation ? "预约一趟行程" : "今天想去哪里？" }}</h1>
-          <div
-            v-if="!simulation"
-            class="ride-timing"
-            role="group"
-            aria-label="出发方式"
-          >
+          <div class="ride-timing" role="group" aria-label="出发方式">
             <button
               v-for="later in [false, true]"
               :key="String(later)"
@@ -960,36 +788,47 @@ const tripStops = computed(() =>
             </button>
           </div>
         </div>
-        <button
-          class="pickup-line"
-          :disabled="unresolved"
-          @click="openPlaces('起点')"
-        >
-          <i class="point-green"></i
-          ><template v-if="origin"
-            >从 <b>{{ origin.name }}</b> 上车</template
-          ><b v-else>选择上车点</b><span>›</span>
-        </button>
-        <button
-          class="destination-search"
-          :disabled="unresolved"
-          @click="openPlaces('终点')"
-        >
-          <Search /><span>输入目的地</span><i>›</i>
-        </button>
-        <ActiveTripNotice v-if="!simulation" />
+        <div class="home-places">
+          <button
+            class="pickup-line"
+            :disabled="unresolved"
+            @click="openPlaces('起点')"
+          >
+            <i class="point-green"></i
+            ><template v-if="origin"
+              >从 <b>{{ origin.name }}</b> 上车</template
+            ><b v-else>选择上车点</b><span>›</span>
+          </button>
+          <button
+            class="destination-search"
+            :disabled="unresolved"
+            @click="openPlaces('终点')"
+          >
+            <i class="point-orange"></i
+            ><span>{{ destination?.name || "输入目的地" }}</span
+            ><i>›</i>
+          </button>
+        </div>
+        <ActiveTripNotice />
         <div class="home-shortcuts">
           <RouterLink to="/passenger/contacts"
             ><Service />安全联系人</RouterLink
           >
-          <RouterLink v-if="simulation" to="/passenger/simulator"
-            >场景码与设置 ›</RouterLink
-          >
+          <button :disabled="busy || locating || unresolved" @click="locate">
+            <Aim />{{ locating ? "定位中…" : "定位上车点" }}
+          </button>
         </div>
       </template>
       <template v-else-if="stage === 'places'">
         <div class="sheet-title">
-          <button class="back-link" :disabled="busy" @click="stage = 'home'">
+          <button
+            class="back-link"
+            :disabled="busy"
+            @click="
+              leaveExample();
+              stage = 'home';
+            "
+          >
             <ArrowLeft />返回
           </button>
           <h2>你要去哪里</h2>
@@ -1003,6 +842,7 @@ const tripStops = computed(() =>
               aria-label="上车地点"
               placeholder="输入上车地址"
               :disabled="busy || unresolved"
+              :readonly="!!scene"
               @focus="focusPlace('起点')"
               @input="editPlace('起点')"
               @keydown.enter.prevent="search"
@@ -1015,6 +855,7 @@ const tripStops = computed(() =>
               aria-label="目的地"
               placeholder="输入目的地、商圈、车站"
               :disabled="busy || unresolved"
+              :readonly="!!scene"
               @focus="focusPlace('终点')"
               @input="editPlace('终点')"
               @keydown.enter.prevent="search"
@@ -1028,13 +869,30 @@ const tripStops = computed(() =>
           >
             交换起终点
           </button>
-          <button :disabled="searching || !keyword.trim()" @click="search">
+          <button
+            v-if="!scene"
+            :disabled="busy || searching || !keyword.trim()"
+            @click="search"
+          >
             {{ searching ? "正在搜索…" : "搜索地址" }}
           </button>
-          <button :disabled="busy" @click="mapSelecting = true">
+          <button
+            v-if="!scene"
+            :disabled="busy || unresolved || !tripMap?.canPick"
+            :title="tripMap?.canPick ? undefined : '底图加载后可选点'"
+            @click="mapSelecting = true"
+          >
             地图选{{ selecting }}
           </button>
         </div>
+        <button
+          v-if="!scene && selecting === '起点'"
+          class="inline-locate"
+          :disabled="locating || busy || unresolved"
+          @click="locate"
+        >
+          <Aim />{{ locating ? "正在定位…" : "使用当前位置" }}
+        </button>
         <p class="place-note" role="status">
           {{ placeMessage || "输入地址后从搜索结果确认地点，或点击地图选点。" }}
         </p>
@@ -1051,8 +909,8 @@ const tripStops = computed(() =>
             </div>
             <span>选择</span>
           </button>
-          <details v-if="simulation && !capabilities?.amap_configured">
-            <summary>演示站点（非真实地址）</summary>
+          <details v-if="scene">
+            <summary>更换示例站点（{{ selecting }}）</summary>
             <button
               v-for="p in shownStops"
               :key="p.name"
@@ -1062,10 +920,7 @@ const tripStops = computed(() =>
             </button>
           </details>
         </div>
-        <details
-          class="ride-extra"
-          v-if="!simulation && (origin || destination)"
-        >
+        <details class="ride-extra" v-if="!scene && (origin || destination)">
           <summary>已选地点详情</summary>
           <small v-if="origin"
             >起 · {{ origin.name }} · {{ describePlace(origin) }}</small
@@ -1075,7 +930,7 @@ const tripStops = computed(() =>
             {{ describePlace(destination) }}</small
           >
         </details>
-        <details class="ride-extra" v-if="!simulation">
+        <details class="ride-extra" v-if="!scene">
           <summary>手动输入坐标</summary>
           <form @submit.prevent="manualPoint">
             <input
@@ -1103,9 +958,7 @@ const tripStops = computed(() =>
         </details>
         <div
           class="ride-extra"
-          v-if="
-            !simulation && placesConfirmed && !samePoint(origin, destination)
-          "
+          v-if="!scene && placesConfirmed && !samePoint(origin, destination)"
         >
           <button
             :disabled="reference.loading.value"
@@ -1134,7 +987,26 @@ const tripStops = computed(() =>
             validation || "可预约 30 分钟后至 7 天内的行程"
           }}</small>
         </label>
+        <div v-if="auth.demo && !reservation" class="example-route">
+          <button
+            v-if="!scene"
+            :disabled="busy || unresolved"
+            @click="useExample"
+          >
+            使用示例路线
+          </button>
+          <template v-else
+            ><details>
+              <summary>司机联演码</summary>
+              <code>{{ scene.id }}</code>
+            </details>
+            <button :disabled="busy || unresolved" @click="leaveExample">
+              返回自选地点
+            </button></template
+          >
+        </div>
         <SavedPlaces
+          v-if="!scene"
           :place="
             selecting === '起点'
               ? originText === origin?.name
@@ -1182,6 +1054,9 @@ const tripStops = computed(() =>
                 : "等待有效报价"
           }}</span>
         </div>
+        <p v-if="scene" class="example-caption">
+          示例行程 · 仅向加入联演的司机派单
+        </p>
         <p v-if="offer" class="route-estimate" role="status">
           {{
             offer.route.source === "AMAP"
@@ -1304,7 +1179,15 @@ const tripStops = computed(() =>
             :disabled="busy || !offer || unresolved"
             @click="book"
           >
-            {{ busy ? "正在处理…" : reservation ? "预约叫车" : "立即打车" }}
+            {{
+              busy
+                ? "正在处理…"
+                : reservation
+                  ? "预约叫车"
+                  : scene
+                    ? "呼叫示例行程"
+                    : "立即打车"
+            }}
           </button>
         </div>
       </template>

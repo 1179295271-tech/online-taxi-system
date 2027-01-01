@@ -39,14 +39,15 @@ export function useCity(enabled = true) {
   async function poll() {
     if (!scene.value || busy.value || polling || document.hidden) return;
     polling = true;
+    const id = scene.value.id;
     try {
-      const result = await cityApi.tick(scene.value.id);
-      if (!disposed) {
+      const result = await cityApi.tick(id);
+      if (!disposed && scene.value?.id === id) {
         scene.value = result;
         message.value = "";
       }
     } catch {
-      if (!disposed)
+      if (!disposed && scene.value?.id === id)
         message.value = "场景连接已中断，正在自动重连；接单结果以服务端为准。";
     } finally {
       polling = false;

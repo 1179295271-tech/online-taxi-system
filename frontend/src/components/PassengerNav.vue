@@ -3,14 +3,6 @@ import { HomeFilled, Tickets, User, Service } from "@element-plus/icons-vue";
 import { useRoute } from "vue-router";
 import { passengerNavigationHidden } from "../composables/passengerNavigation";
 const route = useRoute();
-function destination(path: string) {
-  const mode = route.query.mode;
-  if (mode !== "simulation" && mode !== "SIMULATION") return path;
-  if (path === "/passenger") return { path, query: { mode: "simulation" } };
-  if (path === "/passenger/history")
-    return { path, query: { mode: "SIMULATION" } };
-  return path;
-}
 const items = [
   { path: "/passenger", name: "首页", icon: HomeFilled },
   { path: "/passenger/history", name: "行程", icon: Tickets },
@@ -27,7 +19,7 @@ const items = [
     <RouterLink
       v-for="item in items"
       :key="item.path"
-      :to="destination(item.path)"
+      :to="item.path"
       :class="{ current: route.path === item.path }"
       ><component :is="item.icon" /><span>{{ item.name }}</span></RouterLink
     >

@@ -43,8 +43,8 @@ onUnmounted(() => {
   <section v-if="current" class="panel" aria-label="恢复未完成行程">
     <b>{{
       current.scenario_id
-        ? "另有一笔模拟场景订单"
-        : "您有一笔" + current.display_status + "的实际订单"
+        ? "示例行程 · " + current.display_status
+        : "当前行程 · " + current.display_status
     }}</b>
     <p>{{ current.origin.name }} → {{ current.destination.name }}</p>
     <RouterLink :to="'/passenger/orders/' + current.id"

@@ -83,6 +83,33 @@ def get(fleet, path, role="PASSENGER", **params):
     return response.json()["data"]
 
 
+def test_explicit_example_route_uses_scene_graph_with_configured_map(fleet, monkeypatch):
+    from pydantic import SecretStr
+
+    from app.core.config import settings
+    from app.modules.intelligent import city
+
+    monkeypatch.setattr(settings, "amap_web_service_key", SecretStr("test-placeholder"))
+
+    def unexpected(*args):
+        pytest.fail("example route should use its own road network")
+
+    monkeypatch.setattr(city.amap, "driving", unexpected)
+    scene = create_empty(fleet)
+    quote = call(
+        fleet,
+        "/city/scenarios/" + scene["id"] + "/quotes?preset_route=true",
+        {
+            "origin": scene["stops"][4],
+            "destination": scene["stops"][5],
+            "vehicle_type_id": scene["vehicle_type_id"],
+            "departure_at": datetime.now(UTC).isoformat(),
+        },
+        status=201,
+    )
+    assert quote["route"]["source"] != "AMAP"
+
+
 def test_empty_scene_join_driver_controls_own_full_trip_and_leave(fleet, monkeypatch, tmp_path):
     from app.core.config import settings
 
@@ -97,6 +124,7 @@ def test_empty_scene_join_driver_controls_own_full_trip_and_leave(fleet, monkeyp
     assert get(fleet, "/me/active-order", mode="SIMULATION")["id"] == order["id"]
     assert get(fleet, "/orders")["total"] == 0
     assert get(fleet, "/orders", mode="SIMULATION")["total"] == 1
+    assert get(fleet, "/orders", mode="ALL")["items"][0]["is_example"] is True
     scene = call(fleet, "/city/join", {"scenario_id": scene["id"]}, role="DRIVER")
     driver = next(d for d in scene["drivers"] if not d["simulated"])
     assert driver["preference"] == "HALL"

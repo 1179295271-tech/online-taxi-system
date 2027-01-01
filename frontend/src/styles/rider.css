@@ -284,7 +284,7 @@
   border-top: 1px solid #f4f4f5;
   gap: 10px;
 }
-.home-shortcuts a {
+.home-shortcuts :is(a, button) {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -669,6 +669,11 @@
   font-size: 10px;
 }
 .booking-bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: #fff;
+  padding-bottom: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -866,7 +871,7 @@
     margin-top: 16px;
     padding-top: 15px;
   }
-  .home-shortcuts a {
+  .home-shortcuts :is(a, button) {
     font-size: 11px;
   }
   .location-label {
@@ -966,24 +971,6 @@
   }
 }
 
-.location-status {
-  position: absolute;
-  z-index: 3;
-  top: 72px;
-  right: 4%;
-  max-width: min(80%, 420px);
-  padding: 5px 10px;
-  background: #fffffff0;
-  border-radius: 7px;
-  color: #66887c;
-  font-size: 11px;
-  pointer-events: none;
-}
-
-.location-status a {
-  pointer-events: auto;
-  text-decoration: underline;
-}
 .place-actions {
   display: flex;
   gap: 12px;
@@ -1032,7 +1019,6 @@
 .rider-top {
   gap: 14px;
 }
-.ride-source,
 .ride-timing {
   display: inline-flex;
   align-items: center;
@@ -1041,17 +1027,12 @@
   background: #f1ede9;
   border-radius: 12px;
 }
-.ride-source {
-  margin-left: auto;
-}
-.ride-source button,
 .ride-timing button {
   padding: 8px 14px;
   border-radius: 9px;
   font-size: 13px;
   color: #665d58;
 }
-.ride-source button[aria-pressed="true"],
 .ride-timing button[aria-pressed="true"] {
   background: #fff;
   color: #893e1c;
@@ -1149,14 +1130,136 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .ride-source button {
-    font-size: 12px;
-    padding: 7px 8px;
-  }
   .rider-sheet {
     margin-top: -290px;
   }
   .map-data-note {
     bottom: 295px;
+  }
+}
+
+.home-places {
+  position: relative;
+  padding: 0 14px;
+  border: 1px solid #e6e5df;
+  border-radius: 16px;
+  background: #fafaf8;
+}
+.home-places::before {
+  position: absolute;
+  content: "";
+  top: 29px;
+  left: 17px;
+  height: 39px;
+  border-left: 1px dashed #bbbfb9;
+  pointer-events: none;
+}
+.home-places > button {
+  position: relative;
+  height: 52px;
+  padding: 0;
+  gap: 11px;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  color: #303931;
+  text-align: left;
+}
+.home-places .pickup-line b {
+  color: #46544c;
+  font-size: 15px;
+}
+.home-places .destination-search {
+  border-top: 1px solid #e4e6df;
+  font-size: 18px;
+}
+.home-places .destination-search span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.home-places .point-orange {
+  margin-left: 0;
+}
+.home-places .pickup-line > span,
+.home-places .destination-search > i:last-child {
+  color: #778379;
+  font-size: 18px;
+}
+.home-shortcuts {
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.home-shortcuts :is(a, button),
+.inline-locate {
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: #486457;
+  border: 0;
+  padding: 6px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.inline-locate svg {
+  width: 16px;
+}
+.locate-feedback,
+.example-caption {
+  background: #eff6f2;
+  color: #355749;
+  border-radius: 10px;
+  font-size: 13px;
+  padding: 10px 12px;
+  line-height: 1.55;
+  margin: 0 0 12px;
+}
+.locate-feedback details {
+  margin-top: 4px;
+}
+.example-route {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+  font-size: 13px;
+  color: #61675d;
+}
+.example-route code {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.example-route button {
+  background: transparent;
+  border: 0;
+  color: #4a6656;
+  padding: 4px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 761px) {
+  .rider-sheet {
+    width: clamp(355px, 31vw, 420px);
+  }
+}
+@media (max-width: 760px) {
+  .rider-shell:not(.map-picking) .rider-map-area {
+    height: clamp(230px, 37dvh, 390px);
+    min-height: 0;
+  }
+  .rider-shell:not(.map-picking) .rider-sheet {
+    margin-top: -16px;
+    min-height: 0;
+  }
+  .map-data-note {
+    bottom: 20px;
+  }
+  .map-action-stack {
+    top: auto;
+    bottom: 42px;
   }
 }

@@ -357,7 +357,7 @@
 - 操作为`GET /orders`，后端负责人D，调用方B、C。
 - 权限要求为乘客/司机本人。
 - 请求要点为page/page_size/status/order_type/from/to；带时区，创建时间 [from,to)；mode=REAL/SIMULATION/ALL，默认REAL。
-- 返回要点为分页 OrderSummary，按 id 倒序，先按本人归属过滤。
+- 返回要点为分页 OrderSummary，按 id 倒序，先按本人归属过滤。乘客列表使用 `mode=ALL`，并用 `is_example` 标注示例行程。
 - 主要异常为非法分页/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为设计已有。
@@ -1018,6 +1018,7 @@
 - 权限要求为开发环境登录司乘，场景所有者或加入司机。
 - 请求要点为QuoteRequest；起终点 GCJ02 地址；配置高德时使用供应商驾车里程与时长。
 - 返回要点为QuoteDTO；路线 source=AMAP 与 ETA method=AMAP，或明确标记的自主模拟结果。
+- 选点页主动使用示例路线时传 `preset_route=true`，使用场景教学路网计价。
 - 主要异常为403/404 角色归属；422 城市范围/路线不可达；503 高德或计价不可用，不伪造回退报价。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D09](../development/roadmap.md#d09)，当前已有能力，来源为建议补全。

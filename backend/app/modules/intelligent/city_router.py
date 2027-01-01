@@ -115,8 +115,11 @@ def mode(request: Request, db: DB, user: User, id: str, body: CityMode):
 
 
 @router.post("/city/scenarios/{id}/quotes", response_model=Result[QuoteDTO], status_code=201)
-def quote(request: Request, db: DB, user: User, id: str, body: QuoteRequest):
-    return ok(request, city.quote(db, city.scene(db, id, user, owner=True), user, body))
+def quote(request: Request, db: DB, user: User, id: str, body: QuoteRequest, preset_route: bool = False):
+    return ok(
+        request,
+        city.quote(db, city.scene(db, id, user, owner=True), user, body, preset_route=preset_route),
+    )
 
 
 @router.post(

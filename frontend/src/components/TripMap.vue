@@ -117,8 +117,14 @@ const frames = new Map<
   { url: string; frame: ReturnType<typeof camera> }
 >();
 let sequence = 0;
+const retryCount = ref(0);
+function retryMap() {
+  if (loading.value) return;
+  online.value = true;
+  retryCount.value++;
+}
 watch(
-  [bounds, dragging],
+  [bounds, dragging, retryCount],
   ([key, moving], _, onCleanup) => {
     const current = ++sequence;
     let cancelled = false;
@@ -254,7 +260,8 @@ function zoomBy(delta: number) {
 function recenter() {
   navigation.reset(props.origin);
 }
-defineExpose({ recenter });
+const canPick = computed(() => !!image.value);
+defineExpose({ recenter, canPick });
 watch(
   () => props.autoLoad,
   (value) => {
@@ -283,7 +290,8 @@ function pick(event: MouseEvent) {
     suppressClick = false;
     return;
   }
-  if ((!image.value && !props.drivers) || !props.selecting) return;
+  if ((!image.value && (!props.drivers || props.cityLabel)) || !props.selecting)
+    return;
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
   emit(
     "point",
@@ -502,8 +510,16 @@ const streetPins = computed(() =>
       <span class="map-compass" aria-hidden="true">⌖</span>
       <b>{{ cityLabel }}</b>
       <span>{{
-        loading ? "正在加载城市地图…" : "底图暂不可用，可手动输入上车坐标"
+        loading ? "正在加载城市地图…" : "底图暂不可用，可从常用地址或坐标选点"
       }}</span>
+      <button
+        v-if="failed && !loading"
+        class="map-retry"
+        @pointerdown.stop
+        @click.stop="retryMap"
+      >
+        重新加载底图
+      </button>
     </div>
     <span
       v-if="
@@ -809,8 +825,17 @@ const streetPins = computed(() =>
   font-size: 19px;
   color: #334b40;
 }
-.map-empty > span:last-child {
+.map-empty > span:not(.map-compass) {
   font-size: 12px;
+}
+.map-retry {
+  pointer-events: auto;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: #3f6654;
+  background: #ffffffeb;
+  border: 1px solid #ccdcd1;
+  border-radius: 8px;
 }
 .map-compass {
   display: grid;
@@ -828,7 +853,7 @@ const streetPins = computed(() =>
 @media (max-width: 760px) {
   .map-empty {
     left: 50%;
-    top: 28%;
+    top: 47%;
     width: 70%;
   }
 }

@@ -207,8 +207,8 @@ def command(db, user, scenario_id, body, key):
         target = PointDTO.model_validate(
             {k: quote.locations_json["origin"][k] for k in ("longitude", "latitude", "coord_system")}
         )
-        version = db.get(RouteQuote, order.quote_id).locations_json["route"]["network_version"]
-        if settings.amap_web_service_key:
+        booked_route = quote.locations_json["route"]
+        if booked_route["source"] == "AMAP":
             db.commit()
             road = amap.driving(MapPoint(**origin.model_dump()), MapPoint(**target.model_dump()))
             prepared_route = RouteDTO(
@@ -221,6 +221,7 @@ def command(db, user, scenario_id, body, key):
                 distance_m=road.distance_m,
             )
         else:
+            version = booked_route["network_version"]
             _, graph = RouteService.load(db, version)
             source = graph.match_node(version, PlaceDTO(name="司机位置", **origin.model_dump()))
             prepared_route = graph.shortest_path(version, source.node_id, str(quote.from_node_id))

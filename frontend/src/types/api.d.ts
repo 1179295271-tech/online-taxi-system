@@ -2843,6 +2843,11 @@ export interface components {
             actual_fare: string | null;
             /** Id */
             id: string;
+            /**
+             * Is Example
+             * @default false
+             */
+            is_example: boolean;
             /** Order No */
             order_no: string;
             status: components["schemas"]["OrderStatus"];
@@ -8476,7 +8481,9 @@ export interface operations {
     };
     quote_api_v1_city_scenarios__id__quotes_post: {
         parameters: {
-            query?: never;
+            query?: {
+                preset_route?: boolean;
+            };
             header?: never;
             path: {
                 id: string;

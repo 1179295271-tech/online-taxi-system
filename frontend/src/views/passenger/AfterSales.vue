@@ -13,6 +13,7 @@ const page = ref(1);
 const query = useQuery(async () => {
   const list = await listOrders({
     page: page.value,
+    mode: "ALL",
     status: kind.value === "REFUND" ? "COMPLETED" : undefined,
   });
   const details = await Promise.all(list.items.map((o) => getOrder(o.id)));
@@ -82,7 +83,9 @@ function target(o: Types["OrderDTO"]) {
       </section>
       <article v-for="o in data.details" :key="o.id" class="after-order">
         <div>
-          <span>{{ orderLabels[o.status] }}</span
+          <span
+            >{{ orderLabels[o.status]
+            }}{{ o.scenario_id ? " · 示例行程" : "" }}</span
           ><small>{{
             new Date(o.created_at).toLocaleString("zh-CN", {
               timeZone: "Asia/Shanghai",

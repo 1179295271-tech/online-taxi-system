@@ -3785,6 +3785,11 @@
             "title": "Id",
             "type": "string"
           },
+          "is_example": {
+            "default": false,
+            "title": "Is Example",
+            "type": "boolean"
+          },
           "order_no": {
             "title": "Order No",
             "type": "string"
@@ -15617,6 +15622,16 @@
             "schema": {
               "title": "Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "preset_route",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Preset Route",
+              "type": "boolean"
             }
           }
         ],

@@ -24,6 +24,7 @@ class OrderStatus(StrEnum):
 
 
 class OrderSummary(BaseModel):
+    is_example: bool = False
     id: str
     order_no: str
     status: OrderStatus

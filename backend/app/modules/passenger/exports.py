@@ -122,6 +122,7 @@ def export_orders(db: Session, user: Principal, filters: ExportQuery) -> bytes:
             RideOrder.order_type,
             RideOrder.status,
             RideOrder.actual_fare,
+            RideOrder.quote_id.in_(scene_quotes).label("is_example"),
         )
         .order_by(RideOrder.id.desc())
         .limit(LIMIT + 1)
@@ -132,7 +133,8 @@ def export_orders(db: Session, user: Principal, filters: ExportQuery) -> bytes:
         (
             r.order_no,
             aware(r.created_at).astimezone(ZONE).strftime("%Y-%m-%d %H:%M:%S"),
-            "预约" if r.order_type == OrderType.RESERVATION else "即时",
+            ("预约" if r.order_type == OrderType.RESERVATION else "即时")
+            + (" · 示例" if r.is_example else ""),
             DISPLAY[r.status],
             format(r.actual_fare, ".2f") if r.actual_fare is not None else "",
         )

@@ -1,5 +1,15 @@
-import { mapPort } from "../../api/map";
+import { convertDevicePoint, mapPort } from "../../api/map";
 import { locationError } from "../../components/location";
+
+export class UnconvertedLocation extends Error {
+  constructor(readonly position: Awaited<ReturnType<typeof mapPort.locate>>) {
+    super(
+      "设备已定位，精度约 " +
+        Math.ceil(position.accuracy_m) +
+        " 米。地图坐标转换暂不可用，请选择常用地址或手动输入上车点。",
+    );
+  }
+}
 
 export async function currentLocation() {
   let position: Awaited<ReturnType<typeof mapPort.locate>>;
@@ -8,24 +18,34 @@ export async function currentLocation() {
   } catch (error) {
     throw new Error(locationError(error));
   }
-  let address: Awaited<ReturnType<typeof mapPort.reverse_geocode>>;
   try {
-    address = await mapPort.reverse_geocode(position);
+    const address = await mapPort.reverse_geocode(position);
+    const city = address.address
+      ?.replace(/^.*?(?:省|自治区)/, "")
+      .match(/^[^市]+市/)?.[0];
+    return {
+      point: {
+        longitude: address.longitude,
+        latitude: address.latitude,
+        coord_system: address.coord_system,
+      },
+      name: address.address?.slice(0, 100) || "当前位置（请核对）",
+      city,
+      accuracy: position.accuracy_m,
+      collectedAt: position.collected_at,
+    };
   } catch {
-    throw new Error(
-      "已获取浏览器位置，但高德坐标转换或地址查询失败，请重试或手动选城。",
-    );
+    try {
+      const point = await convertDevicePoint(position);
+      return {
+        point,
+        name: "当前位置（地址待核对）",
+        city: undefined,
+        accuracy: position.accuracy_m,
+        collectedAt: position.collected_at,
+      };
+    } catch {
+      throw new UnconvertedLocation(position);
+    }
   }
-  return {
-    point: {
-      longitude: address.longitude,
-      latitude: address.latitude,
-      coord_system: "GCJ02" as const,
-    },
-    name: address.address?.slice(0, 100) || "当前位置上车点",
-    city: address.address?.includes("市")
-      ? address.address.split("市")[0] + "市"
-      : "当前位置",
-    accuracy: position.accuracy_m,
-  };
 }

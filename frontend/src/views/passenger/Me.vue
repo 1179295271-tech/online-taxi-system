@@ -11,7 +11,6 @@ import {
   Setting,
   Lock,
   Location,
-  Tools,
 } from "@element-plus/icons-vue";
 import { useAuth } from "../../stores/auth";
 import SavedPlaces from "../../components/SavedPlaces.vue";
@@ -85,10 +84,6 @@ const shortcuts = [
       ><RouterLink to="/profile"
         ><span class="service-icon blue"><User /></span>
         <div><b>个人资料与账户</b><small>昵称、实名信息与手机号</small></div>
-        <span>›</span></RouterLink
-      ><RouterLink v-if="auth.demo" to="/passenger/simulator"
-        ><span class="service-icon grey"><Tools /></span>
-        <div><b>模拟场景信息</b><small>查看场景码、成员与最近订单</small></div>
         <span>›</span></RouterLink
       >
     </section>

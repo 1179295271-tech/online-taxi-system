@@ -28,6 +28,7 @@ const summary = (status: typeof sampleOrder.status) => ({
   order_no: sampleOrder.order_no,
   status,
   version: 2,
+  is_example: false,
   actual_fare: null,
 });
 const page = (items: ReturnType<typeof summary>[]) => ({

@@ -2,6 +2,7 @@ import { expect, it, vi, afterEach } from "vitest";
 import { effectScope, nextTick } from "vue";
 import CityRide from "./CityRide.vue";
 import { quote, quoteRequest } from "./fixtures";
+import { cityApi } from "../../api/city";
 import { createOrder, createQuote } from "../../api/order";
 import { get } from "../../api/http";
 vi.mock("../../api/http", () => ({ get: vi.fn() }));
@@ -68,7 +69,7 @@ it.each([false, true])(
     const scope = effectScope();
     try {
       const view = scope.run(() =>
-        CityRide.setup({ reservation, simulation: false }, { expose() {} }),
+        CityRide.setup({ reservation }, { expose() {} }),
       );
       view.pick(quoteRequest.origin, "起点");
       view.pick(quoteRequest.destination, "终点");
@@ -133,7 +134,7 @@ it("修改预约时间后丢弃此前仍在途的报价", async () => {
   const scope = effectScope();
   try {
     const view = scope.run(() =>
-      CityRide.setup({ simulation: false, reservation: true }, { expose() {} }),
+      CityRide.setup({ reservation: true }, { expose() {} }),
     );
     view.pick(quoteRequest.origin, "起点");
     view.pick(quoteRequest.destination, "终点");
@@ -150,5 +151,81 @@ it("修改预约时间后丢弃此前仍在途的报价", async () => {
     expect(view.stage.value).toBe("places");
   } finally {
     scope.stop();
+  }
+});
+
+it("进入示例前保留自选起点，退出时清除示例终点；预约只走正式流程", async () => {
+  vi.stubGlobal("sessionStorage", { getItem: () => null, length: 0 });
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: true }));
+  const current = vi.spyOn(cityApi, "current").mockResolvedValue({
+    id: "scene",
+    city: "杭州",
+    drivers: [],
+    orders: [],
+    stops: [
+      null,
+      null,
+      null,
+      null,
+      quoteRequest.destination,
+      quoteRequest.origin,
+    ],
+  });
+  const scope = effectScope();
+  try {
+    const ride = scope.run(() =>
+      CityRide.setup({ reservation: false }, { expose() {} }),
+    );
+    ride.pick(quoteRequest.origin, "起点");
+    expect(current).not.toHaveBeenCalled();
+    await ride.useExample();
+    await nextTick();
+    expect(ride.origin.value.name).toBe(quoteRequest.destination.name);
+    ride.leaveExample();
+    await nextTick();
+    expect(ride.origin.value.name).toBe(quoteRequest.origin.name);
+    expect(ride.destination.value).toBeUndefined();
+    const reservation = scope.run(() =>
+      CityRide.setup({ reservation: true }, { expose() {} }),
+    );
+    await reservation.useExample();
+    expect(current).toHaveBeenCalledTimes(1);
+    expect(createQuote).not.toHaveBeenCalled();
+  } finally {
+    scope.stop();
+    current.mockRestore();
+  }
+});
+
+it("刷新统一首页后，未决示例订单沿用原场景与幂等键恢复", async () => {
+  const key = "city-booking:1:saved";
+  const removed = vi.fn();
+  vi.stubGlobal("sessionStorage", {
+    length: 1,
+    key: () => key,
+    getItem: (k) =>
+      k === key ? JSON.stringify({ key: "retry-key", quote_id: "1234" }) : null,
+    setItem: vi.fn(),
+    removeItem: removed,
+  });
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: true }));
+  const request = vi.spyOn(cityApi, "book").mockResolvedValue({ id: "55" });
+  const scope = effectScope();
+  try {
+    const ride = scope.run(() =>
+      CityRide.setup({ reservation: false }, { expose() {} }),
+    );
+    expect(ride.unresolved.value).toBe(true);
+    await ride.book();
+    expect(request).toHaveBeenCalledWith(
+      "saved",
+      { type: "IMMEDIATE", quote_id: "1234", appointment_at: null },
+      "retry-key",
+    );
+    expect(removed).toHaveBeenCalledWith(key);
+    expect(createOrder).not.toHaveBeenCalled();
+  } finally {
+    scope.stop();
+    request.mockRestore();
   }
 });

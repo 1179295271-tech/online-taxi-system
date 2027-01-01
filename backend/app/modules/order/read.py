@@ -248,19 +248,23 @@ def list_orders(
             else ~RideOrder.quote_id.in_(scene_quotes)
         )
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
-    rows = db.scalars(
-        query.order_by(RideOrder.id.desc()).offset((page - 1) * page_size).limit(page_size)
+    rows = db.execute(
+        query.add_columns(RideOrder.quote_id.in_(scene_quotes))
+        .order_by(RideOrder.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
     )
     return Page[OrderSummary](
         items=[
             OrderSummary(
+                is_example=is_example,
                 id=str(row.id),
                 order_no=row.order_no,
                 status=row.status,
                 version=row.version,
                 actual_fare=format(row.actual_fare, ".2f") if row.actual_fare is not None else None,
             )
-            for row in rows
+            for row, is_example in rows
         ],
         page=page,
         page_size=page_size,

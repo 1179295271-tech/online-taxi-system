@@ -1,4 +1,3 @@
-import { useAuth } from "../stores/auth";
 import type { RouteRecordRaw } from "vue-router";
 
 const meta = { passengerOnly: true };
@@ -6,10 +5,7 @@ const meta = { passengerOnly: true };
 export const passengerRoutes: RouteRecordRaw[] = [
   {
     path: "/passenger/simulation",
-    redirect: (to) => ({
-      path: "/passenger",
-      query: { ...to.query, mode: "simulation" },
-    }),
+    redirect: "/passenger",
     meta,
   },
   {
@@ -24,8 +20,7 @@ export const passengerRoutes: RouteRecordRaw[] = [
   },
   {
     path: "/passenger/simulator",
-    beforeEnter: () => useAuth().demo || "/passenger",
-    component: () => import("../views/passenger/Simulator.vue"),
+    redirect: "/passenger",
     meta,
   },
   {

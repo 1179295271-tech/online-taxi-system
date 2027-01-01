@@ -45,7 +45,8 @@ describe("B01 乘客页面", () => {
   });
   it.each([
     ["/passenger/book", "/passenger"],
-    ["/passenger/simulation", "/passenger?mode=simulation"],
+    ["/passenger/simulation", "/passenger"],
+    ["/passenger/simulator", "/passenger"],
     ["/passenger/book-reservation", "/passenger?trip=reservation"],
     ["/passenger/reservation", "/passenger?trip=reservation"],
   ])("旧地址 %s 保留对应叫车方式", async (from, target) => {

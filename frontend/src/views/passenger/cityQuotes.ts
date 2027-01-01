@@ -7,7 +7,7 @@ import type { QuoteRequest } from "../../types/passenger";
 import { resolveQuote } from "./useQuote";
 
 export async function rideQuote(scene: string | undefined, body: QuoteRequest) {
-  if (scene) return cityApi.quote(scene, body);
+  if (scene) return cityApi.quote(scene, body, true);
   const { result } = await resolveQuote(body, "AMAP");
   if ((result.promotion_version_id ?? null) !== body.promotion_version_id)
     throw new Error("优惠已变化，请重新获取报价");

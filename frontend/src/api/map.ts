@@ -21,6 +21,15 @@ export function displayPoints(points: Point[]) {
   return points.map(coords);
 }
 
+export async function convertDevicePoint(point: Point) {
+  const converted = await get<Types["MapPoint"]>(
+    "/map/coordinates",
+    coords(point),
+  );
+  displayPoints([converted]);
+  return converted;
+}
+
 export const mapPort: MapPort = {
   locate,
   async search(keyword, region) {
