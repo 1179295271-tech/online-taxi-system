@@ -4,6 +4,7 @@ import itertools
 from bisect import bisect_left, bisect_right
 from datetime import UTC, datetime
 from math import atan2, cos, degrees, radians
+from random import Random
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -86,12 +87,18 @@ def road_traffic(origin, timestamp):
         if length < 60:
             continue
         speed = 5.0 + lane
-        for slot in range(3):
-            passage, distance = divmod(timestamp * speed + length * (slot + 0.5) / 3, length)
+        capacity = max(1, min(5, int(length / 75)))
+        for slot in range(capacity):
+            passage, distance = divmod(timestamp * speed + length * (slot + 0.5) / capacity, length)
+            car_id = f"traffic-{lane}-{slot}-{int(passage)}"
+            # Keep one stream on each usable road. Sample other arrivals once per traversal,
+            # so polling, refreshing and quoting all see the same cars between endpoints.
+            if slot and Random(f"{origin.longitude:.5f},{origin.latitude:.5f}/{car_id}").random() < 0.5:
+                continue
             motion = road_window(path, distances, distance, speed)
             cars.append(
                 {
-                    "id": f"traffic-{lane}-{slot}-{int(passage)}",
+                    "id": car_id,
                     "name": "附近车辆",
                     "position": motion[0]["position"],
                     "heading": motion[0]["heading"],

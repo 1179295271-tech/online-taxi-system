@@ -104,7 +104,7 @@ def test_road_traffic_skips_missing_roads_and_preserves_turns(monkeypatch):
 
 def test_paired_passenger_fleet_moves_and_driver_can_accept(fleet, monkeypatch):
     from app.core.config import settings
-    from app.modules.intelligent.experience_fleet import preview
+    from app.modules.intelligent.experience_fleet import preview, road_traffic
     from app.modules.intelligent.routing import ground_distance
     from app.modules.intelligent.schemas import PointDTO
 
@@ -121,13 +121,21 @@ def test_paired_passenger_fleet_moves_and_driver_can_accept(fleet, monkeypatch):
         assert paired["position"] == min(
             (car["position"] for car in cars), key=lambda p: ground_distance(origin, p)
         )
-        assert len(cars) == 6 and all(car["name"] == "附近车辆" for car in cars)
-        for car, moved in zip(cars, later, strict=True):
+        assert 2 <= len(cars) <= 10 and all(car["name"] == "附近车辆" for car in cars)
+        assert sum(car["paired"] for car in cars) == 1
+        counts = {len(road_traffic(origin, t)) for t in range(0, 7200, 100)}
+        assert min(counts) < 6 < max(counts)
+        assert [car["id"] for car in cars] == [car["id"] for car in road_traffic(origin, 10)]
+        new_positions = {car["id"]: car for car in later}
+        continuing = [car for car in cars if car["id"] in new_positions]
+        assert continuing
+        for car in continuing:
+            moved = new_positions[car["id"]]
             assert car["position"] != moved["position"]
             assert car["motion"][0]["position"] == car["position"]
             assert ground_distance(car["position"], moved["position"]) <= 31
     query = {"longitude": lng, "latitude": lat}
-    assert len(get(fleet, "/map/nearby-vehicles", **query)["experience"]) == 6
+    assert 2 <= len(get(fleet, "/map/nearby-vehicles", **query)["experience"]) <= 10
     assert get(fleet, "/map/nearby-vehicles", role="OTHER", **query)["experience"] is None
     kind = paired["vehicle_type_id"]
     driver_id = str(fleet["ids"][2])
