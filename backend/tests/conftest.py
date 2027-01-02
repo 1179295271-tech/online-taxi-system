@@ -7,6 +7,8 @@ import pytest
 tmp = tempfile.TemporaryDirectory()
 os.environ["DATABASE_URL"] = "sqlite:///" + (Path(tmp.name) / "test.db").as_posix()
 os.environ["APP_ENV"] = "test"
+# Provider-specific tests install their own adapter and credentials.
+os.environ["AMAP_WEB_SERVICE_KEY"] = ""
 
 
 @pytest.fixture(scope="session", autouse=True)

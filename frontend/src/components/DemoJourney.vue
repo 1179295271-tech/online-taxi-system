@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { Types } from "../api/http";
+import { RouterLink } from "vue-router";
 import { useJourney } from "../composables/useJourney";
-import TripMap from "./TripMap.vue";
-const props = defineProps<{ sceneId: string; order: Types["OrderDTO"] }>();
+import LiveTrip from "./LiveTrip.vue";
+const props = defineProps<{ sceneId?: string; orderId: string }>();
 const { data, busy, pending, error, percent, load, send } = useJourney(
   () => props.sceneId,
-  () => props.order.id,
+  () => props.orderId,
 );
-const status = computed(() => data.value?.order.status ?? props.order.status);
+const status = computed(() => data.value?.order.status ?? "ACCEPTED");
 const reached = computed(
   () => !!data.value?.phase && !data.value.moving && percent.value >= 99.999,
 );
@@ -27,6 +27,7 @@ const stage = computed(
 </script>
 <template>
   <section class="journey-control card" aria-label="完整行程分步演示">
+    <RouterLink v-if="!sceneId" to="/driver">返回司机工作台</RouterLink>
     <div class="heading">
       <h2>完整行程 · 分步演示</h2>
       <b>{{ stage }}</b>
@@ -35,7 +36,7 @@ const stage = computed(
       ① 下单 → ② 派单/接单 → ③ 接驾 → ④ 上车 → ⑤ 行驶 → ⑥ 送达支付 → ⑦ 评价
     </p>
     <p>
-      仅在司机模拟端控制场景行程，按真实经过时间模拟，暂停时继续记录停车位置。演示速度约43km/h，推荐200～500米短路线。
+      准备接驾后，本单按模拟位置运行。乘客可在原订单查看进度，行程按测试渠道结算。
     </p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <button :disabled="busy" @click="load">刷新分步状态</button>
@@ -48,6 +49,12 @@ const stage = computed(
       核实并重试原步骤
     </button>
     <template v-if="data">
+      <p v-if="!sceneId">
+        <strong
+          >{{ data.order.origin.name }} →
+          {{ data.order.destination.name }}</strong
+        ><br /><small>订单号 {{ data.order.order_no }}</small>
+      </p>
       <p role="status">{{ data.message }}</p>
       <p v-if="data.phase">
         <b
@@ -129,17 +136,13 @@ const stage = computed(
           6. 确认送达，结束并生成账单
         </button>
       </div>
-      <TripMap
-        v-if="data.route && ['ACCEPTED', 'ARRIVED', 'IN_TRIP'].includes(status)"
-        auto-load
-        :camera-key="`${order.id}:${data.phase}`"
-        :origin="data.route.polyline[0]"
-        :destination="data.route.polyline.at(-1)"
-        :route="data.route.polyline"
-        :position="data.order.position ?? undefined"
-        :position-stale="
-          !data.updated_at || Date.now() - Date.parse(data.updated_at) > 15000
-        "
+      <LiveTrip
+        v-if="data.phase && ['ACCEPTED', 'ARRIVED', 'IN_TRIP'].includes(status)"
+        :order="data.order"
+        :scenario-id="sceneId"
+        driver
+        show-arrival
+        @changed="load"
       />
       <p v-if="status === 'WAIT_PAYMENT'">
         已送达：实际模拟费用 ¥{{ data.order.actual_fare }}，{{

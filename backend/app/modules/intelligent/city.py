@@ -302,7 +302,7 @@ def state(db, row, user):
     )
 
 
-def quote(db, row, user, body: QuoteRequest):
+def quote(db, row, user, body: QuoteRequest, *, preset_route: bool = False):
     if body.vehicle_type_id not in row.config_json.get(
         "vehicle_type_ids", [row.config_json["vehicle_type_id"]]
     ):
@@ -326,7 +326,7 @@ def quote(db, row, user, body: QuoteRequest):
             MapPoint(**body.origin.model_dump(exclude={"name", "node_id"})),
             MapPoint(**body.destination.model_dump(exclude={"name", "node_id"})),
         )
-        if configured
+        if configured and not preset_route
         else None
     )
     # Add addresses to the dispatch graph. AMAP service geometry is frozen separately.

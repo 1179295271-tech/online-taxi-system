@@ -15,6 +15,7 @@ export function redirect(
   if (passengerOnly) return role === "PASSENGER" || homes[role];
   if (
     path === homes[role] ||
+    (role === "DRIVER" && /^\/driver\/simulation\/orders\/\d+$/.test(path)) ||
     (role === "DRIVER" &&
       [
         "/driver/trip",

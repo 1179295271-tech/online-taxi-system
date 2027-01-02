@@ -1145,6 +1145,7 @@
       },
       "TicketType": {
         "enum": [
+          "REFUND",
           "COMPLAINT",
           "NO_SHOW",
           "APPEAL",

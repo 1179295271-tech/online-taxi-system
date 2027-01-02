@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Refresh } from "@element-plus/icons-vue";
-import TripMap from "../../components/TripMap.vue";
 import { useAuth } from "../../stores/auth";
 import { sampleOrder } from "./fixtures";
 import { historyQuery, historySearch } from "./historyFilters";
@@ -26,7 +25,6 @@ const back = computed(() => ({
   path: "/passenger/history",
   query: {
     ...historyQuery(historySearch(route.query), pageNumber(route.query.page)),
-    mode: order.value?.scenario_id ? "SIMULATION" : undefined,
   },
 }));
 const {
@@ -51,8 +49,33 @@ const {
   () => (auth.user?.role === "PASSENGER" ? auth.user.id : undefined),
 );
 const data = computed(() => (sample.value ? sampleOrder : order.value));
+const cancelForm = ref<HTMLFormElement>();
+watch(
+  cancelForm,
+  (form) => {
+    if (!form) return;
+    form.querySelector("textarea")?.focus({ preventScroll: true });
+    form.scrollIntoView({ block: "nearest" });
+  },
+  { flush: "post" },
+);
+const billDialog = ref<HTMLDialogElement>();
+const billOpen = ref(false);
+watch(
+  [() => order.value?.id, () => order.value?.status, billDialog],
+  ([, status, dialog]) => {
+    if (!dialog) return;
+    if (status === "WAIT_PAYMENT" && !sample.value) {
+      billOpen.value = true;
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.close();
+      billOpen.value = false;
+    }
+  },
+  { flush: "post" },
+);
 const pickup = computed(() => etaDisplay(data.value?.pickup_eta ?? null));
-const service = computed(() => etaDisplay(data.value?.service_eta ?? null));
 const time = (value: string) => businessTime.format(new Date(value));
 // 位置 15 秒过期标旧：每秒推进时钟，按 position_updated_at 判断新鲜度。
 const now = ref(Date.now());
@@ -84,8 +107,15 @@ const positionAgeText = computed(() => {
   </p>
   <p v-if="loading && !data" role="status">正在加载订单…</p>
   <div v-if="data" class="columns">
-    <div v-if="!sample && order" class="panel">
-      <LiveTrip :order="order" /><TripSupport :order="order" />
+    <div class="panel">
+      <LiveTrip
+        :key="data.id"
+        :order="data"
+        show-arrival
+        :preview="sample"
+        @changed="refresh"
+      />
+      <TripSupport v-if="!sample && order" :order="order" />
     </div>
     <section class="panel">
       <div class="row">
@@ -104,12 +134,17 @@ const positionAgeText = computed(() => {
       <small v-if="streamConnected">实时推送已连接</small>
       <small v-else-if="polling">每 3 秒自动刷新行程状态</small>
       <p v-if="sample">固定示例，以下均为模拟数据，不会生成真实行程。</p>
+      <p v-else-if="!sample && order?.driver_simulation" class="simulation">
+        司机正在使用模拟履约，本单按测试渠道结算。
+      </p>
       <p v-else-if="data.simulated" class="simulation">含教学模拟数据</p>
-      <RouterLink
-        v-if="!sample && order?.scenario_id"
-        to="/passenger/simulation"
-        >模拟场景订单 · 返回乘客模拟页面 →</RouterLink
+      <RouterLink v-if="!sample && order?.scenario_id" to="/passenger"
+        >示例行程 · 返回叫车首页 →</RouterLink
       >
+      <details v-if="order?.scenario_id">
+        <summary>司机联演码</summary>
+        <code>{{ order.scenario_id }}</code>
+      </details>
       <small v-if="data.status === 'SCHEDULED'">
         将于 {{ time(data.dispatch_at) }} 自动开始派单（预约出发前 15
         分钟），开始前可随时取消。
@@ -118,20 +153,34 @@ const positionAgeText = computed(() => {
         <div><span>起</span>{{ data.origin.name }}</div>
         <div><span>终</span>{{ data.destination.name }}</div>
       </div>
-      <OrderBill
-        v-if="
-          !sample &&
-          order &&
-          (order.status === 'WAIT_PAYMENT' || order.status === 'COMPLETED')
-        "
-        :key="order.id"
-        :order="order"
-        :payment="payment"
-        :review="review"
-        :disabled="loading || !!error"
-      />
+      <dialog
+        ref="billDialog"
+        aria-labelledby="bill-heading"
+        class="payment-dialog"
+        @close="billOpen = false"
+      >
+        <div class="row">
+          <h2 id="bill-heading">已送达 · 待支付</h2>
+          <button class="link" @click="billDialog?.close()">稍后处理</button>
+        </div>
+        <div id="arrived-bill"></div>
+      </dialog>
+      <Teleport to="#arrived-bill" :disabled="!billOpen" v-if="billDialog">
+        <OrderBill
+          v-if="
+            !sample &&
+            order &&
+            (order.status === 'WAIT_PAYMENT' || order.status === 'COMPLETED')
+          "
+          :key="order.id"
+          :order="order"
+          :payment="payment"
+          :review="review"
+          :disabled="loading || !!error"
+        />
+      </Teleport>
       <p
-        v-else-if="data.billing_status === 'REVIEW_REQUIRED'"
+        v-if="data.billing_status === 'REVIEW_REQUIRED'"
         role="status"
         class="warning"
       >
@@ -176,10 +225,10 @@ const positionAgeText = computed(() => {
             <small>更新于 {{ pickup.updated }}</small>
           </dd>
           <dd v-else>暂无接驾时间</dd>
-          <dt>位置更新</dt>
-          <dd v-if="data.position_updated_at && data.position_source">
-            {{ data.position_source === "SIMULATED" ? "模拟位置" : "设备定位" }}
-            ·
+          <dt>行程位置</dt>
+          <dd v-if="data.position_updated_at && data.position">
+            经度 {{ data.position.longitude.toFixed(5) }} · 纬度
+            {{ data.position.latitude.toFixed(5) }}<br />
             {{ positionStale ? "位置已过期（超过 15 秒未更新）" : "位置有效" }}
             · {{ positionAgeText }}<br />{{ time(data.position_updated_at) }}
           </dd>
@@ -202,13 +251,31 @@ const positionAgeText = computed(() => {
       <template v-if="!sample && order">
         <SharePanel :key="order.id" :order-id="order.id" />
         <RouterLink
-          class="link"
+          class="link ticket-link"
           :to="{ path: '/passenger/tickets', query: { order_id: order.id } }"
           >投诉与工单</RouterLink
         >
       </template>
+      <small
+        >计价规则 {{ data.pricing_rule_id }} · 报价编号
+        {{ data.quote_id }}</small
+      >
+      <template v-if="data.status_history?.length">
+        <h3>行程记录</h3>
+        <ol>
+          <li
+            v-for="(entry, index) in data.status_history"
+            :key="index"
+            class="row"
+          >
+            <span>{{ orderLabels[entry.to_status] }}</span>
+            <small>{{ time(entry.occurred_at) }}</small>
+          </li>
+        </ol>
+      </template>
+      <small>时间按北京时间显示。</small>
       <p v-if="notice" role="alert" class="warning">{{ notice }}</p>
-      <template v-if="canCancel && !sample">
+      <div v-if="canCancel && !sample" class="cancel-actions">
         <button
           v-if="!confirming"
           class="danger"
@@ -217,7 +284,7 @@ const positionAgeText = computed(() => {
         >
           取消订单
         </button>
-        <form v-else @submit.prevent="cancel">
+        <form v-else ref="cancelForm" @submit.prevent="cancel">
           <label
             >取消原因
             <textarea
@@ -247,68 +314,29 @@ const positionAgeText = computed(() => {
             </button>
           </div>
         </form>
-      </template>
-    </section>
-    <section class="panel">
-      <h2>送达路线</h2>
-      <p>
-        {{
-          data.service_route.source === "SELF_DIJKSTRA"
-            ? "自主规划"
-            : "高德参考"
-        }}
-        · {{ data.service_route.distance_m }} 米
-      </p>
-      <TripMap
-        v-if="
-          data.service_route.polyline.every(
-            (p) => p.coord_system === 'GCJ02',
-          ) &&
-          data.origin.coord_system === 'GCJ02' &&
-          data.destination.coord_system === 'GCJ02'
-        "
-        :origin="data.origin"
-        :destination="data.destination"
-        :route="data.service_route.polyline"
-      />
-      <template v-if="service">
-        <div>
-          {{
-            data.status === "CANCELLED" || data.ended_at
-              ? "原预计送达"
-              : "预计送达"
-          }}
-          {{ service.arrival }}
-        </div>
-        <small
-          >{{ service.source }} · {{ service.minutes }} 分钟 · 更新于
-          {{ service.updated }}</small
-        >
-      </template>
-      <p v-else>暂无送达时间</p>
-      <small
-        >计价规则 {{ data.pricing_rule_id }} · 报价编号
-        {{ data.quote_id }}</small
-      >
-      <template v-if="data.status_history?.length">
-        <h3>行程记录</h3>
-        <ol>
-          <li
-            v-for="(entry, index) in data.status_history"
-            :key="index"
-            class="row"
-          >
-            <span>{{ orderLabels[entry.to_status] }}</span>
-            <small>{{ time(entry.occurred_at) }}</small>
-          </li>
-        </ol>
-      </template>
-      <small>时间按北京时间显示。</small>
+      </div>
     </section>
   </div>
   <RouterLink class="link back" :to="back">返回历史行程</RouterLink>
 </template>
 <style scoped>
+.ticket-link {
+  display: block;
+  width: fit-content;
+  margin: 12px 0 6px;
+}
+.payment-dialog {
+  width: min(420px, calc(100% - 32px));
+  max-height: 80dvh;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid #d6e6df;
+  border-radius: 16px;
+  color: inherit;
+}
+.payment-dialog::backdrop {
+  background: #132f2766;
+}
 .columns {
   clear: both;
 }
@@ -383,8 +411,16 @@ dd {
   display: inline-block;
   max-width: 100%;
 }
-form {
+.cancel-actions {
+  display: flex;
+  justify-content: flex-end;
   margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e1e9e7;
+}
+.cancel-actions form {
+  width: 100%;
+  scroll-margin-block-end: calc(88px + env(safe-area-inset-bottom));
 }
 textarea {
   display: block;
@@ -401,7 +437,7 @@ textarea {
   border: 1px solid #e6baae;
   border-radius: 10px;
   padding: 9px 16px;
-  margin-top: 14px;
+  min-height: 44px;
   color: #a43b20;
   font-weight: 600;
 }

@@ -94,7 +94,7 @@ const myOffer = computed(() =>
         <span class="eyebrow">独立模拟场景 · 司机端</span>
         <h1>{{ auth.user?.display_name }}，出发接好每一单</h1>
         <p>
-          输入乘客提供的场景码加入。此页只处理场景订单，接单后在本页控制模拟接驾和行驶。
+          新订单请在实际工作台接单，再进入「模拟运行这单」。已有场景可输入原场景码继续。
         </p>
       </div>
       <span class="live-pill">{{
@@ -143,7 +143,7 @@ const myOffer = computed(() =>
       <DemoJourney
         v-if="myTrip"
         :scene-id="scene.id"
-        :order="myTrip"
+        :order-id="myTrip.id"
         :key="myTrip.id"
       />
       <section v-else-if="legacyTrip" class="card">
@@ -151,7 +151,7 @@ const myOffer = computed(() =>
         <p>这是一笔历史模拟订单，加入场景的司机可继续控制，以保留已有进度。</p>
         <DemoJourney
           :scene-id="scene.id"
-          :order="legacyTrip"
+          :order-id="legacyTrip.id"
           :key="legacyTrip.id"
         />
       </section>
@@ -328,8 +328,7 @@ const myOffer = computed(() =>
       <span class="status-orbit">◎</span>
       <h2>加入城市，开启听单</h2>
       <p>
-        请乘客在“独立模拟场景 →
-        场景码与设置”复制场景码到这里。司机接单结果会同步回乘客端。
+        如需恢复旧场景，可从乘客原订单详情复制场景码。新单从司机工作台接单后选择「模拟运行这单」。
       </p>
     </section>
   </div>

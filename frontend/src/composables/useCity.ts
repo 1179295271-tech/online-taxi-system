@@ -3,7 +3,7 @@ import { isAxiosError } from "axios";
 import { cityApi, type CityState } from "../api/city";
 import type { Types } from "../api/http";
 
-export function useCity() {
+export function useCity(enabled = true) {
   const scene = ref<CityState>();
   const capabilities = ref<Types["MapCapabilities"]>();
   const busy = ref(false),
@@ -39,14 +39,15 @@ export function useCity() {
   async function poll() {
     if (!scene.value || busy.value || polling || document.hidden) return;
     polling = true;
+    const id = scene.value.id;
     try {
-      const result = await cityApi.tick(scene.value.id);
-      if (!disposed) {
+      const result = await cityApi.tick(id);
+      if (!disposed && scene.value?.id === id) {
         scene.value = result;
         message.value = "";
       }
     } catch {
-      if (!disposed)
+      if (!disposed && scene.value?.id === id)
         message.value = "场景连接已中断，正在自动重连；接单结果以服务端为准。";
     } finally {
       polling = false;
@@ -58,6 +59,10 @@ export function useCity() {
     return refreshJob;
   }
   onMounted(async () => {
+    if (!enabled) {
+      loading.value = false;
+      return;
+    }
     try {
       const [features, current] = await Promise.all([
         cityApi.capabilities(),

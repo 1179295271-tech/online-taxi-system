@@ -1,7 +1,10 @@
 import { get, post, remove, type Types } from "./http";
 import type { Point } from "../types/passenger";
-export const guidance = (id: string) =>
-  get<Types["LiveGuidance"]>(`/orders/${encodeURIComponent(id)}/guidance`);
+export const guidance = (id: string, scenarioId?: string) =>
+  get<Types["LiveGuidance"]>(
+    `/orders/${encodeURIComponent(id)}/guidance`,
+    scenarioId ? { scenario_id: scenarioId } : undefined,
+  );
 export const messages = (id: string, after = "0") =>
   get<Types["MessageDTO"][]>(`/orders/${encodeURIComponent(id)}/messages`, {
     after,

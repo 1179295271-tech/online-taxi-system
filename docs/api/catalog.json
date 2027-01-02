@@ -471,7 +471,7 @@
       "task": "D03",
       "auth": "乘客/司机本人",
       "request": "page/page_size/status/order_type/from/to；带时区，创建时间 [from,to)；mode=REAL/SIMULATION/ALL，默认REAL",
-      "response": "分页 OrderSummary，按 id 倒序，先按本人归属过滤",
+      "response": "分页 OrderSummary，按 id 倒序，先按本人归属过滤。乘客列表使用 mode=ALL，以 is_example 标注示例行程",
       "errors": "非法分页/权限",
       "source": "design",
       "status": "implemented",
@@ -1745,7 +1745,7 @@
       ],
       "task": "D09",
       "auth": "开发环境登录司乘，场景所有者或加入司机",
-      "request": "QuoteRequest；起终点 GCJ02 地址；配置高德时使用供应商驾车里程与时长",
+      "request": "QuoteRequest；起终点 GCJ02 地址；配置高德时使用供应商驾车里程与时长。选择示例路线时传 preset_route=true，按场景教学路网计价",
       "response": "QuoteDTO；路线 source=AMAP 与 ETA method=AMAP，或明确标记的自主模拟结果",
       "errors": "403/404 角色归属；422 城市范围/路线不可达；503 高德或计价不可用，不伪造回退报价",
       "source": "proposed",
@@ -2025,8 +2025,8 @@
       ],
       "task": "D04",
       "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
-      "request": "experience_router.py / order.schemas.py / map_router.py",
-      "response": "LiveGuidance",
+      "request": "订单 ID；可选 scenario_id 用于已加入该场景的履约司机",
+      "response": "LiveGuidance。eta 表示当前路段的预计到达时间，delivery_eta 表示预计送达时间。接驾时计入两段道路耗时，等待上车时按立即出发估算。定位过期时清空对应估时。模拟运行按车速及剩余里程估算，可用时结合高德路况修正（JOURNEY_TRAFFIC），否则标记 JOURNEY_SPEED。travelled_paths 按定位缺口分段返回已驶轨迹",
       "errors": "401/403/404/409/422/429/503，按接口适用",
       "source": "proposed",
       "status": "implemented",
@@ -2171,6 +2171,44 @@
       "status": "implemented",
       "idempotency": false,
       "expected_version": false
+    },
+    {
+      "id": "API-DEMO-03",
+      "method": "GET",
+      "path": "/city/driver-orders/{order_id}/journey",
+      "title": "读取本人已接订单的模拟运行进度",
+      "backend_owner": "D",
+      "consumers": [
+        "C"
+      ],
+      "task": "D04",
+      "auth": "开发或测试环境，仅该订单的履约司机",
+      "request": "路径参数 order_id",
+      "response": "JourneyDTO，travelled_path 表示当前阶段已驶过的路线",
+      "errors": "401/403/404/409/422/503",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-DEMO-04",
+      "method": "POST",
+      "path": "/city/driver-orders/journey-step",
+      "title": "切换或推进本人已接订单的模拟运行",
+      "backend_owner": "D",
+      "consumers": [
+        "C"
+      ],
+      "task": "D04",
+      "auth": "开发或测试环境，仅该订单的履约司机",
+      "request": "JourneyStep、订单版本、演示进度版本及幂等键。PREPARE 只允许履约司机在接单后、确认到达前执行，后续步骤沿用同一订单",
+      "response": "JourneyDTO，travelled_path 表示当前阶段已驶过的路线",
+      "errors": "401/403/404/409/422/503",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": true,
+      "expected_version": true
     }
   ]
 }

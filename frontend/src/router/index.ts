@@ -13,6 +13,11 @@ export const router = createRouter({
     ...passengerRoutes,
     { path: "/driver", component: () => import("../views/driver/Home.vue") },
     {
+      path: "/driver/simulation/orders/:orderId(\\d+)",
+      component: () => import("../components/DemoJourney.vue"),
+      props: true,
+    },
+    {
       path: "/driver/simulation",
       component: () => import("../views/driver/CityDesk.vue"),
     },

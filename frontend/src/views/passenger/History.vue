@@ -2,7 +2,6 @@
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { listOrders } from "../../api/order";
-import { useAuth } from "../../stores/auth";
 import { orderLabels } from "./trip";
 import { historyFilters, historyQuery, historySearch } from "./historyFilters";
 import ExportTrips from "./ExportTrips.vue";
@@ -10,12 +9,10 @@ import { useQuery } from "./useQuery";
 
 const route = useRoute();
 const router = useRouter();
-const auth = useAuth();
 const applied = computed(() => historySearch(route.query));
 function query(page = 1) {
   return {
     ...historyQuery(applied.value, page),
-    mode: route.query.mode === "SIMULATION" ? "SIMULATION" : undefined,
   };
 }
 const form = ref({ ...applied.value });
@@ -31,7 +28,7 @@ const {
 } = useQuery(() =>
   listOrders({
     ...historyFilters(route.query),
-    mode: route.query.mode === "SIMULATION" ? "SIMULATION" : "REAL",
+    mode: "ALL",
   }),
 );
 
@@ -51,7 +48,6 @@ async function apply(clear = false) {
   const target = {
     query: {
       ...historyQuery(form.value),
-      mode: route.query.mode === "SIMULATION" ? "SIMULATION" : undefined,
     },
   };
   if (router.resolve(target).fullPath === route.fullPath) await load();
@@ -60,19 +56,6 @@ async function apply(clear = false) {
 </script>
 <template>
   <h1>历史行程</h1>
-  <p>
-    {{ route.query.mode === "SIMULATION" ? "模拟场景历史" : "实际用车历史" }} ·
-    <RouterLink
-      :to="
-        route.query.mode === 'SIMULATION'
-          ? '/passenger/history'
-          : '/passenger/history?mode=SIMULATION'
-      "
-      >{{
-        route.query.mode === "SIMULATION" ? "查看实际行程" : "单独查看模拟行程"
-      }}</RouterLink
-    >
-  </p>
   <section class="panel">
     <div class="paging">
       <h2>本人订单</h2>
@@ -125,7 +108,7 @@ async function apply(clear = false) {
       v-if="page && !loading"
       :filters="{
         ...historyFilters(route.query),
-        mode: route.query.mode === 'SIMULATION' ? 'SIMULATION' : 'REAL',
+        mode: 'ALL',
       }"
       :total="page.total"
       :dirty="
@@ -159,7 +142,10 @@ async function apply(clear = false) {
           query: query(page.page),
         }"
       >
-        <span class="status">{{ orderLabels[order.status] }}</span>
+        <span class="status"
+          >{{ orderLabels[order.status] }}
+          <small v-if="order.is_example">示例行程</small></span
+        >
         <span
           >{{
             order.actual_fare === null ? "查看详情" : "¥" + order.actual_fare
@@ -186,12 +172,6 @@ async function apply(clear = false) {
     </template>
     <RouterLink class="link" to="/passenger">返回乘客首页</RouterLink>
   </section>
-  <p v-if="auth.demo">
-    <RouterLink class="link" to="/passenger/orders/example"
-      >查看订单详情示例</RouterLink
-    >
-    · 固定详情示例不计入订单；模拟场景订单在独立历史中查看
-  </p>
 </template>
 <style scoped>
 form {

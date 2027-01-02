@@ -16,6 +16,19 @@ function setup() {
   );
   return { ...useMapNavigation(fitted), size };
 }
+// 高德 960×720 静态图上带已知 GCJ02 坐标的参考线中点，容许栅格取整误差。
+it.each([
+  [15, 618, 300.5],
+  [16, 758, 240.5],
+])("高德 %i 级底图上的道路像素与点选经纬度吻合", (zoom, x, y) => {
+  const view = camera({ ...center, latitude: 39.13 }, zoom, 960, 720);
+  const road = { ...center, longitude: 117.203, latitude: 39.131 };
+  expect(Math.abs(view.pixel(road).x - x)).toBeLessThan(2.5);
+  expect(Math.abs(view.pixel(road).y - y)).toBeLessThan(2.5);
+  const selected = view.point(x, y);
+  expect(selected.longitude).toBeCloseTo(road.longitude, 4);
+  expect(selected.latitude).toBeCloseTo(road.latitude, 4);
+});
 it("拖动时坐标随底图移动，拖动完成不会作为选点，轻点仍可选点", () => {
   const map = setup();
   map.begin(1, { x: 200, y: 160 });

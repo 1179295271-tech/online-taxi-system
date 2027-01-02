@@ -67,16 +67,17 @@ it("已连接时，旧快照在途的多条通知合并补读一次", async () =
   notice();
   notice();
   expect(getOrder).toHaveBeenCalledTimes(2);
-  await vi.advanceTimersByTimeAsync(6000);
+  await vi.advanceTimersByTimeAsync(4999);
   expect(getOrder).toHaveBeenCalledTimes(3);
   expect(detail.order.value).toEqual(accepted);
 });
 
-it("推送仍连接但快照暂时失败，3 秒后恢复并停止轮询", async () => {
+it("推送连接中快照失败三秒后重试，恢复后五秒补读遗漏的送达状态", async () => {
   vi.mocked(getOrder)
     .mockResolvedValueOnce(waiting)
     .mockRejectedValueOnce(new Error())
-    .mockResolvedValueOnce(accepted);
+    .mockResolvedValueOnce(accepted)
+    .mockResolvedValueOnce({ ...accepted, version: 3, status: "WAIT_PAYMENT" });
   const detail = start();
   await vi.advanceTimersByTimeAsync(0);
   notice();
@@ -86,8 +87,9 @@ it("推送仍连接但快照暂时失败，3 秒后恢复并停止轮询", async
   await vi.advanceTimersByTimeAsync(1);
   expect(detail.order.value).toEqual(accepted);
   expect(detail.error.value).toBe("");
-  await vi.advanceTimersByTimeAsync(6000);
-  expect(getOrder).toHaveBeenCalledTimes(3);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(getOrder).toHaveBeenCalledTimes(4);
+  expect(detail.order.value?.status).toBe("WAIT_PAYMENT");
 });
 
 it("失去权限后清除旧快照，丢弃排队通知且不再重试", async () => {

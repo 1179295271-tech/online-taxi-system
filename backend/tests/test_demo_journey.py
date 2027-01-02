@@ -261,3 +261,49 @@ def test_sample_collision_rolls_back_and_next_cycle_recovers(demo, monkeypatch):
     monkeypatch.setattr(demo_journey, "sample_locked", original)
     advance(demo, 2)
     assert state(demo)["order"]["billing_status"] == "OBSERVING"
+
+
+def test_guidance_uses_remaining_distance_speed_and_traffic(demo, monkeypatch):
+    from types import SimpleNamespace
+
+    from pydantic import SecretStr
+
+    from app.integrations.amap import service as amap
+
+    people, _, _, order = demo
+    path = API + "/orders/" + order["id"] + "/guidance"
+    data = step(demo, "PREPARE")
+
+    def read_guidance():
+        response = client.get(path, headers=people["PASSENGER"])
+        assert response.status_code == 200, response.text
+        return response.json()["data"]
+
+    pickup_m = data["total_m"]
+    service_m = data["order"]["service_route"]["distance_m"]
+    scene = demo[2].split("/")[-1]
+    scoped = client.get(path, params={"scenario_id": scene}, headers=people["DRIVER"])
+    assert scoped.status_code == 200, scoped.text
+    assert client.get(path, params={"scenario_id": scene}, headers=people["OTHER"]).status_code in (
+        403,
+        404,
+    )
+    base = read_guidance()
+    assert "停靠" in base["message"]
+    assert base["delivery_eta"]["method"] == "JOURNEY_SPEED"
+    assert base["delivery_eta"]["duration_s"] == pytest.approx((pickup_m + service_m) / 12)
+    step(demo, "MOVE")
+    monkeypatch.setattr(settings, "amap_web_service_key", SecretStr("test"))
+
+    def traffic(start, end, *, avoid_congestion):
+        assert avoid_congestion
+        return SimpleNamespace(distance_m=100, duration_s=20, updated_at=datetime.now(UTC))
+
+    monkeypatch.setattr(amap, "driving", traffic)
+    advance(demo, 2)
+    current = state(demo)
+    live = read_guidance()
+    assert live["delivery_eta"]["method"] == "JOURNEY_TRAFFIC"
+    assert live["delivery_eta"]["duration_s"] == pytest.approx(
+        (pickup_m - current["travelled_m"] + service_m) / 5
+    )

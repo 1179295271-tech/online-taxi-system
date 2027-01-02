@@ -98,6 +98,8 @@ const position = {
 } satisfies NonNullable<OrderDTO["position"]>;
 
 export const sampleOrder: OrderDTO = {
+  driver_simulation: false,
+  scenario_id: null,
   id: "9007199254740993",
   order_no: "DEMO-20270102-01",
   order_type: immediate.type,

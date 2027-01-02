@@ -1,7 +1,8 @@
 import { expect, it, vi, afterEach } from "vitest";
-import { effectScope } from "vue";
-import Home from "./Home.vue";
-import { quote } from "./fixtures";
+import { effectScope, nextTick } from "vue";
+import CityRide from "./CityRide.vue";
+import { quote, quoteRequest } from "./fixtures";
+import { cityApi } from "../../api/city";
 import { createOrder, createQuote } from "../../api/order";
 import { get } from "../../api/http";
 vi.mock("../../api/http", () => ({ get: vi.fn() }));
@@ -13,7 +14,7 @@ vi.mock("../../stores/auth", () => ({
   useAuth: () => ({ demo: true, user: { role: "PASSENGER", id: "1" } }),
 }));
 vi.mock("vue-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("./MapPicker.vue", () => ({ default: {} }));
+
 vi.mock("vue", async (imp) => ({
   ...(await imp()),
   useSSRContext: () => ({ modules: new Set() }),
@@ -35,14 +36,24 @@ it.each([false, true])(
       setItem: () => {},
       removeItem: () => {},
     });
-    get.mockResolvedValue([
-      { promotion_version_id: "2", discount_amount: "2.00" },
-      { promotion_version_id: "5", discount_amount: "5.00" },
-      { promotion_version_id: "4", discount_amount: "4.00" },
-    ]);
+    vi.stubGlobal("document", {
+      hidden: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    get.mockImplementation(async (path) =>
+      path === "/vehicle-types"
+        ? [{ id: "11", name: "快车", code: "CAR", enabled: true }]
+        : [
+            { promotion_version_id: "2", discount_amount: "2.00" },
+            { promotion_version_id: "5", discount_amount: "5.00" },
+            { promotion_version_id: "4", discount_amount: "4.00" },
+          ],
+    );
     let calls = 0;
     createQuote.mockImplementation(async (req) => ({
       ...quote,
+      route: { ...quote.route, source: "AMAP" },
       vehicle_type_id: req.vehicle_type_id,
       promotion_version_id: req.promotion_version_id,
       quote_id: String(++calls),
@@ -58,27 +69,29 @@ it.each([false, true])(
     const scope = effectScope();
     try {
       const view = scope.run(() =>
-        Home.setup({ reservation }, { expose() {} }),
+        CityRide.setup({ reservation }, { expose() {} }),
       );
-      view.vehicle.value = "11";
+      view.pick(quoteRequest.origin, "起点");
+      view.pick(quoteRequest.destination, "终点");
       if (reservation) view.departure.value = "2027-01-02T10:00";
-      await view.query();
+      await nextTick();
+      await view.quote();
+      await nextTick();
       expect(view.offer.value.fare.total).toBe("3.00");
-      expect(view.selectedCoupon.value).toBe("5");
-      await view.selectCoupon("2");
+      expect(view.selected.value.coupon.promotion_version_id).toBe("5");
+      await view.changeCoupon("2");
       expect(view.offer.value.fare.total).toBe("6.00");
       expect(createQuote.mock.lastCall[0].promotion_version_id).toBe("2");
-      await view.selectCoupon("5");
-      view.toggleCoupon({ target: { checked: false } });
-      await Promise.resolve();
-      await Promise.resolve();
-      await view.query();
-      expect(view.selectedCoupon.value).toBe("");
+      await view.changeCoupon("");
+      await view.quote();
+      await nextTick();
+      expect(view.selected.value.coupon).toBeUndefined();
       expect(view.offer.value.fare.total).toBe("8.00");
-      view.toggleCoupon({ target: { checked: true } });
-      await Promise.resolve();
-      await Promise.resolve();
+      await view.changeCoupon("5");
       expect(view.offer.value.fare.total).toBe("3.00");
+      expect(
+        createQuote.mock.calls.every(([, provider]) => provider === "AMAP"),
+      ).toBe(true);
       const quoteId = view.offer.value.quote_id;
       await Promise.all([view.book(), view.book()]);
       expect(createOrder).toHaveBeenCalledTimes(1);
@@ -96,3 +109,121 @@ it.each([false, true])(
     }
   },
 );
+
+it("修改预约时间后丢弃此前仍在途的报价", async () => {
+  vi.stubGlobal("sessionStorage", { getItem: () => null });
+  vi.stubGlobal("document", {
+    hidden: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  });
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2027-01-02T08:00:00+08:00"));
+  get.mockImplementation(async (path) =>
+    path === "/vehicle-types"
+      ? [{ id: "11", name: "快车", enabled: true }]
+      : [],
+  );
+  let finish;
+  createQuote.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const scope = effectScope();
+  try {
+    const view = scope.run(() =>
+      CityRide.setup({ reservation: true }, { expose() {} }),
+    );
+    view.pick(quoteRequest.origin, "起点");
+    view.pick(quoteRequest.destination, "终点");
+    view.departure.value = "2027-01-02T11:00";
+    await nextTick();
+    const request = view.quote();
+    await vi.waitFor(() => expect(createQuote).toHaveBeenCalled());
+    view.departure.value = "2027-01-02T12:00";
+    await nextTick();
+    finish({ ...quote, route: { ...quote.route, source: "AMAP" } });
+    await request;
+    expect(view.quotes.value).toHaveLength(0);
+    expect(view.offer.value).toBeUndefined();
+    expect(view.stage.value).toBe("places");
+  } finally {
+    scope.stop();
+  }
+});
+
+it("乘客自选起终点只获取常规报价，不创建或加入场景", async () => {
+  vi.stubGlobal("sessionStorage", { getItem: () => null, length: 0 });
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: true }));
+  const current = vi.spyOn(cityApi, "current");
+  const createScene = vi.spyOn(cityApi, "create");
+  get.mockImplementation(async (path) =>
+    path === "/vehicle-types"
+      ? [{ id: "11", name: "快车", enabled: true }]
+      : [],
+  );
+  createQuote.mockResolvedValue({
+    ...quote,
+    route: { ...quote.route, source: "AMAP" },
+  });
+  const scope = effectScope();
+  try {
+    const ride = scope.run(() =>
+      CityRide.setup({ reservation: false }, { expose() {} }),
+    );
+    ride.pick(quoteRequest.origin, "起点");
+    ride.pick(quoteRequest.destination, "终点");
+    await nextTick();
+    await ride.quote();
+    expect(createQuote).toHaveBeenCalledWith(
+      expect.objectContaining({
+        origin: expect.objectContaining({ name: quoteRequest.origin.name }),
+        destination: expect.objectContaining({
+          name: quoteRequest.destination.name,
+        }),
+      }),
+      "AMAP",
+    );
+    expect(current).not.toHaveBeenCalled();
+    expect(createScene).not.toHaveBeenCalled();
+  } finally {
+    scope.stop();
+    current.mockRestore();
+    createScene.mockRestore();
+  }
+});
+
+it("刷新统一首页后，未决示例订单沿用原场景与幂等键恢复", async () => {
+  const key = "city-booking:1:saved";
+  const removed = vi.fn();
+  vi.stubGlobal("sessionStorage", {
+    length: 1,
+    key: () => key,
+    getItem: (k) =>
+      k === key ? JSON.stringify({ key: "retry-key", quote_id: "1234" }) : null,
+    setItem: vi.fn(),
+    removeItem: removed,
+  });
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: true }));
+  const request = vi.spyOn(cityApi, "book").mockResolvedValue({ id: "55" });
+  const scope = effectScope();
+  try {
+    const ride = scope.run(() =>
+      CityRide.setup({ reservation: false }, { expose() {} }),
+    );
+    expect(ride.unresolved.value).toBe(true);
+    await ride.book();
+    expect(request).toHaveBeenCalledWith(
+      "saved",
+      { type: "IMMEDIATE", quote_id: "1234", appointment_at: null },
+      "retry-key",
+    );
+    expect(removed).toHaveBeenCalledWith(key);
+    expect(createOrder).not.toHaveBeenCalled();
+  } finally {
+    scope.stop();
+    request.mockRestore();
+  }
+});

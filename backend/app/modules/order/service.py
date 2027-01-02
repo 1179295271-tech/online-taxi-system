@@ -336,13 +336,23 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
             previous_scene = db.scalar(
                 select(CityScenario.id).where(CityScenario.network_id == previous_quote.network_id)
             )
+            from .modes import simulated_order_ids
+
+            is_simulated = (
+                db.scalar(
+                    select(RideOrder.id).where(
+                        RideOrder.id == occupied, RideOrder.id.in_(simulated_order_ids())
+                    )
+                )
+                is not None
+            )
             raise BusinessError(
                 409,
                 "ACTIVE_ORDER_EXISTS",
                 "请先处理未结束或待支付的即时订单",
                 {
                     "order_id": str(occupied),
-                    "mode": "SIMULATION" if previous_scene else "REAL",
+                    "mode": "SIMULATION" if is_simulated else "REAL",
                     "scenario_id": previous_scene,
                 },
             )

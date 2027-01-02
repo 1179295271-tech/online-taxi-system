@@ -52,6 +52,8 @@ class RouteDTO(ContractModel):
 
 
 class EtaMethod(StrEnum):
+    JOURNEY_SPEED = "JOURNEY_SPEED"
+    JOURNEY_TRAFFIC = "JOURNEY_TRAFFIC"
     AMAP = "AMAP"
     RF = "RF"
     HISTORICAL = "HISTORICAL"

@@ -8,6 +8,7 @@ import sys
 import time
 import venv
 from pathlib import Path
+from urllib.request import urlopen
 
 root = Path(__file__).resolve().parents[1]
 backend = root / "backend"
@@ -22,6 +23,38 @@ def api(*args):
     subprocess.run([str(python), "-m", *args], cwd=backend, check=True)
 
 
+def open_role_windows():
+    from ctypes import windll, wintypes
+
+    edge = next(
+        (
+            Path(os.environ[key]) / "Microsoft/Edge/Application/msedge.exe"
+            for key in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")
+            if key in os.environ
+            and (Path(os.environ[key]) / "Microsoft/Edge/Application/msedge.exe").is_file()
+        ),
+        None,
+    )
+    if edge is None:
+        print("请在两个独立浏览器配置中分别打开 /passenger 和 /driver。")
+        return
+    profiles = Path(os.environ["LOCALAPPDATA"]) / "Tongtu" / "DemoBrowser"
+    for role in ("passenger", "driver"):
+        window = subprocess.Popen(
+            [
+                str(edge),
+                f"--user-data-dir={profiles / role}",
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-extensions",
+                "--new-window",
+                f"http://127.0.0.1:5173/login?localDemo={role}",
+            ]
+        )
+        if role == "passenger":
+            windll.user32.WaitForInputIdle(wintypes.HANDLE(int(window._handle)), 8000)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -34,6 +67,7 @@ def main():
         action="store_true",
         help="Run backend and frontend checks instead of starting",
     )
+    parser.add_argument("--no-browser", action="store_true", help="Skip local role windows on Windows")
     args = parser.parse_args()
     node = shutil.which("node")
     pnpm = shutil.which("pnpm.cmd" if os.name == "nt" else "pnpm")
@@ -92,6 +126,21 @@ def main():
                 cwd=backend,
             )
         )
+        if os.name == "nt" and not args.no_browser and not os.getenv("CI"):
+            for _ in range(60):
+                if any(child.poll() is not None for child in processes):
+                    break
+                try:
+                    with (
+                        urlopen("http://127.0.0.1:5173", timeout=1),
+                        urlopen("http://127.0.0.1:8000/api/v1/health", timeout=1),
+                    ):
+                        pass
+                except OSError:
+                    time.sleep(0.5)
+                    continue
+                open_role_windows()
+                break
         while all(child.poll() is None for child in processes):
             time.sleep(0.5)
         sys.exit("一个服务已停止，请查看上面的日志。")

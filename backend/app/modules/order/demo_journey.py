@@ -18,7 +18,7 @@ from app.modules.auth.service import IdentityService, Principal, utcnow
 from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
 from app.modules.intelligent.city import scene
 from app.modules.intelligent.city_schemas import JourneyDTO
-from app.modules.intelligent.models import DemoJourney, RouteQuote
+from app.modules.intelligent.models import CityScenario, DemoJourney, RouteQuote
 from app.modules.intelligent.routing import RouteService, ground_distance
 from app.modules.intelligent.schemas import PlaceDTO, PointDTO, RouteDTO
 
@@ -39,8 +39,21 @@ def enabled():
 
 def context(db, user, scenario_id, order_id, *, control=False):
     enabled()
-    row = scene(db, scenario_id, user)
     order = db.get(RideOrder, pk(db, order_id))
+    if scenario_id is None:
+        if user.account.role != "DRIVER":
+            raise BusinessError(403, "FORBIDDEN", "仅接单司机可运行本单")
+        driver = db.get(DriverProfile, order.driver_id) if order and order.driver_id else None
+        if driver is None or driver.account_id != user.account.id:
+            raise BusinessError(404, "RESOURCE_NOT_FOUND", "履约订单不存在")
+        quote = db.get(RouteQuote, order.quote_id)
+        if db.scalar(select(CityScenario.id).where(CityScenario.network_id == quote.network_id)):
+            raise service.conflict(order, "请从原模拟场景继续")
+        run = db.get(DemoJourney, order.id)
+        if not run and (order.status != "ACCEPTED" or driver.busy_order_id != order.id):
+            raise service.conflict(order, "仅在接单后、确认到达前可切换模拟运行")
+        return None, order, {"driver_id": driver.id, "account_id": driver.account_id, "simulated": False}
+    row = scene(db, scenario_id, user)
     if order is None or db.get(RouteQuote, order.quote_id).network_id != row.network_id:
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "场景订单不存在")
     entry = next((d for d in row.fleet_json if d["driver_id"] == order.driver_id), None)
@@ -75,13 +88,13 @@ def locate(route, distance):
     return PointDTO.model_validate(points[-1].model_dump()), max(0, len(points) - 2)
 
 
-def remaining_route(run):
-    route = RouteDTO.model_validate(run.route_json)
-    position, index = locate(route, run.travelled_m)
-    return route.model_copy(
+def route_progress(route, distance):
+    position, index = locate(route, distance)
+    travelled = [*route.polyline[: index + 1], position] if distance > 0 else []
+    return travelled, route.model_copy(
         update={
             "polyline": [position, *route.polyline[index + 1 :]],
-            "distance_m": max(0, route.distance_m - float(run.travelled_m)),
+            "distance_m": max(0, route.distance_m - float(distance)),
         }
     )
 
@@ -173,6 +186,7 @@ def read(db, user, scenario_id, order_id):
         revision=run.revision if run else 0,
         phase=run.phase if run else None,
         route=route,
+        travelled_path=route_progress(route, run.travelled_m)[0] if run else [],
         travelled_m=float(run.travelled_m) if run else 0,
         target_m=float(run.target_m) if run else 0,
         total_m=route.distance_m if route else 0,
@@ -194,21 +208,33 @@ def lock_context(db, user, order_id, entry):
 
 
 def command(db, user, scenario_id, body, key):
-    row, order, entry = context(db, user, scenario_id, body.order_id, control=True)
+    _, order, entry = context(db, user, scenario_id, body.order_id, control=True)
     prepared_route = None
     if body.action == "PREPARE" and not db.get(DemoJourney, order.id):
         if order.status != "ACCEPTED":
             raise service.conflict(order)
         location = db.get(DriverLocation, order.driver_id)
         quote = db.get(RouteQuote, order.quote_id)
+        if not location or location.coord_system != "GCJ02":
+            raise BusinessError(409, "LOCATION_REQUIRED", "请先在司机工作台更新位置，再准备接驾路线")
         origin = PointDTO(
             longitude=float(location.longitude), latitude=float(location.latitude), coord_system="GCJ02"
         )
         target = PointDTO.model_validate(
             {k: quote.locations_json["origin"][k] for k in ("longitude", "latitude", "coord_system")}
         )
-        version = db.get(RouteQuote, order.quote_id).locations_json["route"]["network_version"]
-        if settings.amap_web_service_key:
+        booked_route = quote.locations_json["route"]
+        if origin == target:
+            prepared_route = RouteDTO(
+                source=booked_route["source"],
+                network_version=booked_route.get("network_version"),
+                from_node_id=booked_route.get("from_node_id"),
+                to_node_id=booked_route.get("from_node_id"),
+                edge_ids=[],
+                polyline=[origin, target],
+                distance_m=0,
+            )
+        elif booked_route["source"] == "AMAP":
             db.commit()
             road = amap.driving(MapPoint(**origin.model_dump()), MapPoint(**target.model_dump()))
             prepared_route = RouteDTO(
@@ -217,10 +243,11 @@ def command(db, user, scenario_id, body, key):
                 from_node_id=None,
                 to_node_id=None,
                 edge_ids=[],
-                polyline=road.polyline,
+                polyline=[PointDTO.model_validate(p.model_dump()) for p in road.polyline],
                 distance_m=road.distance_m,
             )
         else:
+            version = booked_route["network_version"]
             _, graph = RouteService.load(db, version)
             source = graph.match_node(version, PlaceDTO(name="司机位置", **origin.model_dump()))
             prepared_route = graph.shortest_path(version, source.node_id, str(quote.from_node_id))
@@ -235,11 +262,11 @@ def command(db, user, scenario_id, body, key):
                 raise service.conflict(current, "演示步骤已变化，请刷新")
             now = utcnow()
             if body.action == "PREPARE":
-                if run or prepared_route is None:
+                if current.status != "ACCEPTED" or run or prepared_route is None:
                     raise service.conflict(current, "接驾已经准备，请刷新后继续")
                 run = DemoJourney(
                     order_id=current.id,
-                    scenario_id=row.id,
+                    scenario_id=scenario_id,
                     phase="PICKUP",
                     route_json=prepared_route.model_dump(mode="json"),
                     travelled_m=0,
@@ -248,6 +275,17 @@ def command(db, user, scenario_id, body, key):
                     updated_at=now,
                 )
                 db.add(run)
+                if scenario_id is None:
+                    current.version += 1
+                    service.emit(
+                        db,
+                        current,
+                        user.account.id,
+                        "DRIVER_SIMULATION",
+                        current.status,
+                        "司机选择按模拟位置运行本单",
+                        occurred_at=now,
+                    )
                 sample_locked(db, current, run, now)
             else:
                 if run is None:

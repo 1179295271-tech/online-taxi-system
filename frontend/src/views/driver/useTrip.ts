@@ -87,8 +87,12 @@ export function useTrip(account: () => string | undefined) {
       if (order.value) {
         result = await getOrder(order.value.id);
       } else {
-        const page = await listOrders({ page: 1, page_size: 20 });
-        const hit = page.items.find((item) => ACTIVE.includes(item.status));
+        const page = await listOrders({ page: 1, page_size: 20, mode: "ALL" });
+        const hit =
+          page.items.find(
+            (item) =>
+              item.status !== "WAIT_PAYMENT" && ACTIVE.includes(item.status),
+          ) ?? page.items.find((item) => item.status === "WAIT_PAYMENT");
         if (hit) result = await getOrder(hit.id);
       }
       if (current !== generation) return;

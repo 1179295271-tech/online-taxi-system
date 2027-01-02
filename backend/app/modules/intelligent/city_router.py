@@ -115,8 +115,11 @@ def mode(request: Request, db: DB, user: User, id: str, body: CityMode):
 
 
 @router.post("/city/scenarios/{id}/quotes", response_model=Result[QuoteDTO], status_code=201)
-def quote(request: Request, db: DB, user: User, id: str, body: QuoteRequest):
-    return ok(request, city.quote(db, city.scene(db, id, user, owner=True), user, body))
+def quote(request: Request, db: DB, user: User, id: str, body: QuoteRequest, preset_route: bool = False):
+    return ok(
+        request,
+        city.quote(db, city.scene(db, id, user, owner=True), user, body, preset_route=preset_route),
+    )
 
 
 @router.post(
@@ -185,6 +188,20 @@ def tick(request: Request, db: DB, user: User, id: str):
 @router.post("/city/scenarios/{id}/respond", response_model=Result[CityState])
 def respond(request: Request, db: DB, user: User, id: str, body: CityRespond, key: Key):
     return ok(request, city.respond(db, city.scene(db, id, user), user, body, key))
+
+
+@router.get("/city/driver-orders/{order_id}/journey", response_model=Result[JourneyDTO])
+def driver_order_journey(request: Request, db: DB, user: User, order_id: str):
+    from app.modules.order import demo_journey
+
+    return ok(request, demo_journey.read(db, user, None, order_id))
+
+
+@router.post("/city/driver-orders/journey-step", response_model=Result[JourneyDTO])
+def driver_order_step(request: Request, db: DB, user: User, body: JourneyStep, key: Key):
+    from app.modules.order import demo_journey
+
+    return ok(request, demo_journey.command(db, user, None, body, key))
 
 
 @router.get(

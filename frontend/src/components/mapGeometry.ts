@@ -34,6 +34,9 @@ export function samePoint(a: Point | undefined, b: Point | undefined) {
 }
 
 // Web Mercator 仅用于把 GCJ02 点映射到地图画布，不计算距离、时长或价格。
+// 高德静态图（scale=1）在 zoom=z 时的世界像素宽度为 512 × 2^z。
+const AMAP_BASE_PIXELS = 512;
+
 function world(p: Point) {
   const lat = Math.max(-85.05112878, Math.min(85.05112878, p.latitude));
   return {
@@ -77,7 +80,7 @@ export function viewport(
         Math.min(
           (width * 0.76) / (right - left),
           (height * 0.675) / (bottom - top),
-        ) / 256,
+        ) / AMAP_BASE_PIXELS,
       ),
     ),
   );
@@ -88,7 +91,7 @@ export function viewport(
 // The same projection drives both the provider image and interactive overlays.
 export function camera(center: Point, zoom: number, width = 640, height = 400) {
   const mid = world(center);
-  const scale = 256 * 2 ** zoom;
+  const scale = AMAP_BASE_PIXELS * 2 ** zoom;
   return {
     center,
     zoom,

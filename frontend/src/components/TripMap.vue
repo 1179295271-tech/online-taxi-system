@@ -13,7 +13,9 @@ import MapVehicle from "./MapVehicle.vue";
 const props = defineProps<{
   origin?: Point;
   destination?: Point;
+  pickupOnly?: boolean;
   route?: Point[];
+  travelledPaths?: Point[][];
   reference?: Point[];
   stops?: MapStop[];
   selecting?: "起点" | "终点";
@@ -28,6 +30,9 @@ const props = defineProps<{
   position?: Point;
   positionStale?: boolean;
   cameraKey?: string;
+  followVehicle?: boolean;
+  cityCenter?: Point;
+  cityLabel?: string;
 }>();
 const emit = defineEmits<{ pick: [stop: MapStop]; point: [point: Point] }>();
 const auth = useAuth();
@@ -68,7 +73,9 @@ const fitted = computed(() =>
       ...(compact.value ? (props.stops ?? []) : []),
       ...(props.origin ? [props.origin] : []),
       ...(props.destination ? [props.destination] : []),
+      ...(props.position ? [props.position] : []),
       ...(props.route ?? []),
+      ...(props.travelledPaths ?? []).flat(),
       ...(props.reference ?? []),
       ...(props.drivers?.length && !props.origin
         ? [...(props.stops ?? []), ...props.drivers.map((d) => d.position)]
@@ -80,14 +87,16 @@ const fitted = computed(() =>
   ),
 );
 const initialFrame = computed(() =>
-  props.origin && !props.destination
+  props.origin && !props.destination && !props.pickupOnly
     ? camera(
         props.origin,
         props.immersive ? 15 : fitted.value.zoom,
         size.value.width,
         size.value.height,
       )
-    : fitted.value,
+    : props.cityCenter && !props.origin && !props.destination
+      ? camera(props.cityCenter, 13, size.value.width, size.value.height)
+      : fitted.value,
 );
 const stableFrame = useMapFrame(initialFrame, () => props.cameraKey);
 const navigation = useMapNavigation(stableFrame);
@@ -113,8 +122,14 @@ const frames = new Map<
   { url: string; frame: ReturnType<typeof camera> }
 >();
 let sequence = 0;
+const retryCount = ref(0);
+function retryMap() {
+  if (loading.value) return;
+  online.value = true;
+  retryCount.value++;
+}
 watch(
-  [bounds, dragging],
+  [bounds, dragging, retryCount],
   ([key, moving], _, onCleanup) => {
     const current = ++sequence;
     let cancelled = false;
@@ -209,8 +224,39 @@ onUnmounted(() => {
 watch(
   () =>
     props.cameraKey ??
-    JSON.stringify([props.origin, props.destination, props.route]),
+    JSON.stringify([
+      props.origin,
+      props.destination,
+      props.route,
+      props.cityCenter,
+    ]),
   () => navigation.reset(),
+);
+const following = ref(true);
+watch(
+  () => props.cameraKey,
+  () => {
+    following.value = true;
+  },
+);
+watch(
+  [
+    () => props.cameraKey,
+    () => props.position,
+    () => props.positionStale,
+    following,
+  ],
+  () => {
+    if (
+      props.followVehicle &&
+      following.value &&
+      props.position &&
+      !props.positionStale &&
+      !dragging.value
+    )
+      navigation.centerOn(props.position);
+  },
+  { immediate: true },
 );
 let suppressClick = false;
 function local(event: { clientX: number; clientY: number }) {
@@ -230,6 +276,7 @@ function pointerMove(event: PointerEvent) {
 }
 function pointerEnd(event: PointerEvent) {
   suppressClick = navigation.end(event.pointerId);
+  if (suppressClick && props.followVehicle) following.value = false;
   if (mapElement.value?.hasPointerCapture(event.pointerId))
     mapElement.value.releasePointerCapture(event.pointerId);
 }
@@ -243,9 +290,13 @@ function zoomBy(delta: number) {
   navigation.zoomBy(delta);
 }
 function recenter() {
-  navigation.reset(props.origin);
+  if (props.followVehicle && props.position) {
+    following.value = true;
+    navigation.centerOn(props.position);
+  } else navigation.reset(props.origin);
 }
-defineExpose({ recenter });
+const canPick = computed(() => !!image.value);
+defineExpose({ recenter, canPick });
 watch(
   () => props.autoLoad,
   (value) => {
@@ -274,15 +325,23 @@ function pick(event: MouseEvent) {
     suppressClick = false;
     return;
   }
-  if ((!image.value && !props.drivers) || !props.selecting) return;
-  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  emit(
-    "point",
-    view.value.point(
-      (size.value.width * (event.clientX - box.left)) / box.width,
-      (size.value.height * (event.clientY - box.top)) / box.height,
-    ),
-  );
+  if ((!image.value && (!props.drivers || props.cityLabel)) || !props.selecting)
+    return;
+  const { x, y } = local(event);
+  const point = view.value.point(x, y);
+  // 缓存底图平移后可能只覆盖部分窗口，空白区域没有可供乘客核对的地点。
+  if (image.value && loadedFrame.value) {
+    const frame = loadedFrame.value;
+    const pixel = frame.pixel(point);
+    if (
+      pixel.x < 0 ||
+      pixel.y < 0 ||
+      pixel.x >= frame.width ||
+      pixel.y >= frame.height
+    )
+      return;
+  }
+  emit("point", point);
 }
 const pins = computed(() =>
   (props.immersive
@@ -297,7 +356,12 @@ const pins = computed(() =>
 );
 const markers = computed(() =>
   [props.origin, props.destination].map((p, i) =>
-    p ? { ...view.value.pixel(p), label: i ? "终" : "起" } : null,
+    p
+      ? {
+          ...view.value.pixel(p),
+          label: i ? "终" : props.pickupOnly ? "上车点" : "起",
+        }
+      : null,
   ),
 );
 const streetPins = computed(() =>
@@ -325,7 +389,12 @@ const streetPins = computed(() =>
   <div
     ref="mapElement"
     class="map"
-    :class="{ interactive: image && selecting, immersive, dragging }"
+    :class="{
+      interactive: image && selecting,
+      immersive,
+      dragging,
+      'coordinate-backdrop': !!cityLabel && !image,
+    }"
     @pointerdown="pointerDown"
     @pointermove="pointerMove"
     @pointerup="pointerEnd"
@@ -345,8 +414,12 @@ const streetPins = computed(() =>
       alt="高德地图"
       @error="fallback"
     />
-    <svg :viewBox="`0 0 ${size.width} ${size.height}`" aria-hidden="true">
-      <g v-if="!image">
+    <svg
+      :viewBox="`0 0 ${size.width} ${size.height}`"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <g v-if="!image && !cityLabel">
         <defs>
           <pattern
             id="blocks"
@@ -418,6 +491,17 @@ const streetPins = computed(() =>
         stroke-linejoin="round"
       />
       <polyline
+        v-for="(segment, index) in travelledPaths"
+        :key="index"
+        :points="path(segment)"
+        fill="none"
+        stroke="#92d5a5"
+        stroke-width="7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-label="已行驶路段"
+      />
+      <polyline
         v-if="reference?.length"
         :points="path(reference)"
         fill="none"
@@ -425,31 +509,25 @@ const streetPins = computed(() =>
         stroke-width="4"
         stroke-dasharray="10 7"
       />
-      <g v-if="!compact || immersive">
-        <template v-for="(marker, i) in markers" :key="i">
-          <g
-            v-if="marker"
-            :transform="'translate(' + marker.x + ' ' + marker.y + ')'"
-          >
-            <circle
-              r="19"
-              :fill="i ? '#a45214' : '#106451'"
-              stroke="white"
-              stroke-width="3"
-            />
-            <text
-              y="7"
-              fill="white"
-              font-size="21"
-              font-weight="bold"
-              text-anchor="middle"
-            >
-              {{ marker.label }}
-            </text>
-          </g>
-        </template>
-      </g>
     </svg>
+    <template v-if="!compact || immersive">
+      <template v-for="marker in markers" :key="marker?.label">
+        <span
+          v-if="marker"
+          class="endpoint-marker"
+          :class="{ destination: marker.label === '终', pickup: pickupOnly }"
+          :style="{
+            left: (marker.x / size.width) * 100 + '%',
+            top: (marker.y / size.height) * 100 + '%',
+          }"
+          :aria-label="
+            pickupOnly ? '上车点' : marker.label === '起' ? '起点' : '终点'
+          "
+          >{{ marker.label }}</span
+        >
+      </template>
+    </template>
+    <slot name="overlay" />
     <MapVehicle
       v-if="position"
       :position="position"
@@ -478,11 +556,41 @@ const streetPins = computed(() =>
         @click="zoomBy(-1)"
       >
         −</button
-      ><button aria-label="回到上车点" @click="recenter">◎</button>
+      ><button
+        :aria-label="followVehicle ? '跟随车辆' : '回到上车点'"
+        :title="followVehicle ? '跟随车辆' : '回到上车点'"
+        @click="recenter"
+      >
+        ◎
+      </button>
     </div>
-    <span v-if="loading || failed" class="map-loading-note" role="status">{{
-      loading ? "正在更新地图…" : "底图加载失败，当前标记仍可浏览"
-    }}</span>
+    <div
+      v-if="cityLabel && !image && !origin && !destination"
+      class="map-empty"
+      role="status"
+    >
+      <span class="map-compass" aria-hidden="true">⌖</span>
+      <b>{{ cityLabel }}</b>
+      <span>{{
+        loading ? "正在加载城市地图…" : "底图暂不可用，可从常用地址或坐标选点"
+      }}</span>
+      <button
+        v-if="failed && !loading"
+        class="map-retry"
+        @pointerdown.stop
+        @click.stop="retryMap"
+      >
+        重新加载底图
+      </button>
+    </div>
+    <span
+      v-if="
+        (loading || failed) && !(cityLabel && !image && !origin && !destination)
+      "
+      class="map-loading-note"
+      role="status"
+      >{{ loading ? "正在更新地图…" : "底图加载失败，当前标记仍可浏览" }}</span
+    >
     <MapVehicle
       v-for="car in drivers"
       :key="car.id"
@@ -581,6 +689,43 @@ const streetPins = computed(() =>
   touch-action: none;
   user-select: none;
   cursor: grab;
+}
+.endpoint-marker {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #106451;
+  color: white;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1;
+  box-shadow: 0 1px 4px #14372840;
+}
+.endpoint-marker.pickup {
+  width: auto;
+  padding: 0 6px;
+  border-radius: 6px;
+  transform: translate(-50%, calc(-100% - 12px));
+}
+.endpoint-marker.pickup::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 4px);
+  border: 4px solid transparent;
+  border-top-color: #106451;
+}
+.endpoint-marker.destination {
+  background: #a45214;
 }
 .map.immersive {
   height: 100%;
@@ -750,5 +895,65 @@ const streetPins = computed(() =>
   background: #edf4f0;
   border-radius: 8px;
   margin-left: 4px;
+}
+
+.map.coordinate-backdrop {
+  background-color: #eef3ef;
+  background-image:
+    linear-gradient(90deg, #c3d4c552 1px, transparent 1px),
+    linear-gradient(#c3d4c552 1px, transparent 1px),
+    radial-gradient(ellipse at 74% 40%, #fbfaf3 0%, #edf4ee 46%, #e1ece7 100%);
+  background-size:
+    38px 38px,
+    38px 38px,
+    100% 100%;
+}
+.map-empty {
+  position: absolute;
+  pointer-events: none;
+  left: 69%;
+  top: 43%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  color: #53685f;
+}
+.map-empty b {
+  font-size: 19px;
+  color: #334b40;
+}
+.map-empty > span:not(.map-compass) {
+  font-size: 12px;
+}
+.map-retry {
+  pointer-events: auto;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: #3f6654;
+  background: #ffffffeb;
+  border: 1px solid #ccdcd1;
+  border-radius: 8px;
+}
+.map-compass {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid #d4dfd8;
+  box-shadow: 0 0 0 12px #ecf2eb;
+  font-size: 32px;
+  color: #648675;
+  margin-bottom: 8px;
+}
+@media (max-width: 760px) {
+  .map-empty {
+    left: 50%;
+    top: 47%;
+    width: 70%;
+  }
 }
 </style>

@@ -127,7 +127,7 @@ export interface components {
          * EtaMethod
          * @enum {string}
          */
-        EtaMethod: "AMAP" | "RF" | "HISTORICAL" | "UNAVAILABLE";
+        EtaMethod: "JOURNEY_SPEED" | "JOURNEY_TRAFFIC" | "AMAP" | "RF" | "HISTORICAL" | "UNAVAILABLE";
         /** FareDTO */
         FareDTO: {
             /** Base */
@@ -229,6 +229,11 @@ export interface components {
             /** Display Status */
             display_status: string;
             driver: components["schemas"]["DriverDTO"] | null;
+            /**
+             * Driver Simulation
+             * @default false
+             */
+            driver_simulation: boolean;
             /** Ended At */
             ended_at: string | null;
             /**
@@ -275,6 +280,11 @@ export interface components {
              * @enum {string}
              */
             review_status: "NOT_AVAILABLE" | "AVAILABLE" | "SUBMITTED";
+            /**
+             * Scenario Id
+             * @default null
+             */
+            scenario_id: string | null;
             service_eta: components["schemas"]["EtaDTO"];
             service_route: components["schemas"]["RouteDTO"];
             /**

@@ -27,7 +27,7 @@ export function quoteBody(
   };
 }
 
-function validate(
+function validateQuote(
   offer: Offer,
   request: QuoteRequest,
   provider: "SELF_DIJKSTRA" | "AMAP",
@@ -97,6 +97,27 @@ function failure(error: unknown) {
   return detail?.message || "暂时无法获取正式报价，请稍后重试。";
 }
 
+export async function resolveQuote(
+  body: QuoteRequest,
+  provider: "SELF_DIJKSTRA" | "AMAP",
+  replacement?: Offer | null,
+) {
+  let result: Offer;
+  let replaced = replacement !== undefined;
+  try {
+    result = replacement ?? (await createQuote(body, provider));
+  } catch (e) {
+    const detail: components["schemas"]["QuoteChangedError"] | undefined =
+      isAxiosError(e) ? e.response?.data?.error : undefined;
+    if (detail?.code !== "QUOTE_CHANGED" || !detail.details?.replacement_quote)
+      throw e;
+    result = detail.details.replacement_quote;
+    replaced = true;
+  }
+  validateQuote(result, body, provider);
+  return { result, replaced };
+}
+
 export function useQuote(provider: "SELF_DIJKSTRA" | "AMAP" = "SELF_DIJKSTRA") {
   const offer = shallowRef<Offer>(),
     loading = ref(false),
@@ -136,23 +157,12 @@ export function useQuote(provider: "SELF_DIJKSTRA" | "AMAP" = "SELF_DIJKSTRA") {
     error.value = change.value = confirmedId.value = "";
     offer.value = undefined;
     try {
-      let result: Offer;
-      let replaced = replacement !== undefined;
-      try {
-        result = replacement ?? (await createQuote(body, provider));
-      } catch (e) {
-        const detail: components["schemas"]["QuoteChangedError"] | undefined =
-          isAxiosError(e) ? e.response?.data?.error : undefined;
-        if (
-          detail?.code !== "QUOTE_CHANGED" ||
-          !detail.details?.replacement_quote
-        )
-          throw e;
-        result = detail.details.replacement_quote;
-        replaced = true;
-      }
+      const { result, replaced } = await resolveQuote(
+        body,
+        provider,
+        replacement,
+      );
       if (current !== version) return;
-      validate(result, body, provider);
       change.value = quoteChange(previous, result, replaced);
       offer.value = previous = result;
       tick();

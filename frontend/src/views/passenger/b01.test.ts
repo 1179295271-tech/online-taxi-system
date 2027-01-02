@@ -15,7 +15,12 @@ import {
   unavailable,
   vehicles,
 } from "./fixtures";
-import { etaDisplay, pageNumber, reservationMessage } from "./trip";
+import {
+  deliveryEstimate,
+  etaDisplay,
+  pageNumber,
+  reservationMessage,
+} from "./trip";
 import { useQuery } from "./useQuery";
 
 vi.mock("../../api/http", () => ({ get: vi.fn() }));
@@ -42,6 +47,16 @@ describe("B01 乘客页面", () => {
     expect(redirect(undefined, path, restricted)).toBe("/login");
     expect(redirect("ADMIN", path, restricted)).toBe("/admin");
     expect(redirect("DRIVER", path, restricted)).toBe("/driver");
+  });
+  it.each([
+    ["/passenger/book", "/passenger"],
+    ["/passenger/simulation", "/passenger"],
+    ["/passenger/simulator", "/passenger"],
+    ["/passenger/book-reservation", "/passenger?trip=reservation"],
+    ["/passenger/reservation", "/passenger?trip=reservation"],
+  ])("旧地址 %s 保留对应叫车方式", async (from, target) => {
+    await router.push(from);
+    expect(router.currentRoute.value.fullPath).toBe(target);
   });
   it("定位被拒绝时提示手选，无定位能力时也能降级", async () => {
     vi.stubGlobal("navigator", {
@@ -167,6 +182,36 @@ describe("B01 乘客页面", () => {
       reason: "EXPIRED",
       replacement_quote: null,
     });
+  });
+  it("送达与接驾分开，履约期间缺少实时估算时不显示下单时刻", () => {
+    const booked = sampleOrder.service_eta;
+    const live = { ...booked, duration_s: 120 };
+    expect(deliveryEstimate("IN_TRIP", booked, live)).toMatchObject({
+      minutes: 2,
+      basis: "剩余行程",
+    });
+    expect(deliveryEstimate("ACCEPTED", booked, live)?.basis).toBe(
+      "含接驾和载客时间",
+    );
+    expect(deliveryEstimate("ARRIVED", booked, live)?.basis).toBe(
+      "按现在上车出发",
+    );
+    expect(
+      deliveryEstimate("IN_TRIP", booked, { ...live, segment_type: "PICKUP" }),
+    ).toBeNull();
+    expect(
+      deliveryEstimate("IN_TRIP", booked, { ...live, method: "JOURNEY_SPEED" })
+        ?.source,
+    ).toContain("无完整实时路况");
+    expect(
+      deliveryEstimate("IN_TRIP", booked, {
+        ...live,
+        method: "JOURNEY_TRAFFIC",
+      })?.source,
+    ).toContain("当前行驶速度与高德路况");
+    expect(deliveryEstimate("IN_TRIP", booked, null)).toBeNull();
+    expect(deliveryEstimate("DISPATCHING", booked)?.basis).toBe("下单时预计");
+    expect(deliveryEstimate("CANCELLED", null, live)).toBeNull();
   });
   it("接驾与送达分别显示，缺失时间不能误报为零分钟", () => {
     expect(

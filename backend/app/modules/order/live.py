@@ -5,7 +5,8 @@ from itertools import pairwise
 from math import cos, radians
 from typing import Literal
 
-from pydantic import AwareDatetime
+from pydantic import AwareDatetime, Field
+from sqlalchemy import select
 
 from app.common.contracts import ContractModel, Identifier
 from app.core.config import settings
@@ -16,7 +17,7 @@ from app.modules.driver.models import DriverLocation
 from app.modules.intelligent.models import DemoJourney, RouteQuote
 from app.modules.intelligent.schemas import EtaDTO, PointDTO, RouteDTO, SegmentType
 
-from .models import RideOrder
+from .models import RideOrder, TripSample
 from .read import aware, owned, pk
 
 
@@ -31,8 +32,38 @@ class LiveGuidance(ContractModel):
     stale: bool
     route: RouteDTO | None
     eta: EtaDTO | None
+    delivery_eta: EtaDTO | None = None
+    travelled_paths: list[list[PointDTO]] = Field(default_factory=list)
     deviation_m: float | None
     message: str
+
+
+def observed_paths(db, order_id):
+    rows = db.execute(
+        select(
+            TripSample.longitude,
+            TripSample.latitude,
+            TripSample.quality,
+            TripSample.source,
+            TripSample.coord_system,
+        )
+        .where(TripSample.order_id == order_id)
+        .order_by(TripSample.seq_no)
+    )
+    paths = []
+    current = []
+    for lon, lat, quality, source, coords in rows:
+        if quality != "VALID" or source != "REAL" or coords != "GCJ02":
+            if len(current) > 1:
+                paths.append(current)
+            current = []
+            continue
+        point = PointDTO(longitude=float(lon), latitude=float(lat), coord_system=coords)
+        if not current or current[-1] != point:
+            current.append(point)
+    if len(current) > 1:
+        paths.append(current)
+    return paths
 
 
 def distance_to_route(point, points):
@@ -50,8 +81,65 @@ def distance_to_route(point, points):
     return round(best, 1)
 
 
-def guidance(db, user, identity):
-    order = owned(db, user.account, db.get(RideOrder, pk(db, identity)))
+def road_eta(segment: SegmentType, duration: float, departure: datetime, updated: datetime) -> EtaDTO:
+    return EtaDTO(
+        segment_type=segment,
+        duration_s=duration,
+        estimated_arrival_at=departure + timedelta(seconds=duration),
+        method="AMAP",
+        model_version=None,
+        updated_at=updated,
+    )
+
+
+def demo_estimate(result, legs, speed, departure):
+    """Price and geometry stay locked. Refresh the road pace per leg via the 30 s provider cache."""
+    elapsed = 0.0
+    traffic = True
+    updated = result.position_at
+    for segment, route, metres in legs:
+        duration = metres / speed
+        if metres > 0:
+            try:
+                if not settings.amap_web_service_key or len(route.polyline) < 2:
+                    raise amap.unavailable()
+                road = amap.driving(
+                    MapPoint(**route.polyline[0].model_dump()),
+                    MapPoint(**route.polyline[-1].model_dump()),
+                    avoid_congestion=True,
+                )
+                if road.distance_m <= 0 or road.duration_s <= 0:
+                    raise amap.unavailable()
+                duration = max(duration, metres * road.duration_s / road.distance_m)
+                updated = min(updated, road.updated_at)
+            except BusinessError:
+                traffic = False
+        elapsed += duration
+        estimate = EtaDTO(
+            segment_type=segment,
+            duration_s=elapsed,
+            estimated_arrival_at=departure + timedelta(seconds=elapsed),
+            method="JOURNEY_TRAFFIC" if traffic else "JOURNEY_SPEED",
+            model_version=None,
+            updated_at=updated,
+        )
+        if segment == result.stage:
+            result.eta = estimate
+        if segment == "SERVICE":
+            result.delivery_eta = estimate
+
+
+def guidance_order(db, user, identity, scenario_id):
+    if scenario_id is not None:
+        from .demo_journey import context
+
+        _, order, _ = context(db, user, scenario_id, identity, control=True)
+        return order
+    return owned(db, user.account, db.get(RideOrder, pk(db, identity), populate_existing=True))
+
+
+def guidance(db, user, identity, scenario_id=None):
+    order = guidance_order(db, user, identity, scenario_id)
     snapshot = db.get(RouteQuote, order.quote_id).locations_json
     stage = (
         "PICKUP"
@@ -106,23 +194,45 @@ def guidance(db, user, identity):
             for k in ("longitude", "latitude", "coord_system")
         }
     )
+    destination = PointDTO.model_validate(
+        {k: snapshot["destination"][k] for k in ("longitude", "latitude", "coord_system")}
+    )
     if stage == "SERVICE" and position:
         result.deviation_m = distance_to_route(
             position, RouteDTO.model_validate(snapshot["route"]).polyline
         )
     demo = db.get(DemoJourney, order.id) if settings.app_env != "production" else None
     if demo and stage is not None and result.position_source == "SIMULATED":
-        from .demo_journey import remaining_route
+        from .demo_journey import SPEED, route_progress
 
-        if not stale:
-            result.route = remaining_route(demo)
-        result.message = (
-            "分步演示 · 模拟车辆沿已确认路线移动；暂停时停靠，下一步需手动推进。"
-            if not stale
-            else "演示采样已中断，请检查本地订单扫描任务"
-        )
+        full_route = RouteDTO.model_validate(demo.route_json)
+        travelled, remaining = route_progress(full_route, demo.travelled_m)
+        result.travelled_paths = [travelled] if travelled else []
+        legs = []
+        if stale:
+            result.message = "位置采样已中断，等待最新行程位置"
+        else:
+            result.route = remaining
+            if result.status != "ARRIVED":
+                legs.append((stage, full_route, remaining.distance_m))
+            if stage == "PICKUP":
+                onward = RouteDTO.model_validate(snapshot["route"])
+                legs.append(("SERVICE", onward, onward.distance_m))
+            result.message = (
+                "已到上车点，按现在上车估算"
+                if result.status == "ARRIVED"
+                else "已到目的地，等待司机确认送达"
+                if stage == "SERVICE" and remaining.distance_m < 0.01
+                else "车辆正在行驶"
+                if demo.target_m > demo.travelled_m
+                else "车辆已停靠，按现在继续行驶估算"
+            )
         db.commit()
-        return result
+        if legs:
+            demo_estimate(result, legs, float(SPEED), now)
+        return check_current(db, user, identity, result, scenario_id)
+    if stage == "SERVICE" and not demo:
+        result.travelled_paths = observed_paths(db, order.id)
     # Release the authentication/read transaction before provider network calls.
     db.commit()
     if stage is None or stale:
@@ -134,36 +244,68 @@ def guidance(db, user, identity):
         result.message = "地图服务未配置，暂无法计算实时接驾/剩余路线"
         return result
     try:
-        driving = amap.driving(MapPoint(**position.model_dump()), MapPoint(**target.model_dump()))
-        result.route = RouteDTO(
-            source="AMAP",
-            network_version=None,
-            from_node_id=None,
-            to_node_id=None,
-            edge_ids=[],
-            polyline=driving.polyline,
-            distance_m=driving.distance_m,
+        real = result.position_source == "REAL"
+        arrived = result.status == "ARRIVED"
+        start = target if arrived else position
+        end = destination if arrived else target
+        if end.coord_system != "GCJ02":
+            raise amap.unavailable()
+        driving = amap.driving(
+            MapPoint(**start.model_dump()), MapPoint(**end.model_dump()), avoid_congestion=real
         )
-        result.eta = EtaDTO(
-            segment_type=SegmentType(stage),
-            duration_s=driving.duration_s,
-            estimated_arrival_at=datetime.now(UTC) + timedelta(seconds=driving.duration_s),
-            method="AMAP",
-            model_version=None,
-            updated_at=driving.updated_at,
-        )
+        if not arrived:
+            result.route = RouteDTO(
+                source="AMAP",
+                network_version=None,
+                from_node_id=None,
+                to_node_id=None,
+                edge_ids=[],
+                polyline=[PointDTO.model_validate(point.model_dump()) for point in driving.polyline],
+                distance_m=driving.distance_m,
+            )
+            result.eta = road_eta(SegmentType(stage), driving.duration_s, now, driving.updated_at)
+        if real:
+            if result.status == "ACCEPTED" and destination.coord_system == "GCJ02":
+                try:
+                    onward = amap.driving(
+                        MapPoint(**target.model_dump()),
+                        MapPoint(**destination.model_dump()),
+                        avoid_congestion=True,
+                    )
+                except BusinessError:
+                    pass  # The independently available pickup ETA remains useful.
+                else:
+                    result.delivery_eta = road_eta(
+                        SegmentType.SERVICE,
+                        driving.duration_s + onward.duration_s,
+                        now,
+                        min(driving.updated_at, onward.updated_at),
+                    )
+            elif arrived or stage == "SERVICE":
+                result.delivery_eta = road_eta(
+                    SegmentType.SERVICE, driving.duration_s, now, driving.updated_at
+                )
         result.message = ("模拟位置 · " if result.position_source == "SIMULATED" else "") + (
-            "司机预计到达上车点" if stage == "PICKUP" else "按当前位置更新预计送达"
+            "司机已到达上车点"
+            if arrived
+            else "司机预计到达上车点"
+            if stage == "PICKUP"
+            else "按当前位置更新预计送达"
         )
         if result.deviation_m is not None and result.deviation_m > 200:
             result.message += "；当前位置偏离原路线，已重新规划，请核对行程"
     except BusinessError:
         result.message = "实时道路路线暂不可用，保留原行程；请稍后刷新"
+    return check_current(db, user, identity, result, scenario_id)
+
+
+def check_current(db, user, identity, result, scenario_id):
     # A cancellation/end during the external request invalidates this response.
     db.expire_all()
-    latest = owned(db, user.account, db.get(RideOrder, pk(db, identity), populate_existing=True))
+    latest = guidance_order(db, user, identity, scenario_id)
     if latest.version != result.order_version:
-        result.route = result.eta = None
+        result.route = result.eta = result.delivery_eta = None
+        result.travelled_paths = []
         result.position = result.position_at = result.position_source = None
         result.stale = True
         result.deviation_m = None
@@ -173,6 +315,6 @@ def guidance(db, user, identity):
         result.message = "订单状态已更新，请刷新行程"
     elif result.position_at and (datetime.now(UTC) - result.position_at).total_seconds() > 15:
         result.stale = True
-        result.route = result.eta = None
+        result.route = result.eta = result.delivery_eta = None
         result.message = "司机位置已过期，等待最新位置"
     return result

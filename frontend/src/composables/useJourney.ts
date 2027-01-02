@@ -4,7 +4,10 @@ import type { Types } from "../api/http";
 
 export type JourneyAction = Types["JourneyStep"]["action"];
 type Pending = { body: Types["JourneyStep"]; key: string };
-export function useJourney(scene: () => string, order: () => string) {
+export function useJourney(
+  scene: () => string | undefined,
+  order: () => string,
+) {
   const data = ref<Types["JourneyDTO"]>(),
     busy = ref(false),
     error = ref(""),
@@ -40,15 +43,7 @@ export function useJourney(scene: () => string, order: () => string) {
   }
   async function load() {
     clearTimeout(timer);
-    if (
-      !alive ||
-      loading ||
-      busy.value ||
-      !scene() ||
-      !order() ||
-      document.hidden
-    )
-      return;
+    if (!alive || loading || busy.value || !order() || document.hidden) return;
     loading = true;
     const current = generation,
       id = scene(),

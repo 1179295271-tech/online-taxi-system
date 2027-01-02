@@ -20,6 +20,7 @@ class JourneyDTO(ContractModel):
     revision: int
     phase: Literal["PICKUP", "SERVICE"] | None
     route: RouteDTO | None
+    travelled_path: list[PointDTO] = Field(default_factory=list)
     travelled_m: float
     target_m: float
     total_m: float

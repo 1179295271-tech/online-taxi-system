@@ -20,7 +20,14 @@ export function deviceLocation(maximumAge = 0): ReturnType<MapPort["locate"]> {
 }
 
 export function locationError(error: unknown) {
-  return (error as GeolocationPositionError | null)?.code === 1
-    ? "定位权限已拒绝，请手动选择上车点。"
-    : "暂时无法定位，请手动选择上车点。";
+  switch ((error as GeolocationPositionError | null)?.code) {
+    case 1:
+      return "定位权限已拒绝，请手动选择上车点，或在浏览器网站权限中允许定位。";
+    case 2:
+      return "设备暂未提供位置，请检查系统定位服务或手动选择上车点。";
+    case 3:
+      return "定位超时，请重试或手动选择上车点。";
+    default:
+      return "当前无法获取设备位置，请手动选择上车点。";
+  }
 }

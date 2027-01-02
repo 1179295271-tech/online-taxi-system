@@ -19,18 +19,31 @@ export const cityApi = {
   automatic: (id: string, automatic: boolean) =>
     post<CityState>(path(id) + "/automatic", { automatic }),
   tick: (id: string) => post<CityState>(path(id) + "/tick"),
-  quote: (id: string, body: Types["QuoteRequest"]) =>
-    post<Types["QuoteDTO"]>(path(id) + "/quotes", body),
+  quote: (id: string, body: Types["QuoteRequest"], presetRoute = false) =>
+    post<Types["QuoteDTO"]>(
+      path(id) + "/quotes" + (presetRoute ? "?preset_route=true" : ""),
+      body,
+    ),
   book: (id: string, body: Types["CreateOrderRequest"], key: string) =>
     post<Types["OrderDTO"]>(path(id) + "/orders", body, key),
   respond: (id: string, body: Types["CityRespond"], key: string) =>
     post<CityState>(path(id) + "/respond", body, key),
-  journey: (id: string, orderId: string) =>
+  journey: (id: string | undefined, orderId: string) =>
     get<Types["JourneyDTO"]>(
-      path(id) + "/journeys/" + encodeURIComponent(orderId),
+      id
+        ? path(id) + "/journeys/" + encodeURIComponent(orderId)
+        : "/city/driver-orders/" + encodeURIComponent(orderId) + "/journey",
     ),
-  journeyStep: (id: string, body: Types["JourneyStep"], key: string) =>
-    post<Types["JourneyDTO"]>(path(id) + "/journey-step", body, key),
+  journeyStep: (
+    id: string | undefined,
+    body: Types["JourneyStep"],
+    key: string,
+  ) =>
+    post<Types["JourneyDTO"]>(
+      id ? path(id) + "/journey-step" : "/city/driver-orders/journey-step",
+      body,
+      key,
+    ),
 };
 
 // GCJ02 city centres for offline selection. Other cities resolve through AMap.

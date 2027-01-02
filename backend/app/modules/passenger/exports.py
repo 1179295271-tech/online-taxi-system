@@ -11,13 +11,13 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.http import BusinessError
 from app.modules.auth.schemas import Role
 from app.modules.auth.service import IdentityService, Principal
 from app.modules.order.models import RideOrder
+from app.modules.order.modes import simulated_order_ids
 from app.modules.order.read import DISPLAY, authorized_orders, aware
 from app.modules.order.schemas import OrderType
 
@@ -103,16 +103,13 @@ def export_orders(db: Session, user: Principal, filters: ExportQuery) -> bytes:
         from_at=filters.from_at,
         to_at=filters.to_at,
     )
-    from app.modules.intelligent.models import CityScenario, RouteQuote
 
-    scene_quotes = select(RouteQuote.id).where(
-        RouteQuote.network_id.in_(select(CityScenario.network_id))
-    )
+    scene_orders = simulated_order_ids()
     if filters.mode != "ALL":
         query = query.where(
-            RideOrder.quote_id.in_(scene_quotes)
+            RideOrder.id.in_(scene_orders)
             if filters.mode == "SIMULATION"
-            else ~RideOrder.quote_id.in_(scene_quotes)
+            else ~RideOrder.id.in_(scene_orders)
         )
     # Take one bounded snapshot instead of counting or loading full order details per row.
     result = db.execute(
@@ -122,6 +119,7 @@ def export_orders(db: Session, user: Principal, filters: ExportQuery) -> bytes:
             RideOrder.order_type,
             RideOrder.status,
             RideOrder.actual_fare,
+            RideOrder.id.in_(scene_orders).label("is_example"),
         )
         .order_by(RideOrder.id.desc())
         .limit(LIMIT + 1)
@@ -132,7 +130,8 @@ def export_orders(db: Session, user: Principal, filters: ExportQuery) -> bytes:
         (
             r.order_no,
             aware(r.created_at).astimezone(ZONE).strftime("%Y-%m-%d %H:%M:%S"),
-            "预约" if r.order_type == OrderType.RESERVATION else "即时",
+            ("预约" if r.order_type == OrderType.RESERVATION else "即时")
+            + (" · 示例" if r.is_example else ""),
             DISPLAY[r.status],
             format(r.actual_fare, ".2f") if r.actual_fare is not None else "",
         )

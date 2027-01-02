@@ -395,7 +395,7 @@ export interface components {
          * TicketType
          * @enum {string}
          */
-        TicketType: "COMPLAINT" | "NO_SHOW" | "APPEAL" | "TERMINATE";
+        TicketType: "REFUND" | "COMPLAINT" | "NO_SHOW" | "APPEAL" | "TERMINATE";
         /** VehicleInput */
         VehicleInput: {
             /** Plate No */

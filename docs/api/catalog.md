@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共111项操作。每项仅一名后端负责人，页面调用方单列。
+共113项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -119,6 +119,8 @@
 | API-MODE-01 | `GET /drivers/me/workspace` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
 | API-MODE-02 | `GET /map/nearby-vehicles` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
 | API-MODE-03 | `POST /city/leave` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
+| API-DEMO-03 | `GET /city/driver-orders/{order_id}/journey` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
+| API-DEMO-04 | `POST /city/driver-orders/journey-step` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -357,7 +359,7 @@
 - 操作为`GET /orders`，后端负责人D，调用方B、C。
 - 权限要求为乘客/司机本人。
 - 请求要点为page/page_size/status/order_type/from/to；带时区，创建时间 [from,to)；mode=REAL/SIMULATION/ALL，默认REAL。
-- 返回要点为分页 OrderSummary，按 id 倒序，先按本人归属过滤。
+- 返回要点为分页 OrderSummary，按 id 倒序，先按本人归属过滤。乘客列表使用 mode=ALL，以 is_example 标注示例行程。
 - 主要异常为非法分页/权限。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为设计已有。
@@ -1016,7 +1018,7 @@
 
 - 操作为`POST /city/scenarios/{id}/quotes`，后端负责人D，调用方B、C。
 - 权限要求为开发环境登录司乘，场景所有者或加入司机。
-- 请求要点为QuoteRequest；起终点 GCJ02 地址；配置高德时使用供应商驾车里程与时长。
+- 请求要点为QuoteRequest；起终点 GCJ02 地址；配置高德时使用供应商驾车里程与时长。选择示例路线时传 preset_route=true，按场景教学路网计价。
 - 返回要点为QuoteDTO；路线 source=AMAP 与 ETA method=AMAP，或明确标记的自主模拟结果。
 - 主要异常为403/404 角色归属；422 城市范围/路线不可达；503 高德或计价不可用，不伪造回退报价。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -1156,8 +1158,8 @@
 
 - 操作为`GET /orders/{id}/guidance`，后端负责人D，调用方B、C。
 - 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
-- 请求要点为experience_router.py / order.schemas.py / map_router.py。
-- 返回要点为LiveGuidance。
+- 请求要点为订单 ID；可选 scenario_id 用于已加入该场景的履约司机。
+- 返回要点为LiveGuidance。eta 表示当前路段的预计到达时间，delivery_eta 表示预计送达时间。接驾时计入两段道路耗时，等待上车时按立即出发估算。定位过期时清空对应估时。模拟运行按车速及剩余里程估算，可用时结合高德路况修正（JOURNEY_TRAFFIC），否则标记 JOURNEY_SPEED。travelled_paths 按定位缺口分段返回已驶轨迹。
 - 主要异常为401/403/404/409/422/429/503，按接口适用。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
@@ -1231,3 +1233,23 @@
 - 主要异常为401/403/409/422。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C04](../development/roadmap.md#c04)，当前已有能力，来源为建议补全。
+
+### API-DEMO-03 · 读取本人已接订单的模拟运行进度
+
+- 操作为`GET /city/driver-orders/{order_id}/journey`，后端负责人D，调用方C。
+- 权限要求为开发或测试环境，仅该订单的履约司机。
+- 请求要点为路径参数 order_id。
+- 返回要点为JourneyDTO，travelled_path 表示当前阶段已驶过的路线。
+- 主要异常为401/403/404/409/422/503。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
+
+### API-DEMO-04 · 切换或推进本人已接订单的模拟运行
+
+- 操作为`POST /city/driver-orders/journey-step`，后端负责人D，调用方C。
+- 权限要求为开发或测试环境，仅该订单的履约司机。
+- 请求要点为JourneyStep、订单版本、演示进度版本及幂等键。PREPARE 只允许履约司机在接单后、确认到达前执行，后续步骤沿用同一订单。
+- 返回要点为JourneyDTO，travelled_path 表示当前阶段已驶过的路线。
+- 主要异常为401/403/404/409/422/503。
+- 幂等键需要，expected_version需要。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
