@@ -63,7 +63,7 @@ def run(page, driver, *, dispatch=None):
     result = received.value.json()["data"]
     assert result["total"] == 1 and result["average_score"] == "5.00"
     assert set(result["items"][0]) == {"review_id", "score", "content", "created_at"}
-    expect(driver.get_by_text("5.00", exact=True)).to_be_visible()
+    expect(driver.get_by_text("5.0 / 5.0", exact=True)).to_be_visible()
     expect(driver.get_by_text(content, exact=True)).to_be_visible()
     driver.get_by_text("评分规则").click()
     expect(driver.get_by_text("规则版本 mean-v1")).to_be_visible()

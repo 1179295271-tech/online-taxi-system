@@ -122,7 +122,12 @@ export const sampleOrder: OrderDTO = {
   ended_at: null,
   paid_at: null,
   estimated_end_at: "2027-01-02T08:09:00+08:00",
-  driver: { id: "7", display_name: "陈师傅", phone_masked: "199****0002" },
+  driver: {
+    id: "7",
+    display_name: "陈师傅",
+    phone_masked: "199****0002",
+    average_score: null,
+  },
   vehicle: {
     id: "8",
     vehicle_type_id: quote.vehicle_type_id,

@@ -15,6 +15,8 @@ import {
 import { useOrderDetail } from "./useOrderDetail";
 import ChangeDestination from "./ChangeDestination.vue";
 import SharePanel from "./SharePanel.vue";
+import ReviewForm from "./ReviewForm.vue";
+import { driverRating } from "../../components/driverRating";
 import OrderBill from "./OrderBill.vue";
 import LiveTrip from "../../components/LiveTrip.vue";
 import TripSupport from "../../components/TripSupport.vue";
@@ -72,9 +74,14 @@ const billDialog = ref<HTMLDialogElement>();
 const billOpen = ref(false);
 watch(
   [() => order.value?.id, () => order.value?.status, billDialog],
-  ([, status, dialog]) => {
+  ([id, status, dialog], previous) => {
     if (!dialog) return;
-    if (status === "WAIT_PAYMENT" && !sample.value) {
+    const justPaid =
+      status === "COMPLETED" &&
+      previous?.[0] === id &&
+      previous[1] === "WAIT_PAYMENT" &&
+      order.value?.review_status === "AVAILABLE";
+    if ((status === "WAIT_PAYMENT" || justPaid) && !sample.value) {
       billOpen.value = true;
       if (!dialog.open) dialog.showModal();
     } else {
@@ -175,9 +182,37 @@ const positionAgeText = computed(() => {
         @close="billOpen = false"
       >
         <div class="row">
-          <h2 id="bill-heading">已送达 · 待支付</h2>
-          <button class="link" @click="billDialog?.close()">稍后处理</button>
+          <h2 id="bill-heading">
+            {{
+              order?.status === "COMPLETED"
+                ? "支付成功 · 评价司机"
+                : "已送达 · 待支付"
+            }}
+          </h2>
+          <button class="link" @click="billDialog?.close()">
+            {{
+              order?.status === "COMPLETED"
+                ? order.review_status === "SUBMITTED" || review.confirmed
+                  ? "完成"
+                  : "稍后评价"
+                : "稍后处理"
+            }}
+          </button>
         </div>
+        <template v-if="billOpen && order?.status === 'COMPLETED'">
+          <p
+            v-if="order.review_status === 'SUBMITTED' || review.confirmed"
+            role="status"
+          >
+            匿名评价已提交
+          </p>
+          <ReviewForm
+            v-else-if="order.review_status === 'AVAILABLE'"
+            :review="review"
+            :driver="order.driver?.display_name"
+            :disabled="loading || !!error"
+          />
+        </template>
         <div id="arrived-bill"></div>
       </dialog>
       <Teleport to="#arrived-bill" :disabled="!billOpen" v-if="billDialog">
@@ -185,7 +220,8 @@ const positionAgeText = computed(() => {
           v-if="
             !sample &&
             order &&
-            (order.status === 'WAIT_PAYMENT' || order.status === 'COMPLETED')
+            (order.status === 'WAIT_PAYMENT' ||
+              (order.status === 'COMPLETED' && !billOpen))
           "
           :key="order.id"
           :order="order"
@@ -221,6 +257,7 @@ const positionAgeText = computed(() => {
             data.vehicle.plate_no
           }}</span
           ><br />
+          司机评分 {{ driverRating(data.driver.average_score) }} ·
           {{ data.driver.phone_masked }}
         </dd>
         <dd v-else>暂未分配</dd>

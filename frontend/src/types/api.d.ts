@@ -2264,6 +2264,8 @@ export interface components {
         };
         /** DriverDTO */
         DriverDTO: {
+            /** Average Score */
+            average_score?: string | null;
             /** Display Name */
             display_name: string;
             /** Id */
@@ -2284,6 +2286,8 @@ export interface components {
         DriverProfileDTO: {
             /** Active Vehicle Id */
             active_vehicle_id: string | null;
+            /** Average Score */
+            average_score?: string | null;
             /** Driver Id */
             driver_id: string;
             /** Online */
@@ -2292,6 +2296,8 @@ export interface components {
             qualification_status: components["schemas"]["ReviewStatus"];
             /** Review Summary */
             review_summary: components["schemas"]["MaterialReviewSummary"][];
+            /** Simulation Average Score */
+            simulation_average_score?: string | null;
             /** Vehicles */
             vehicles: components["schemas"]["VehicleSummaryDTO"][];
         };

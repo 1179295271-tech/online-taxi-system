@@ -13,6 +13,7 @@ from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
 from app.modules.intelligent.models import CityScenario, DemoJourney, RouteQuote
 from app.modules.order.modes import simulated_order_ids
 from app.modules.passenger.models import Review
+from app.modules.passenger.ratings import driver_scores
 
 from .models import OrderStatusLog, PaymentRecord, RideOrder, TripSample
 from .schemas import DriverDTO, OrderDTO, OrderStatus, OrderSummary, OrderType, PositionDTO, VehicleDTO
@@ -113,11 +114,10 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
             )
     run = db.get(DemoJourney, order.id)
     driver_simulation = run is not None and run.scenario_id is None
+    scenario_id = db.scalar(select(CityScenario.id).where(CityScenario.network_id == quote.network_id))
     return OrderDTO(
         driver_simulation=driver_simulation,
-        scenario_id=db.scalar(
-            select(CityScenario.id).where(CityScenario.network_id == quote.network_id)
-        ),
+        scenario_id=scenario_id,
         id=str(order.id),
         order_no=order.order_no,
         order_type=order.order_type,
@@ -150,6 +150,7 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
         driver=DriverDTO(
             id=str(driver.id),
             display_name=account.display_name,
+            average_score=driver_scores(db, driver.id).get(driver_simulation or scenario_id is not None),
             phone_masked=account.phone[:3] + "****" + account.phone[-4:],
         )
         if driver

@@ -42,6 +42,7 @@ from app.modules.order.observation import trip_observations
 from app.modules.order.ports import DriverEligibility, EligibilityRequest
 from app.modules.order.read import TRACKED_STATUSES
 from app.modules.order.schemas import OrderStatus, PositionDTO
+from app.modules.passenger.ratings import driver_scores
 
 
 def aware(moment: datetime | None) -> datetime | None:
@@ -127,7 +128,10 @@ def build_profile(db: Session, principal: Principal) -> DriverProfileDTO:
             destination=quote.locations_json["destination"],
             estimated_fare=quote.fare_json["total"],
         )
+    scores = driver_scores(db, profile.id)
     return DriverProfileDTO(
+        average_score=scores.get(False),
+        simulation_average_score=scores.get(True),
         driver_id=str(profile.id),
         qualification_status=profile.qualification_status,
         online=profile.online,

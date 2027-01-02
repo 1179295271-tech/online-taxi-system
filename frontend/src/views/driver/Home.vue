@@ -7,6 +7,7 @@ import { driverInfo, driverWorkspace, hall, setOnline } from "../../api/driver";
 import { acceptOrder, rejectOffer } from "../../api/order";
 import { cityApi } from "../../api/city";
 import TripMap from "../../components/TripMap.vue";
+import { driverRating } from "../../components/driverRating";
 import DriverTracking from "../../components/DriverTracking.vue";
 import { useAuth } from "../../stores/auth";
 import {
@@ -206,6 +207,24 @@ onUnmounted(() => clearInterval(timer));
 <template>
   <div class="driver-desk">
     <h1>司机工作台</h1>
+    <div v-if="info" class="score-links">
+      <RouterLink to="/driver/reviews"
+        >服务评分
+        <strong>{{ driverRating(info.average_score) }}</strong></RouterLink
+      >
+      <RouterLink
+        v-if="
+          info.simulation_average_score ||
+          pairedMember ||
+          workspace?.scenario_id
+        "
+        to="/driver/reviews?mode=SIMULATION"
+        >体验评分
+        <strong>{{
+          driverRating(info.simulation_average_score)
+        }}</strong></RouterLink
+      >
+    </div>
     <p v-if="message" role="status" class="notice">{{ message }}</p>
     <div class="desk-grid">
       <div class="stack">
@@ -481,6 +500,22 @@ onUnmounted(() => clearInterval(timer));
   </div>
 </template>
 <style scoped>
+.score-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 1rem;
+}
+.score-links a {
+  text-decoration: none;
+  color: #425951;
+}
+.score-links strong {
+  margin-left: 0.25rem;
+  color: #195d47;
+  font-variant-numeric: tabular-nums;
+}
+
 .driver-desk {
   --ink: #173f35;
   --muted: #576d64;

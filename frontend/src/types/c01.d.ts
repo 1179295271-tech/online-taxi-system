@@ -97,6 +97,11 @@ export interface components {
         DriverProfileDTO: {
             /** Active Vehicle Id */
             active_vehicle_id: string | null;
+            /**
+             * Average Score
+             * @default null
+             */
+            average_score: string | null;
             /** Driver Id */
             driver_id: string;
             /** Online */
@@ -106,6 +111,11 @@ export interface components {
             qualification_status: components["schemas"]["ReviewStatus"];
             /** Review Summary */
             review_summary: components["schemas"]["MaterialReviewSummary"][];
+            /**
+             * Simulation Average Score
+             * @default null
+             */
+            simulation_average_score: string | null;
             /** Vehicles */
             vehicles: components["schemas"]["VehicleSummaryDTO"][];
         };

@@ -27,7 +27,9 @@ defineProps<{
         </label>
       </div>
       <small aria-live="polite">{{
-        review.score ? review.score + " 星" : "请选择 1 至 5 星"
+        review.score
+          ? review.score.toFixed(1) + " / 5.0"
+          : "请选择 1 至 5 星，满分 5.0"
       }}</small>
       <label class="feedback"
         >文字评价（选填）
@@ -46,7 +48,7 @@ defineProps<{
       >
     </fieldset>
     <small id="review-hint"
-      >每单只能评价一次。司机可见评语，请勿填写姓名、电话或详细地址。</small
+      >匿名评价，每单一次。司机可看到评分和评语，请勿在评语中填写个人信息。</small
     >
     <p v-if="review.error" class="warning" role="alert">{{ review.error }}</p>
     <button

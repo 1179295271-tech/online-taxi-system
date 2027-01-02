@@ -110,6 +110,8 @@ class PendingOfferDTO(ContractModel):
 
 
 class DriverProfileDTO(ContractModel):
+    average_score: str | None = None
+    simulation_average_score: str | None = None
     driver_id: Identifier
     qualification_status: ReviewStatus
     online: bool

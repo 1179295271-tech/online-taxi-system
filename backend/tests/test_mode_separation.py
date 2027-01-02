@@ -302,6 +302,9 @@ def test_empty_scene_join_driver_controls_own_full_trip_and_leave(fleet, monkeyp
     assert (
         get(fleet, "/drivers/me/income", role="DRIVER", mode="SIMULATION")["summary"]["entry_count"] == 1
     )
+    profile = get(fleet, "/drivers/me", role="DRIVER")
+    assert profile["simulation_average_score"] == "5.00" and profile["average_score"] is None
+    assert get(fleet, "/orders/" + order["id"])["driver"]["average_score"] == "5.00"
     assert get(fleet, "/drivers/me/reviews", role="DRIVER")["total"] == 0
     assert get(fleet, "/drivers/me/reviews", role="DRIVER", mode="SIMULATION")["total"] == 1
     with SessionLocal() as db:

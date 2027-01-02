@@ -169,6 +169,7 @@ class RefundDTO(ContractModel):
 
 
 class DriverDTO(ContractModel):
+    average_score: str | None = None
     id: Identifier
     display_name: str
     phone_masked: str

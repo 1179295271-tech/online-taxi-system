@@ -79,6 +79,7 @@ def test_ownership_once_replay_and_private_fields(actors, paid):
     detail = API + "/orders/" + paid
     before = client.get(detail, headers=actors["PASSENGER"]).json()["data"]
     assert before["review_status"] == "AVAILABLE"
+    assert before["driver"]["average_score"] is None
     first = submit(actors, paid, score=5, content="  司机很准时  ")
     assert first.status_code == 201, first.text
     replay = submit(actors, paid, score=5, content="司机很准时")
@@ -93,6 +94,9 @@ def test_ownership_once_replay_and_private_fields(actors, paid):
     after = client.get(detail, headers=actors["PASSENGER"]).json()["data"]
     assert after["status"] == "COMPLETED" and after["version"] == before["version"]
     assert after["review_status"] == "SUBMITTED"
+    assert after["driver"]["average_score"] == "5.00"
+    profile = client.get(API + "/drivers/me", headers=actors["DRIVER"]).json()["data"]
+    assert profile["average_score"] == "5.00" and profile["simulation_average_score"] is None
     assert "司机很准时" not in str(after)
     page = client.get(LIST, headers=actors["DRIVER"]).json()["data"]
     assert page["total"] == 1 and page["average_score"] == "5.00" and page["rating_version"] == "mean-v1"
@@ -149,6 +153,7 @@ def test_other_driver_has_no_access(actors, paid):
 def test_paging_uses_all_scores(actors, paid, clock):
     assert submit(actors, paid, score=5, content="   ").status_code == 201
     second = d05.d04.started(actors)
+    assert second["status"] == "IN_TRIP" and second["driver"]["average_score"] == "5.00"
     d05.d04.sample(actors, second, clock, 0, distance="0")
     clock[0] += timedelta(seconds=15)
     d05.d04.sample(actors, second, clock, 1, distance="100")

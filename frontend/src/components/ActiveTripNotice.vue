@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
+import { driverRating } from "./driverRating";
 import { get, type Types } from "../api/http";
 const emit = defineEmits<{ snapshot: [order: Types["OrderDTO"] | null] }>();
 const current = ref<Types["OrderDTO"] | null>(),
@@ -54,6 +55,10 @@ onUnmounted(() => {
         : "当前行程 · " + current.display_status
     }}</b>
     <p>{{ current.origin.name }} → {{ current.destination.name }}</p>
+    <p v-if="current.driver">
+      {{ current.driver.display_name }} · 司机评分
+      {{ driverRating(current.driver.average_score) }}
+    </p>
     <RouterLink :to="'/passenger/orders/' + current.id"
       >查看行程与处理进度</RouterLink
     >

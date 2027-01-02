@@ -72,6 +72,11 @@ export interface components {
         };
         /** DriverDTO */
         DriverDTO: {
+            /**
+             * Average Score
+             * @default null
+             */
+            average_score: string | null;
             /** Display Name */
             display_name: string;
             /** Id */

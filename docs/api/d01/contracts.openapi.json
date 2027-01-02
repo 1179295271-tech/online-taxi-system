@@ -177,6 +177,18 @@
       "DriverDTO": {
         "additionalProperties": false,
         "properties": {
+          "average_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Average Score"
+          },
           "display_name": {
             "title": "Display Name",
             "type": "string"

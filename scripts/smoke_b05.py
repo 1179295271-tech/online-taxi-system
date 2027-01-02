@@ -113,7 +113,7 @@ def run(page, *, dispatch=None):
     order = post(path + "/end", expected_version=order["version"])
     assert order["billing_status"] == "FROZEN"
     post("/drivers/me/online", online=False)
-    status("待支付")
+    expect(page.get_by_role("dialog", name="已送达 · 待支付")).to_be_visible()
     expect(page.get_by_text("评价本次行程")).to_have_count(0)
     check_layout(page)
 
@@ -154,12 +154,13 @@ def run(page, *, dispatch=None):
             button("查询支付结果").click()
         payment = data(query.value)
     assert payment["status"] == "SUCCEEDED" and len(writes) == sent
-    status("已完成")
-    expect(page.get_by_text("支付成功", exact=False)).to_be_visible()
-    page.get_by_text("评价本次行程").click()
+    dialog = page.get_by_role("dialog", name="支付成功 · 评价司机")
+    expect(dialog).to_be_visible()
     expect(button("提交评价")).to_be_disabled()
     expect(page.get_by_role("radio")).to_have_count(5)
     check_layout(page)
+    dialog.get_by_role("button", name="稍后评价").click()
+    status("已完成")
     assert get(path)["payment_status"] == "SUCCEEDED"
     entries = get("/drivers/me/income")["entries"]["items"]
     paid = [row for row in entries if row["order_id"] == order["id"]]

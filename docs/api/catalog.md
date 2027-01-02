@@ -264,7 +264,7 @@
 - 操作为`GET /drivers/me`，后端负责人C，调用方C。
 - 权限要求为司机本人。
 - 请求要点为无。
-- 返回要点为DriverProfileDTO；含本人有效pending_offer摘要、应答期限与订单版本。
+- 返回要点为DriverProfileDTO；含本人实际与体验平均分、有效pending_offer摘要、应答期限与订单版本。
 - 主要异常为档案缺失。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C03](../development/roadmap.md#c03)，当前已有能力，来源为骨架扩展。
@@ -374,7 +374,7 @@
 - 操作为`GET /orders/{id}`，后端负责人D，调用方B、C。
 - 权限要求为本人司乘或管理员。
 - 请求要点为path id。
-- 返回要点为OrderDTO，含报价来源/模拟标记、账单字段和 status_history。
+- 返回要点为OrderDTO，含已分配司机在本单模式下的平均分、报价来源/模拟标记、账单字段和 status_history。
 - 主要异常为归属/不存在。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为设计已有。
