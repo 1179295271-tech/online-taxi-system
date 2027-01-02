@@ -6,7 +6,7 @@ import { mapImage } from "../api/http";
 import { useAuth } from "../stores/auth";
 import { samePoint, viewport, camera, imagePlacement } from "./mapGeometry";
 import { useMapNavigation } from "../composables/mapNavigation";
-import { covers } from "../composables/mapFrames";
+import { cachedFrame, covers } from "../composables/mapFrames";
 import { decodeMapImage, useMapFrame } from "../composables/mapPresentation";
 import MapVehicle from "./MapVehicle.vue";
 
@@ -22,19 +22,27 @@ const props = defineProps<{
   drivers?: {
     id: string;
     name: string;
+    roadMotion?: boolean;
+    heading?: number;
     position: Point;
     state: "IDLE" | "BUSY" | "OFFERED" | "OFFLINE";
   }[];
   autoLoad?: boolean;
   immersive?: boolean;
+  wide?: boolean;
   position?: Point;
   positionStale?: boolean;
+  onboardPassenger?: boolean;
   cameraKey?: string;
   followVehicle?: boolean;
   cityCenter?: Point;
   cityLabel?: string;
 }>();
-const emit = defineEmits<{ pick: [stop: MapStop]; point: [point: Point] }>();
+const emit = defineEmits<{
+  pick: [stop: MapStop];
+  point: [point: Point];
+  inspect: [];
+}>();
 const auth = useAuth();
 const mapElement = ref<HTMLElement>();
 const size = ref({ width: 640, height: 400 });
@@ -44,7 +52,7 @@ onMounted(() => {
   observer = new ResizeObserver(([entry]) => {
     const { width, height } = entry!.contentRect;
     if (!width || !height) return;
-    const scale = Math.min(640 / width, 1024 / height, 1);
+    const scale = Math.min((props.wide ? 960 : 640) / width, 1024 / height, 1);
     size.value = {
       width: Math.max(100, Math.round(width * scale)),
       height: Math.max(100, Math.round(height * scale)),
@@ -161,7 +169,7 @@ watch(
       frame.width,
       frame.height,
     ]);
-    const saved = frames.get(frameKey);
+    const saved = cachedFrame(frames, frameKey, view.value);
     if (saved) {
       image.value = saved.url;
       loadedFrame.value = saved.frame;
@@ -325,8 +333,11 @@ function pick(event: MouseEvent) {
     suppressClick = false;
     return;
   }
-  if ((!image.value && (!props.drivers || props.cityLabel)) || !props.selecting)
+  if (!props.selecting) {
+    if (!(event.target as Element).closest("button")) emit("inspect");
     return;
+  }
+  if (!image.value && (!props.drivers || props.cityLabel)) return;
   const { x, y } = local(event);
   const point = view.value.point(x, y);
   // 缓存底图平移后可能只覆盖部分窗口，空白区域没有可供乘客核对的地点。
@@ -538,9 +549,15 @@ const streetPins = computed(() =>
         class="live-driver"
         :class="{ stale: positionStale }"
         role="img"
-        :aria-label="positionStale ? '司机位置已过期' : '司机当前位置'"
+        :aria-label="
+          onboardPassenger
+            ? '我的乘车位置' + (positionStale ? '（已过期）' : '')
+            : positionStale
+              ? '司机位置已过期'
+              : '司机当前位置'
+        "
       >
-        车
+        {{ onboardPassenger ? "我" : "车" }}
       </div>
     </MapVehicle>
     <div class="map-controls" @pointerdown.stop @click.stop>
@@ -596,13 +613,16 @@ const streetPins = computed(() =>
       :key="car.id"
       :position="car.position"
       :frame="view"
-      :stale="car.state === 'OFFLINE'"
+      :stale="car.state === 'OFFLINE' || car.roadMotion"
       ><div
         class="fleet-car"
         :class="car.state.toLowerCase()"
         :title="car.name + ' · ' + car.state"
       >
-        <svg viewBox="0 0 32 32">
+        <svg
+          viewBox="0 0 32 32"
+          :style="{ transform: 'rotate(' + (car.heading ?? 0) + 'deg)' }"
+        >
           <rect
             x="8"
             y="3"
@@ -613,7 +633,17 @@ const streetPins = computed(() =>
             stroke="white"
             stroke-width="2"
           />
-          <path d="M11 10h10l-1-4h-8zM11 22h10v3H11z" fill="#dbeafe" />
+          <path
+            d="M10 10q6-3 12 0l-2 5h-8zM12 21h8l2 3q-6 3-12 0z"
+            fill="#324e60"
+          />
+          <path
+            d="M10 6l3-1m6 0 3 1"
+            stroke="#fff4b5"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <path d="M10 26l3 1m6 0 3-1" stroke="#d95343" stroke-width="1.5" />
           <path
             d="M5 10v5m22-5v5"
             stroke="#243c47"

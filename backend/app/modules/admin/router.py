@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 from pydantic import AwareDatetime, BaseModel
@@ -7,7 +8,7 @@ from sqlalchemy import func, select
 from app.common.contracts import IdempotencyKey, Identifier, Money
 from app.core.dependencies import DB, Role, require
 from app.core.http import Page, Result, error_responses, ok
-from app.modules.admin import configuration, monitoring, tickets
+from app.modules.admin import configuration, coupons, monitoring, tickets
 from app.modules.admin import service as admin_service
 from app.modules.admin.schemas import (
     AccountDetailDTO,
@@ -15,11 +16,13 @@ from app.modules.admin.schemas import (
     AccountStatus,
     AccountStatusChangeRequest,
     AccountStatusChangeResult,
+    AdminCouponRequest,
     AdminOrderDTO,
     AdminReportDTO,
     AdminVehicleDTO,
     AppendTicketEventRequest,
     AvailablePromotionDTO,
+    CouponCenter,
     CreateTicketRequest,
     PricingTrialRequest,
     PricingVersionCreateRequest,
@@ -41,6 +44,7 @@ from app.modules.admin.schemas import (
     VehicleTypeDTO,
     VehicleTypeUpdateRequest,
     VehicleUpdateRequest,
+    WalletCoupon,
 )
 from app.modules.admin.service import rule_catalog
 from app.modules.auth.models import UserAccount
@@ -368,6 +372,39 @@ def list_promotions(
 
 promotion_router = APIRouter(tags=["公共目录"])
 passenger_reader = Depends(require(Role.PASSENGER))
+
+
+@promotion_router.get("/me/coupons", response_model=Result[CouponCenter], summary="本人领券中心")
+def coupon_center(request: Request, db: DB, account=passenger_reader):
+    return ok(request, coupons.center(db, account))
+
+
+@promotion_router.post(
+    "/me/coupons/daily", response_model=Result[WalletCoupon], summary="每日随机领取一张券"
+)
+def claim_daily(request: Request, db: DB, account=passenger_reader):
+    return ok(request, coupons.issue_coupon(db, account))
+
+
+@router.post(
+    "/admin/coupons",
+    response_model=Result[WalletCoupon],
+    responses=error_responses(404, 409, 422),
+    summary="向指定乘客发券",
+)
+def issue_passenger_coupon(
+    request: Request,
+    db: DB,
+    body: AdminCouponRequest,
+    key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    admin=admin_access,
+):
+    return ok(
+        request,
+        coupons.issue_coupon(
+            db, None, admin=admin, body=body, request_id=key, trace_id=request.state.trace_id
+        ),
+    )
 
 
 @promotion_router.get(

@@ -114,6 +114,10 @@ def create(db: Session, actor: Actor, request: CreateTicketRequest) -> TicketDTO
         or not _related(db, actor, order)
     ):
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "订单不存在")
+    if request.ticket_type == TicketType.LOST_ITEM and (
+        actor.role != Role.PASSENGER or order.status != "COMPLETED" or order.driver_id is None
+    ):
+        raise BusinessError(422, "INVALID_ARGUMENT", "请从本人已完成的行程发起遗失物品找回")
     if request.ticket_type == TicketType.TERMINATE and order.status != "IN_TRIP":
         raise BusinessError(422, "INVALID_ARGUMENT", "行程开始后才可提交异常终止工单")
     if request.ticket_type == TicketType.REFUND:
@@ -238,7 +242,7 @@ def resolve(
             status=RESOLVED,
             result=request.reason,
             handler_id=admin_id,
-            valid_complaint=accepted,
+            valid_complaint=accepted and ticket.ticket_type != "LOST_ITEM",
         )
         .execution_options(synchronize_session=False)
     )
@@ -289,7 +293,15 @@ def list_tickets(
     page_size: int = 20,
 ) -> Page[TicketDTO]:
     stmt = select(ServiceTicket)
-    if own_only or actor.role != Role.ADMIN:
+    if actor.role == Role.DRIVER:
+        assigned = select(RideOrder.id).where(
+            RideOrder.driver_id.in_(select(DriverProfile.id).filter_by(account_id=int(actor.account_id)))
+        )
+        stmt = stmt.where(
+            (ServiceTicket.creator_id == int(actor.account_id))
+            | ((ServiceTicket.ticket_type == "LOST_ITEM") & ServiceTicket.order_id.in_(assigned))
+        )
+    elif own_only or actor.role != Role.ADMIN:
         stmt = stmt.where(ServiceTicket.creator_id == int(actor.account_id))
     if order_id is not None:
         pk = _to_pk(order_id)

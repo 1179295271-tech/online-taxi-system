@@ -69,7 +69,7 @@ export function useJourney(
         );
     }
   }
-  async function send(action: JourneyAction) {
+  async function send(action: JourneyAction, boardingCode?: string) {
     if (busy.value || !data.value) return;
     const current = ++generation,
       id = scene(),
@@ -77,6 +77,7 @@ export function useJourney(
     pending.value ??= {
       body: {
         action,
+        ...(action === "START" ? { boarding_code: boardingCode } : {}),
         order_id: order(),
         expected_version: data.value.order.version,
         expected_revision: data.value.revision,

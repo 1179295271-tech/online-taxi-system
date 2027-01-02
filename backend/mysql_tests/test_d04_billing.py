@@ -23,13 +23,20 @@ def running(environment, monkeypatch, passenger):
     current = [datetime.now(UTC).replace(tzinfo=None, microsecond=0) + timedelta(seconds=2)]
     monkeypatch.setattr(trip, "utcnow", lambda: current[0])
     monkeypatch.setattr(observation, "utcnow", lambda: current[0])
+    from app.modules.order.schemas import StartOrderRequest
+
     for operation in (trip.arrive, trip.start):
         with factory() as db:
             order = operation(
                 db,
                 d03.principal(db, ids["DRIVER"][0]),
                 order.id,
-                OrderCommand(expected_version=order.version),
+                StartOrderRequest(
+                    expected_version=order.version,
+                    boarding_code=db.get(RideOrder, int(order.id)).boarding_code,
+                )
+                if operation is trip.start
+                else OrderCommand(expected_version=order.version),
                 uuid4().hex,
             )
     return order, current

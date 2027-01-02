@@ -110,6 +110,8 @@ class PendingOfferDTO(ContractModel):
 
 
 class DriverProfileDTO(ContractModel):
+    average_score: str | None = None
+    simulation_average_score: str | None = None
     driver_id: Identifier
     qualification_status: ReviewStatus
     online: bool
@@ -191,6 +193,7 @@ class HallOrderSummary(ContractModel):
     appointment_at: AwareDatetime | None
     accept_deadline: AwareDatetime
     created_at: AwareDatetime
+    paired_experience: bool = False
     estimated_fare: Money | None = None
 
 

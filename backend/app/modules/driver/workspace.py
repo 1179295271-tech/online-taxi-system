@@ -56,7 +56,24 @@ class NearbyVehicle(ContractModel):
     vehicle_type_id: Identifier
 
 
+class RoadMotionPoint(ContractModel):
+    elapsed_s: float
+    position: PointDTO
+    heading: float
+
+
+class ExperienceVehicle(ContractModel):
+    motion: list[RoadMotionPoint] | None = None
+    id: str
+    name: str
+    position: PointDTO
+    heading: float
+    paired: bool
+    vehicle_type_id: Identifier | None
+
+
 class NearbyFleet(ContractModel):
+    experience: list[ExperienceVehicle] | None = None
     vehicles: list[NearbyVehicle]
     radius_m: int
     updated_at: str
@@ -113,6 +130,7 @@ def nearby(db, origin):
 
 
 class DriverWorkspace(ContractModel):
+    experience_scene_id: str | None = None
     scenario_id: str | None
     position: PositionDTO | None
     active_order: OrderDTO | None
@@ -138,9 +156,13 @@ def workspace(db, user):
         else None
     )
     order = db.get(RideOrder, driver.busy_order_id) if driver.busy_order_id else None
+    from app.modules.intelligent.experience_fleet import scene_for_driver
+
+    paired = scene_for_driver(db, user.account.id)
     return DriverWorkspace(
+        experience_scene_id=paired.id if paired else None,
         scenario_id=scene.id if scene else None,
         position=position,
-        active_order=order_dto(db, order) if order else None,
+        active_order=order_dto(db, order, viewer=user.account) if order else None,
         radius_m=settings.pickup_radius_m,
     )

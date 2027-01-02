@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     trip_share_key: SecretStr | None = None
     identity_document_key: SecretStr | None = None
     amap_web_service_key: SecretStr | None = None
+    experience_passenger_id: int | None = Field(default=None, gt=0)
+    experience_driver_account_id: int | None = Field(default=None, gt=0)
     pickup_radius_m: int = Field(default=5000, ge=500, le=30000)
     web_origin: str = "http://localhost:5173"
     internal_events_token: SecretStr | None = None

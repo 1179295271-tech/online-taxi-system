@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { useJourney } from "../composables/useJourney";
 import LiveTrip from "./LiveTrip.vue";
@@ -9,8 +9,16 @@ const { data, busy, pending, error, percent, load, send } = useJourney(
   () => props.orderId,
 );
 const status = computed(() => data.value?.order.status ?? "ACCEPTED");
+const boardingCode = ref("");
+watch(
+  () => [props.orderId, status.value],
+  () => (boardingCode.value = ""),
+);
 const reached = computed(
-  () => !!data.value?.phase && !data.value.moving && percent.value >= 99.999,
+  () =>
+    !!data.value?.phase &&
+    !data.value.moving &&
+    data.value.travelled_m >= data.value.total_m,
 );
 const disabled = computed(() => busy.value || !!pending.value || !data.value);
 const stage = computed(
@@ -49,11 +57,20 @@ const stage = computed(
       核实并重试原步骤
     </button>
     <template v-if="data">
-      <p v-if="!sceneId">
+      <p>
         <strong
           >{{ data.order.origin.name }} →
           {{ data.order.destination.name }}</strong
         ><br /><small>订单号 {{ data.order.order_no }}</small>
+      </p>
+      <p
+        v-if="
+          !data.phase &&
+          data.order.pickup_note &&
+          ['ACCEPTED', 'ARRIVED'].includes(status)
+        "
+      >
+        碰面说明 · {{ data.order.pickup_note }}
       </p>
       <p role="status">{{ data.message }}</p>
       <p v-if="data.phase">
@@ -62,7 +79,7 @@ const stage = computed(
           {{ percent.toFixed(0) }}%</b
         >
         · {{ Math.round(data.travelled_m) }} / {{ Math.round(data.total_m) }} 米
-        · {{ data.moving ? "行驶中" : "停车讲解" }}
+        · {{ data.moving ? "行驶中" : "已停靠" }}
       </p>
       <progress
         v-if="data.phase"
@@ -100,41 +117,63 @@ const stage = computed(
         >
           3. 确认司机到达
         </button>
+        <label v-if="status === 'ARRIVED'"
+          >乘客上车码
+          <input
+            v-model="boardingCode"
+            inputmode="numeric"
+            maxlength="4"
+            placeholder="4 位数字"
+        /></label>
         <button
           v-if="status === 'ARRIVED'"
           class="primary"
-          :disabled="disabled"
-          @click="send('START')"
+          :disabled="disabled || !/^[0-9]{4}$/.test(boardingCode)"
+          @click="send('START', boardingCode)"
         >
           4. 乘客上车，开始行程
         </button>
         <button
-          v-if="status === 'IN_TRIP' && !reached"
+          v-if="data.moving"
           class="primary"
-          :disabled="
-            disabled ||
-            data.moving ||
-            data.order.billing_status === 'REVIEW_REQUIRED'
-          "
-          @click="send('MOVE')"
+          :disabled="disabled"
+          @click="send('PAUSE')"
         >
-          5. 行驶下一段（25%路程）
+          暂停行驶
         </button>
-        <button v-if="data.moving" :disabled="disabled" @click="send('PAUSE')">
-          暂停行驶，停车讲解
-        </button>
-        <button
-          v-if="status === 'IN_TRIP'"
-          class="primary"
-          :disabled="
-            disabled ||
-            !reached ||
-            data.order.billing_status === 'REVIEW_REQUIRED'
+        <template
+          v-if="
+            status === 'IN_TRIP' && data.phase === 'SERVICE' && !data.moving
           "
-          @click="send('END')"
         >
-          6. 确认送达，结束并生成账单
-        </button>
+          <p
+            v-if="data.travelled_m > 0 && !reached"
+            class="stop-note"
+            role="status"
+          >
+            车辆已停靠。现在生成账单，将按已行驶的载客里程和时长结束本单。
+          </p>
+          <button
+            v-if="!reached"
+            class="primary"
+            :disabled="
+              disabled || data.order.billing_status === 'REVIEW_REQUIRED'
+            "
+            @click="send('MOVE')"
+          >
+            {{ data.travelled_m > 0 ? "继续行驶" : "开始载客行驶" }}
+          </button>
+          <button
+            v-if="reached || data.travelled_m > 0"
+            :class="{ primary: reached }"
+            :disabled="
+              disabled || data.order.billing_status === 'REVIEW_REQUIRED'
+            "
+            @click="send('END')"
+          >
+            生成账单
+          </button>
+        </template>
       </div>
       <LiveTrip
         v-if="data.phase && ['ACCEPTED', 'ARRIVED', 'IN_TRIP'].includes(status)"
@@ -199,6 +238,14 @@ progress {
   width: 100%;
   accent-color: #176e57;
   height: 16px;
+}
+.stop-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.actions .primary {
+  width: auto;
+  height: auto;
 }
 .actions {
   margin: 14px 0;

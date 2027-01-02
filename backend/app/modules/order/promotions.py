@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.http import BusinessError
-from app.modules.admin.models import Promotion
+from app.modules.admin.models import CouponIssue, Promotion
 from app.modules.admin.schemas import PromotionSnapshot
 from app.modules.admin.service import PromotionRuleUnavailable, rule_catalog
 from app.modules.intelligent.models import RouteQuote
@@ -31,6 +31,9 @@ def balances(
     activity_id = int(version.promotion_id)
     options = {"with_for_update": lock, "populate_existing": True}
     activity = db.get(Promotion, activity_id, **options)
+    issue = db.get(CouponIssue, activity_id)
+    if issue is not None and issue.account_id != passenger_id:
+        raise BusinessError(409, "PROMOTION_UNAVAILABLE", "该券不属于当前乘客")
     quota = db.get(PromotionQuota, (activity_id, passenger_id), **options)
     return activity, quota
 

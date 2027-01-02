@@ -1,0 +1,10 @@
+{
+  "expected_version": 4,
+  "destination": {
+    "name": "新的下车点",
+    "longitude": 117.112,
+    "latitude": 39.101,
+    "coord_system": "GCJ02",
+    "node_id": null
+  }
+}

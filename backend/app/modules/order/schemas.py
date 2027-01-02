@@ -108,6 +108,7 @@ class QuoteDTO(ContractModel):
 
 
 class CreateOrderRequest(ContractModel):
+    pickup_note: str | None = Field(default=None, max_length=120)
     quote_id: Identifier
     type: OrderType
     appointment_at: AwareDatetime | None = None
@@ -121,6 +122,10 @@ class CreateOrderRequest(ContractModel):
 
 class OrderCommand(ContractModel):
     expected_version: Version
+
+
+class StartOrderRequest(OrderCommand):
+    boarding_code: str = Field(pattern=r"^[0-9]{4}$")
 
 
 class CancelOrderRequest(OrderCommand):
@@ -169,6 +174,7 @@ class RefundDTO(ContractModel):
 
 
 class DriverDTO(ContractModel):
+    average_score: str | None = None
     id: Identifier
     display_name: str
     phone_masked: str
@@ -201,6 +207,8 @@ class OrderStatusEntry(ContractModel):
 
 
 class OrderDTO(ContractModel):
+    pickup_note: str | None = None
+    boarding_code: str | None = None
     scenario_id: str | None = None
     driver_simulation: bool = False
     id: Identifier

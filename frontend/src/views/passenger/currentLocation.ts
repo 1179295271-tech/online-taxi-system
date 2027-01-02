@@ -11,6 +11,10 @@ export class UnconvertedLocation extends Error {
   }
 }
 
+export function addressCity(address?: string | null) {
+  return address?.replace(/^.*?(?:省|自治区)/, "").match(/^[^市]+市/)?.[0];
+}
+
 export async function currentLocation() {
   let position: Awaited<ReturnType<typeof mapPort.locate>>;
   try {
@@ -20,9 +24,7 @@ export async function currentLocation() {
   }
   try {
     const address = await mapPort.reverse_geocode(position);
-    const city = address.address
-      ?.replace(/^.*?(?:省|自治区)/, "")
-      .match(/^[^市]+市/)?.[0];
+    const city = addressCity(address.address);
     return {
       point: {
         longitude: address.longitude,

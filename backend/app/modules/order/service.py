@@ -207,7 +207,12 @@ def execute(
     operation: Callable[[], RideOrder],
 ) -> OrderDTO:
     """Unique insert arbitrates before any business locks; errors roll everything back."""
-    digest = payload_digest({"order_id": target, "body": command.model_dump(mode="json")})
+    payload = command.model_dump(mode="json")
+    # Preserve existing request digests for pre-upgrade commands and absent optional fields.
+    for field in ("pickup_note", "boarding_code"):
+        if payload.get(field) is None:
+            payload.pop(field, None)
+    digest = payload_digest({"order_id": target, "body": payload})
     scope = {"account_scope": str(principal.account.id), "action": action, "request_key": key}
     try:
         # No nested begin: the auth dependency already queried using this Session.
@@ -242,7 +247,7 @@ def execute(
             return result
         order = operation()
         db.flush()
-        result = order_dto(db, order)
+        result = order_dto(db, order, viewer=principal.account)
         record.status = "COMPLETED"
         record.result_json = {
             "status_code": 201 if action == "order.create" else 200,
@@ -359,7 +364,23 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
         estimated_end = departure + timedelta(seconds=float(quote.duration_s))
         if conflicting(db, departure, estimated_end, passenger_id=principal.account.id):
             raise BusinessError(409, "RESERVATION_CONFLICT", "与本人未结束订单及前后10分钟缓冲区间冲突")
+        if ((snapshot.get("route") or {}).get("network_version") or "").startswith("paired-"):
+            from app.modules.intelligent.experience_fleet import position_order
+            from app.modules.intelligent.schemas import PointDTO
+
+            row = db.scalar(
+                select(CityScenario).where(CityScenario.network_id == quote.network_id).with_for_update()
+            )
+            if row is None or row.owner_id != principal.account.id or settings.app_env != "development":
+                raise changed("RULE_CHANGED")
+            origin = PointDTO(
+                **{key: snapshot["origin"][key] for key in ("longitude", "latitude", "coord_system")}
+            )
+            position_order(
+                db, row, origin, snapshot.get("driver_pickup") or snapshot["route"]["polyline"][0]
+            )
         order = RideOrder(
+            pickup_note=(command.pickup_note or "").strip() or None,
             order_no="R" + uuid4().hex[:30],
             passenger_id=principal.account.id,
             vehicle_type_id=kind.id,
@@ -432,27 +453,53 @@ def mutate(
             if len(pending) != 1:
                 raise conflict(candidate, "指派关系已变化，请刷新后重试")
             driver_id = pending[0].driver_id
+        pair = None
         if accepting:
             driver_id = db.scalar(select(DriverProfile.id).filter_by(account_id=principal.account.id))
             if driver_id is None:
                 raise BusinessError(403, "DRIVER_INELIGIBLE", "缺少司机档案")
             quote = db.get(RouteQuote, candidate.quote_id)
             city = db.scalar(select(CityScenario).where(CityScenario.network_id == quote.network_id))
-            if city and not any(d["driver_id"] == driver_id for d in city.fleet_json):
+            if city and city.config_json.get("paired_driver_account"):
+                from app.modules.intelligent.experience_fleet import scene_for_driver
+
+                pair = scene_for_driver(db, principal.account.id)
+                if pair != city or city.owner_id != passenger_id:
+                    raise BusinessError(404, "RESOURCE_NOT_FOUND", "订单不存在")
+            if city and not pair and not any(d["driver_id"] == driver_id for d in city.fleet_json):
                 raise BusinessError(404, "RESOURCE_NOT_FOUND", "请先加入该城市场景")
             from app.modules.driver.workspace import membership
 
             if not city and membership(db, principal.account.id):
                 raise BusinessError(409, "SIMULATION_ACTIVE", "请先退出模拟场景，再接实际订单")
-            if city and candidate.status == "DISPATCHING":
-                membership = next(d for d in city.fleet_json if d["driver_id"] == driver_id)
-                if not membership["simulated"] and membership.get("preference", "PLATFORM") != "HALL":
-                    raise BusinessError(409, "STATE_CONFLICT", "请先在司机端开启自主抢单")
+            entry = (
+                next((d for d in city.fleet_json if d["driver_id"] == driver_id), None) if city else None
+            )
+            if (
+                entry
+                and candidate.status == "DISPATCHING"
+                and not entry["simulated"]
+                and entry.get("preference", "PLATFORM") != "HALL"
+            ):
+                raise BusinessError(409, "STATE_CONFLICT", "请先在司机端开启自主抢单")
         driver_account = (
             db.scalar(select(DriverProfile.account_id).filter_by(id=driver_id)) if driver_id else None
         )
         active(db, principal, [passenger_id] + ([driver_account] if driver_account else []))
         driver = lock(db, DriverProfile, driver_id) if driver_id else None
+        if pair:
+            from app.modules.intelligent.city import enroll_driver
+            from app.modules.intelligent.experience_fleet import vehicle_for_pair
+
+            pair = lock(db, CityScenario, pair.id)
+            existing = membership(db, principal.account.id)
+            if existing and existing.id != pair.id:
+                raise conflict(candidate, "请先退出当前模拟场景")
+            if driver.dispatch_preference == "PLATFORM" and candidate.status == "DISPATCHING":
+                raise conflict(candidate, "请先开启自主抢单或兼收模式")
+            if not existing:
+                _, paired_vehicle, _ = vehicle_for_pair(db)
+                enroll_driver(db, pair, principal, driver, paired_vehicle)
         vehicle_id = driver.active_vehicle_id if accepting or (driver and pending) else old_vehicle
         vehicle = lock(db, Vehicle, vehicle_id) if vehicle_id is not None else None
         order = lock(db, RideOrder, int(order_id))
@@ -573,6 +620,22 @@ def mutate(
                     interval_end=aware(max(now, order.estimated_end_at)),
                 ),
             )
+            if city and city.config_json.get("paired_driver_account"):
+                from app.modules.intelligent.experience_fleet import position_order
+
+                pickup = PointDTO(
+                    **{
+                        k: quote.locations_json["origin"][k]
+                        for k in ("longitude", "latitude", "coord_system")
+                    }
+                )
+                position_order(
+                    db,
+                    city,
+                    pickup,
+                    quote.locations_json.get("driver_pickup")
+                    or quote.locations_json["route"]["polyline"][0],
+                )
             reasons = [
                 reason
                 for reason in eligibility.reason_codes

@@ -39,6 +39,7 @@ http.interceptors.response.use(
       !url.startsWith("/admin/map/") &&
       !/^\/orders\/\d+\/(guidance|messages)$/.test(url) &&
       !url.startsWith("/me/places") &&
+      !url.startsWith("/me/coupons") &&
       url !== "/me/active-order" &&
       url !== "/drivers/me/dispatch-preference" &&
       url !== "/drivers/me/locations" &&
@@ -50,7 +51,9 @@ http.interceptors.response.use(
       !/^\/tickets(?:\/|$)/.test(url) &&
       url !== "/drivers/me/income" &&
       url !== "/drivers/me/reviews" &&
-      !/^\/orders\/\d+(\/(cancel|payments|reviews))?$/.test(url) &&
+      !/^\/orders\/\d+(\/(cancel|payments|reviews|start|destination(?:\/preview)?))?$/.test(
+        url,
+      ) &&
       !/^\/payments\/\d+$/.test(url) &&
       !(url === "/orders" && err.config?.method === "post")
     )

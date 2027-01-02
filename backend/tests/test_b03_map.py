@@ -1,6 +1,7 @@
 """B03 在真实鉴权与接口层测试，仅替换对高德的外部网络请求。"""
 
 import json
+import socket
 from unittest.mock import MagicMock
 from urllib.parse import parse_qs, urlsplit
 
@@ -15,6 +16,33 @@ from app.seed import DEMO_PASSWORD
 
 client = TestClient(app)
 base = "/api/v1/map/"
+
+
+@pytest.mark.parametrize("ipv4_reachable", [True, False])
+def test_map_connects_over_ipv4_first_and_falls_back_to_ipv6(monkeypatch, ipv4_reachable):
+    target4 = ("192.0.2.1", 443)
+    target6 = ("2001:db8::1", 443, 0, 0)
+    endpoints = [
+        (socket.AF_INET6, socket.SOCK_STREAM, 6, "", target6),
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", target4),
+    ]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **kw: endpoints)
+    v4, v6 = MagicMock(), MagicMock()
+    if not ipv4_reachable:
+        v4.connect.side_effect = TimeoutError()
+    factory = MagicMock(side_effect=[v4, v6])
+    monkeypatch.setattr(socket, "socket", factory)
+    result = service._connect_map_socket(("restapi.amap.com", 443), 3)
+    assert factory.call_args_list[0].args[0] == socket.AF_INET
+    v4.connect.assert_called_once_with(target4)
+    if ipv4_reachable:
+        assert result is v4 and factory.call_count == 1
+    else:
+        v4.close.assert_called_once()
+        v6.connect.assert_called_once_with(target6)
+        assert result is v6
+
+
 point = {"longitude": 117.1, "latitude": 39.1, "coord_system": "GCJ02"}
 trip = {
     "origin_lng": 117.1,
@@ -53,6 +81,7 @@ def provider(monkeypatch):
 @pytest.mark.parametrize(
     ("path", "params"),
     [
+        ("cities", {}),
         ("search", {"keyword": "图书馆"}),
         ("reverse-geocode", point),
         ("reference-driving", trip),
@@ -84,10 +113,59 @@ def test_search(roles, provider):
     assert url.path == "/v5/place/text"
     assert parse_qs(url.query)["key"] == ["only-in-server"]
     assert parse_qs(url.query)["keywords"] == ["北门"]
+    assert parse_qs(url.query)["region"] == ["天津市"]
+    assert parse_qs(url.query)["city_limit"] == ["false"]
     assert "only-in-server" not in result.text
     assert result.headers["cache-control"] == "no-store"
     response.read.return_value = b'{"status":"1","pois":[]}'
     assert client.get(base + "search?keyword=unknown", headers=roles[0]).json()["data"] == []
+
+
+def test_national_search_displays_region(roles, provider):
+    connection, response = provider
+    response.read.return_value = json.dumps(
+        {
+            "status": "1",
+            "pois": [
+                {
+                    "name": "成都东站",
+                    "location": "104.14,30.63",
+                    "pname": "四川省",
+                    "cityname": "成都市",
+                    "adname": "成华区",
+                    "address": [],
+                }
+            ],
+        }
+    ).encode()
+    result = client.get(base + "search", params={"keyword": "成都东站"}, headers=roles[0])
+    assert result.json()["data"][0]["address"] == "四川省成都市成华区"
+    assert "region" not in parse_qs(urlsplit(connection.request.call_args.args[1]).query)
+
+
+def test_city_catalog_uses_administrative_centres(roles, provider):
+    connection, response = provider
+    city = {"name": "石家庄市", "adcode": "130100", "center": "114.5,38.0"}
+    provinces = [
+        {"name": "河北省", "districts": [city]},
+        {
+            "name": "天津市",
+            "adcode": "120000",
+            "center": "117.2,39.1",
+            "districts": [{"name": "天津城区"}],
+        },
+    ]
+    response.read.return_value = json.dumps(
+        {"status": "1", "districts": [{"districts": provinces}]}
+    ).encode()
+    for _ in range(2):
+        data = client.get(base + "cities", headers=roles[0]).json()["data"]
+        assert [(c["name"], c["province"]) for c in data] == [
+            ("石家庄市", "河北省"),
+            ("天津市", "天津市"),
+        ]
+        assert data[0]["longitude"] == 114.5 and data[0]["adcode"] == "130100"
+    assert connection.request.call_count == 1
 
 
 @pytest.mark.parametrize("system", ["WGS84", "GCJ02"])

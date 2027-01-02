@@ -18,7 +18,7 @@ from app.modules.intelligent.models import DemoJourney, RouteQuote
 from app.modules.intelligent.schemas import EtaDTO, PointDTO, RouteDTO, SegmentType
 
 from .models import RideOrder, TripSample
-from .read import aware, owned, pk
+from .read import aware, effective_route, owned, pk
 
 
 class LiveGuidance(ContractModel):
@@ -140,7 +140,7 @@ def guidance_order(db, user, identity, scenario_id):
 
 def guidance(db, user, identity, scenario_id=None):
     order = guidance_order(db, user, identity, scenario_id)
-    snapshot = db.get(RouteQuote, order.quote_id).locations_json
+    snapshot = effective_route(order, db.get(RouteQuote, order.quote_id))
     stage = (
         "PICKUP"
         if order.status in ("ACCEPTED", "ARRIVED")
@@ -203,10 +203,10 @@ def guidance(db, user, identity, scenario_id=None):
         )
     demo = db.get(DemoJourney, order.id) if settings.app_env != "production" else None
     if demo and stage is not None and result.position_source == "SIMULATED":
-        from .demo_journey import SPEED, route_progress
+        from .demo_journey import SPEED, journey_progress
 
         full_route = RouteDTO.model_validate(demo.route_json)
-        travelled, remaining = route_progress(full_route, demo.travelled_m)
+        travelled, remaining = journey_progress(order, full_route, demo.travelled_m)
         result.travelled_paths = [travelled] if travelled else []
         legs = []
         if stale:

@@ -175,7 +175,7 @@
 - 负责人为B，建议分支为`feature/B03-功能英文名`。
 - 前置任务为B01、D02、C02。
 - 实现内容为封装 MapPort，接入高德定位/搜索/参考导航、本地预设回退；显示车型、送达路线、时长和费用，报价变化要求确认。
-- 提供或消费的接口包括`GET /map/search`、`GET /map/reverse-geocode`、`GET /map/reference-driving`、`GET /map/static-map`、`GET /map/coordinates`、`GET /vehicle-types`、`POST /quotes`。
+- 提供或消费的接口包括`GET /map/cities`、`GET /map/search`、`GET /map/reverse-geocode`、`GET /map/reference-driving`、`GET /map/static-map`、`GET /map/coordinates`、`GET /vehicle-types`、`POST /quotes`。
 - 服务交接为调用 D POST /quotes 与 C 公开车型，Web服务密钥后端保存；C06复用地图。
 - 验收条件为拒绝定位可选点；超区/无路提示；同一坐标系；来源明确；不把 /demo/route 当可建单报价。
 - 对应需求为FR-04、FR-32、FR-33。
@@ -281,7 +281,7 @@
 - 负责人为D，建议分支为`feature/D04-功能英文名`。
 - 前置任务为D03、C05。
 - 实现内容为实现 arrive/start/end 与 TripObservationService；记录业务开始结束、冻结实际费用、释放司机执行占用。
-- 提供或消费的接口包括`POST /orders/{id}/arrive`、`POST /orders/{id}/start`、`POST /orders/{id}/end`、`GET /orders/{id}/guidance`、`GET /city/scenarios/{id}/journeys/{order_id}`、`POST /city/scenarios/{id}/journey-step`、`GET /city/driver-orders/{order_id}/journey`、`POST /city/driver-orders/journey-step`。
+- 提供或消费的接口包括`POST /orders/{id}/arrive`、`POST /orders/{id}/start`、`POST /orders/{id}/end`、`GET /me/latest-dropoff`、`GET /orders/{id}/guidance`、`GET /city/scenarios/{id}/journeys/{order_id}`、`POST /city/scenarios/{id}/journey-step`、`GET /city/driver-orders/{order_id}/journey`、`POST /city/driver-orders/journey-step`、`POST /orders/{id}/destination`、`POST /orders/{id}/destination/preview`。
 - 服务交接为消费 C 观测与资格服务、锁定规则，交 C06/B05。
 - 验收条件为非法状态拒绝；结束重复返回原账单；载客13km32min=27.60；接驾/等候不计；异常观测转核查。
 - 对应需求为FR-09、FR-17、FR-18、FR-28、FR-33。
@@ -387,7 +387,7 @@
 - 负责人为C，建议分支为`feature/C08-功能英文名`。
 - 前置任务为C02、C03。
 - 实现内容为补齐版本发布、有效期/额度、车辆车型维护与启停；提供公开可用优惠目录和条件。
-- 提供或消费的接口包括`GET /admin/vehicles`、`POST /admin/vehicles`、`PATCH /admin/vehicles/{id}`、`GET /admin/vehicle-types`、`POST /admin/vehicle-types`、`PATCH /admin/vehicle-types/{id}`、`POST /admin/pricing-versions`、`GET /admin/pricing-versions`、`POST /admin/promotions`、`GET /admin/promotions`、`GET /promotions`、`POST /admin/pricing-versions/trial`。
+- 提供或消费的接口包括`GET /admin/vehicles`、`POST /admin/vehicles`、`PATCH /admin/vehicles/{id}`、`GET /admin/vehicle-types`、`POST /admin/vehicle-types`、`PATCH /admin/vehicle-types/{id}`、`POST /admin/pricing-versions`、`GET /admin/pricing-versions`、`POST /admin/promotions`、`GET /admin/promotions`、`GET /promotions`、`POST /admin/pricing-versions/trial`、`GET /me/coupons`、`POST /me/coupons/daily`、`POST /admin/coupons`。
 - 服务交接为版本供 D07，配置试算调用 FareService，避免C重复计价。
 - 验收条件为调价不改历史；重叠版本提示；总额度/用户限次并发条件明确；司机车辆不可绕过审核。
 - 对应需求为FR-22、FR-25、FR-26。

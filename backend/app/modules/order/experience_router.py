@@ -13,14 +13,16 @@ from app.integrations.amap.schemas import MapPoint
 from app.modules.auth.models import UserAccount
 from app.modules.auth.service import utcnow
 from app.modules.driver.models import DriverProfile
+from app.modules.intelligent.models import DemoJourney, RouteQuote
 from app.modules.intelligent.schemas import PlaceDTO
 from app.modules.order.modes import simulated_order_ids
 from app.modules.passenger.map_router import Latitude, Longitude
 from app.modules.passenger.models import SavedPlace
 
+from .destination import ChangeDestination, DestinationPreview, change_destination, preview_destination
 from .live import LiveGuidance, guidance
-from .models import OrderMessage, RideOrder
-from .read import aware, order_dto, owned, pk
+from .models import OrderMessage, RideOrder, TripSample
+from .read import aware, effective_route, order_dto, owned, pk
 from .schemas import OrderDTO
 
 router = APIRouter(tags=["实时行程与常用地址"])
@@ -78,10 +80,76 @@ def active_order(
             RideOrder.passenger_id == user.account.id,
             RideOrder.status.not_in(("SCHEDULED", "COMPLETED", "CANCELLED")),
         )
-        .order_by(RideOrder.id.desc())
+        .order_by((RideOrder.status == "IN_TRIP").desc(), RideOrder.id.desc())
         .limit(1)
     )
-    return ok(request, order_dto(db, row) if row else None)
+    return ok(request, order_dto(db, row, viewer=user.account) if row else None)
+
+
+class PassengerDropoff(ContractModel):
+    order_id: Identifier
+    place: PlaceDTO
+
+
+@router.get("/me/latest-dropoff", response_model=Result[PassengerDropoff | None])
+def latest_dropoff(request: Request, db: DB, user: User):
+    """本次登录以来最近一次结束行程的下车点，含待支付和已支付行程。"""
+    require(Role.PASSENGER)(user)
+    order = db.scalar(
+        select(RideOrder)
+        .where(
+            RideOrder.passenger_id == user.account.id,
+            RideOrder.status.in_(("WAIT_PAYMENT", "COMPLETED")),
+            RideOrder.ended_at >= user.session.created_at,
+        )
+        .order_by(RideOrder.ended_at.desc(), RideOrder.id.desc())
+        .limit(1)
+    )
+    if order is None:
+        return ok(request, None)
+    snapshot = effective_route(order, db.get(RouteQuote, order.quote_id))
+    place = PlaceDTO.model_validate(snapshot["destination"])
+    run = db.get(DemoJourney, order.id)
+    if (
+        run
+        and float(run.travelled_m) + 0.001
+        < (order.destination_change_json or {}).get("offset_m", 0) + run.route_json["distance_m"]
+    ):
+        # Drivers can end a paused ride before reaching its planned destination.
+        sample = db.scalar(
+            select(TripSample)
+            .where(TripSample.order_id == order.id, TripSample.quality == "VALID")
+            .order_by(TripSample.seq_no.desc())
+            .limit(1)
+        )
+        if sample:
+            place = PlaceDTO(
+                name="上次下车点",
+                longitude=sample.longitude,
+                latitude=sample.latitude,
+                coord_system=sample.coord_system,
+            )
+    return ok(request, PassengerDropoff(order_id=str(order.id), place=place))
+
+
+@router.post(
+    "/orders/{id}/destination", response_model=Result[OrderDTO], summary="乘客修改行驶中的目的地"
+)
+def update_destination(
+    request: Request, db: DB, user: User, id: Identifier, body: ChangeDestination, key: Key
+):
+    require(Role.PASSENGER)(user)
+    return ok(request, change_destination(db, user, id, body, key))
+
+
+@router.post(
+    "/orders/{id}/destination/preview",
+    response_model=Result[DestinationPreview],
+    summary="改道前对比两条路线的预估费用和到达时间",
+)
+def destination_preview(request: Request, db: DB, user: User, id: Identifier, body: ChangeDestination):
+    require(Role.PASSENGER)(user)
+    return ok(request, preview_destination(db, user, id, body))
 
 
 class DispatchPreference(ContractModel):

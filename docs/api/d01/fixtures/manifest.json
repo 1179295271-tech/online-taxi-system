@@ -112,5 +112,11 @@
     "model": "TrajectorySample",
     "http_status": 200,
     "scenario": "独立模拟业务时钟标签"
+  },
+  {
+    "file": "start-boarding.json",
+    "model": "StartOrderRequest",
+    "http_status": 200,
+    "scenario": "司机核对乘客四位上车码"
   }
 ]

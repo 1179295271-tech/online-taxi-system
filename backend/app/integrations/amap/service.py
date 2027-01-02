@@ -1,6 +1,7 @@
 """高德 Web 服务。只请求固定主机，不重定向，不透传上游错误、请求 URL 或 Key。"""
 
 import json
+import socket
 from datetime import UTC, datetime
 from functools import wraps
 from http.client import HTTPException, HTTPSConnection
@@ -13,7 +14,7 @@ from app.core.http import BusinessError
 from app.modules.intelligent.schemas import PointDTO
 
 from .cache import remember
-from .schemas import MapAddress, MapCandidate, MapPoint, ReferenceDriving
+from .schemas import MapAddress, MapCandidate, MapCity, MapPoint, ReferenceDriving
 
 MAX_BYTES = 2 * 1024 * 1024
 
@@ -22,19 +23,42 @@ def unavailable() -> BusinessError:
     return BusinessError(503, "MAP_UNAVAILABLE", "高德服务暂不可用，请手动选点或稍后重试")
 
 
+def _connect_map_socket(address, timeout, source_address=None):
+    # 部分本机网络能解析 AAAA 但没有可用的 IPv6 出口。保留 IPv6 回退。
+    endpoints = socket.getaddrinfo(*address, type=socket.SOCK_STREAM)
+    last_error = OSError("地图服务没有可连接地址")
+    for family, kind, proto, _, target in sorted(endpoints, key=lambda item: item[0] != socket.AF_INET):
+        try:
+            sock = socket.socket(family, kind, proto)
+            try:
+                sock.settimeout(timeout)
+                if source_address:
+                    sock.bind(source_address)
+                sock.connect(target)
+                return sock
+            except BaseException:
+                sock.close()
+                raise
+        except OSError as exc:
+            last_error = exc
+    raise last_error
+
+
 def _fetch(path: str, **params: str) -> bytes:
     key = settings.amap_web_service_key
     if key is None or not key.get_secret_value().strip():
         raise unavailable()
     query = urlencode(dict(params, key=key.get_secret_value().strip()))
     connection = HTTPSConnection("restapi.amap.com", timeout=3)
+    connection._create_connection = _connect_map_socket
     try:
         connection.request("GET", f"{path}?{query}")
         with connection.getresponse() as response:
             if response.status != 200:
                 raise unavailable()
-            raw = response.read(MAX_BYTES + 1)
-            if len(raw) > MAX_BYTES:
+            limit = 8 * 1024 * 1024 if path == "/v3/staticmap" else MAX_BYTES
+            raw = response.read(limit + 1)
+            if len(raw) > limit:
                 raise unavailable()
             return raw
     except (OSError, HTTPException):
@@ -95,13 +119,40 @@ def _text(value: object) -> str | None:
     return value.strip() or None
 
 
+@cached(86400, list[MapCity])
+def cities() -> list[MapCity]:
+    data = _request("/v3/config/district", keywords="中国", subdistrict="2", extensions="base")
+    countries = data.get("districts")
+    if not countries or not isinstance(countries, list) or not isinstance(countries[0], dict):
+        raise unavailable()
+    results = []
+    for province in countries[0].get("districts") or []:
+        if not isinstance(province, dict) or not (area := _text(province.get("name"))):
+            continue
+        entries = [province] if area.endswith(("市", "特别行政区")) else province.get("districts")
+        for entry in entries or []:
+            if not isinstance(entry, dict):
+                continue
+            name, code = _text(entry.get("name")), _text(entry.get("adcode"))
+            if not name or not code:
+                continue
+            try:
+                point = _point(entry.get("center"))
+            except (ValueError, TypeError):
+                continue
+            results.append(MapCity(**point.model_dump(), name=name, province=area, adcode=code))
+    if not results:
+        raise unavailable()
+    return results
+
+
 @cached(60, list[MapCandidate])
 def search(keyword: str, region: str) -> list[MapCandidate]:
     if not keyword.strip():
         raise BusinessError(422, "INVALID_ARGUMENT", "请输入地点名称")
     params = {"keywords": keyword.strip(), "page_size": "10"}
     if region.strip():
-        params.update(region=region.strip(), city_limit="true")
+        params.update(region=region.strip(), city_limit="false")
     pois = _request("/v5/place/text", **params).get("pois")
     if not isinstance(pois, list):
         raise unavailable()
@@ -113,10 +164,10 @@ def search(keyword: str, region: str) -> list[MapCandidate]:
             point = _point(item.get("location"))
         except (ValueError, TypeError):
             continue
+        parts = [_text(item.get(field)) for field in ("pname", "cityname", "adname", "address")]
+        address = "".join(dict.fromkeys(part for part in parts if part))
         results.append(
-            MapCandidate(
-                **point.model_dump(), name=name[:100], address=_text(item.get("address")), source="AMAP"
-            )
+            MapCandidate(**point.model_dump(), name=name[:100], address=address or None, source="AMAP")
         )
     if pois and not results:
         raise unavailable()
@@ -195,7 +246,7 @@ def static_map(center: MapPoint, zoom: int, width: int = 640, height: int = 400)
 
     def load():
         image = _fetch(
-            "/v3/staticmap", location=_pair(center), zoom=str(zoom), size=f"{width}*{height}", scale="1"
+            "/v3/staticmap", location=_pair(center), zoom=str(zoom), size=f"{width}*{height}", scale="2"
         )
         if not image.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")):
             raise unavailable()

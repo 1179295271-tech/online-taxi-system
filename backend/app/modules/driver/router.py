@@ -51,10 +51,23 @@ def nearby_vehicles(
     latitude: Annotated[float, Query(ge=18, le=54)],
 ):
     require(Role.PASSENGER)(user)
-    return ok(
-        request,
-        workspace.nearby(db, PointDTO(longitude=longitude, latitude=latitude, coord_system="GCJ02")),
-    )
+    from datetime import UTC, datetime
+
+    from app.modules.intelligent import experience_fleet
+
+    origin = PointDTO(longitude=longitude, latitude=latitude, coord_system="GCJ02")
+    if experience_fleet.enabled(user.account.id):
+        now = datetime.now(UTC)
+        return ok(
+            request,
+            workspace.NearbyFleet(
+                vehicles=[],
+                radius_m=1000,
+                updated_at=now.isoformat(),
+                experience=experience_fleet.preview(db, origin, now.timestamp()),
+            ),
+        )
+    return ok(request, workspace.nearby(db, origin))
 
 
 @router.get(

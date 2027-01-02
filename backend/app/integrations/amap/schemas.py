@@ -16,6 +16,12 @@ class MapCandidate(MapPoint):
     source: Literal["AMAP"]
 
 
+class MapCity(MapPoint):
+    name: str
+    province: str
+    adcode: str
+
+
 class MapAddress(MapPoint):
     address: str | None
     source: Literal["AMAP"]

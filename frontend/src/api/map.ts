@@ -30,6 +30,8 @@ export async function convertDevicePoint(point: Point) {
   return converted;
 }
 
+export const listMapCities = () => get<Types["MapCity"][]>("/map/cities");
+
 export const mapPort: MapPort = {
   locate,
   async search(keyword, region) {

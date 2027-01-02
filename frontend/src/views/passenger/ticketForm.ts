@@ -7,6 +7,7 @@ import { orderFailure } from "./orderCommand";
 export const ticketNames: Record<Types["TicketType"], string> = {
   REFUND: "申请退款",
   COMPLAINT: "服务投诉",
+  LOST_ITEM: "遗失物品找回",
   NO_SHOW: "爽约反馈",
   APPEAL: "申诉",
   TERMINATE: "申请异常终止",

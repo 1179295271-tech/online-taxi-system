@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import type { Types } from "../../api/http";
+import CouponGrant from "./CouponGrant.vue";
 import { overview } from "../../api/admin";
 const stats = ref<Types["Overview"]>();
 const metrics = {
@@ -36,4 +37,5 @@ onMounted(async () => {
       >
     </p>
   </section>
+  <CouponGrant />
 </template>

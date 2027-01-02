@@ -13,7 +13,10 @@ import {
   positionFreshness,
 } from "./trip";
 import { useOrderDetail } from "./useOrderDetail";
+import ChangeDestination from "./ChangeDestination.vue";
 import SharePanel from "./SharePanel.vue";
+import ReviewForm from "./ReviewForm.vue";
+import { driverRating } from "../../components/driverRating";
 import OrderBill from "./OrderBill.vue";
 import LiveTrip from "../../components/LiveTrip.vue";
 import TripSupport from "../../components/TripSupport.vue";
@@ -49,6 +52,14 @@ const {
   () => (auth.user?.role === "PASSENGER" ? auth.user.id : undefined),
 );
 const data = computed(() => (sample.value ? sampleOrder : order.value));
+const cancelReasons = [
+  "行程计划有变",
+  "上车点或目的地填错",
+  "等待时间过长",
+  "联系不上司机",
+  "司机要求取消",
+  "已选择其他出行方式",
+];
 const cancelForm = ref<HTMLFormElement>();
 watch(
   cancelForm,
@@ -63,9 +74,14 @@ const billDialog = ref<HTMLDialogElement>();
 const billOpen = ref(false);
 watch(
   [() => order.value?.id, () => order.value?.status, billDialog],
-  ([, status, dialog]) => {
+  ([id, status, dialog], previous) => {
     if (!dialog) return;
-    if (status === "WAIT_PAYMENT" && !sample.value) {
+    const justPaid =
+      status === "COMPLETED" &&
+      previous?.[0] === id &&
+      previous[1] === "WAIT_PAYMENT" &&
+      order.value?.review_status === "AVAILABLE";
+    if ((status === "WAIT_PAYMENT" || justPaid) && !sample.value) {
       billOpen.value = true;
       if (!dialog.open) dialog.showModal();
     } else {
@@ -115,6 +131,12 @@ const positionAgeText = computed(() => {
         :preview="sample"
         @changed="refresh"
       />
+      <ChangeDestination
+        v-if="!sample && order?.status === 'IN_TRIP'"
+        :key="order.id"
+        :order="order"
+        @changed="refresh"
+      />
       <TripSupport v-if="!sample && order" :order="order" />
     </div>
     <section class="panel">
@@ -160,9 +182,37 @@ const positionAgeText = computed(() => {
         @close="billOpen = false"
       >
         <div class="row">
-          <h2 id="bill-heading">已送达 · 待支付</h2>
-          <button class="link" @click="billDialog?.close()">稍后处理</button>
+          <h2 id="bill-heading">
+            {{
+              order?.status === "COMPLETED"
+                ? "支付成功 · 评价司机"
+                : "已送达 · 待支付"
+            }}
+          </h2>
+          <button class="link" @click="billDialog?.close()">
+            {{
+              order?.status === "COMPLETED"
+                ? order.review_status === "SUBMITTED" || review.confirmed
+                  ? "完成"
+                  : "稍后评价"
+                : "稍后处理"
+            }}
+          </button>
         </div>
+        <template v-if="billOpen && order?.status === 'COMPLETED'">
+          <p
+            v-if="order.review_status === 'SUBMITTED' || review.confirmed"
+            role="status"
+          >
+            匿名评价已提交
+          </p>
+          <ReviewForm
+            v-else-if="order.review_status === 'AVAILABLE'"
+            :review="review"
+            :driver="order.driver?.display_name"
+            :disabled="loading || !!error"
+          />
+        </template>
         <div id="arrived-bill"></div>
       </dialog>
       <Teleport to="#arrived-bill" :disabled="!billOpen" v-if="billDialog">
@@ -170,7 +220,8 @@ const positionAgeText = computed(() => {
           v-if="
             !sample &&
             order &&
-            (order.status === 'WAIT_PAYMENT' || order.status === 'COMPLETED')
+            (order.status === 'WAIT_PAYMENT' ||
+              (order.status === 'COMPLETED' && !billOpen))
           "
           :key="order.id"
           :order="order"
@@ -200,12 +251,21 @@ const positionAgeText = computed(() => {
           <dt>最晚接单</dt>
           <dd>{{ time(data.accept_deadline) }}</dd>
         </template>
+        <template v-if="order?.boarding_code"
+          ><dt>本单上车码</dt>
+          <dd class="boarding-code">{{ order.boarding_code }}</dd></template
+        >
+        <template v-if="order?.pickup_note"
+          ><dt>碰面说明</dt>
+          <dd>{{ order.pickup_note }}</dd></template
+        >
         <dt>司机与车辆</dt>
         <dd v-if="data.driver && data.vehicle">
           {{ data.driver.display_name }}　<span class="plate">{{
             data.vehicle.plate_no
           }}</span
           ><br />
+          司机评分 {{ driverRating(data.driver.average_score) }} ·
           {{ data.driver.phone_masked }}
         </dd>
         <dd v-else>暂未分配</dd>
@@ -237,7 +297,7 @@ const positionAgeText = computed(() => {
         <template
           v-if="data.status !== 'WAIT_PAYMENT' && data.status !== 'COMPLETED'"
         >
-          <dt>预估费用</dt>
+          <dt>下单时预估费用</dt>
           <dd>¥{{ data.estimated_fare }}</dd>
           <dt>实际费用</dt>
           <dd>{{ data.status === "CANCELLED" ? "未产生账单" : "待结算" }}</dd>
@@ -249,6 +309,30 @@ const positionAgeText = computed(() => {
       </dl>
       <small>订单号 {{ data.order_no }}</small>
       <template v-if="!sample && order">
+        <nav
+          v-if="order.status === 'COMPLETED' || order.status === 'CANCELLED'"
+          class="trip-shortcuts"
+        >
+          <RouterLink :to="{ path: '/passenger', query: { repeat: order.id } }"
+            >再叫一单</RouterLink
+          >
+          <RouterLink
+            v-if="order.status === 'COMPLETED'"
+            :to="{
+              path: '/passenger',
+              query: { repeat: order.id, direction: 'return' },
+            }"
+            >叫返程车</RouterLink
+          >
+          <RouterLink
+            v-if="order.status === 'COMPLETED'"
+            :to="{
+              path: '/passenger/tickets',
+              query: { order_id: order.id, kind: 'LOST_ITEM' },
+            }"
+            >找回遗失物品</RouterLink
+          >
+        </nav>
         <SharePanel :key="order.id" :order-id="order.id" />
         <RouterLink
           class="link ticket-link"
@@ -268,7 +352,11 @@ const positionAgeText = computed(() => {
             :key="index"
             class="row"
           >
-            <span>{{ orderLabels[entry.to_status] }}</span>
+            <span>{{
+              entry.event === "DESTINATION_CHANGED"
+                ? entry.reason
+                : orderLabels[entry.to_status]
+            }}</span>
             <small>{{ time(entry.occurred_at) }}</small>
           </li>
         </ol>
@@ -285,6 +373,18 @@ const positionAgeText = computed(() => {
           取消订单
         </button>
         <form v-else ref="cancelForm" @submit.prevent="cancel">
+          <div class="reason-options" aria-label="常用取消原因">
+            <button
+              v-for="item in cancelReasons"
+              :key="item"
+              type="button"
+              :aria-pressed="reason === item"
+              :disabled="cancelling"
+              @click="reason = item"
+            >
+              {{ item }}
+            </button>
+          </div>
           <label
             >取消原因
             <textarea
@@ -320,6 +420,35 @@ const positionAgeText = computed(() => {
   <RouterLink class="link back" :to="back">返回历史行程</RouterLink>
 </template>
 <style scoped>
+.trip-shortcuts {
+  display: flex;
+  gap: 0.8rem 1.1rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.boarding-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.18em;
+  font-weight: 700;
+}
+.reason-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.6rem;
+}
+.reason-options button {
+  border: 1px solid #ced8d6;
+  background: white;
+  color: #334a43;
+  border-radius: 1rem;
+  padding: 0.35rem 0.8rem;
+}
+.reason-options button[aria-pressed="true"] {
+  border-color: #24745b;
+  background: #e8f5ee;
+}
+
 .ticket-link {
   display: block;
   width: fit-content;

@@ -260,6 +260,43 @@ def test_active_order_recovery_and_authorization(people):
     assert client.get(path, headers=people["DRIVER"]).status_code == 403
 
 
+def test_latest_dropoff_uses_final_destination_only_after_arrival_this_session(people):
+    path = API + "/me/latest-dropoff"
+    order = accepted(people)
+    headers = people["PASSENGER"]
+    assert client.get(path, headers=headers).json()["data"] is None
+    assert client.get(path, headers=people["DRIVER"]).status_code == 403
+    with SessionLocal.begin() as db:
+        row = db.get(RideOrder, int(order["id"]))
+        row.status = "WAIT_PAYMENT"
+        row.ended_at = datetime.now(UTC).replace(tzinfo=None)
+        row.destination_change_json = {"destination": order["origin"], "route": order["service_route"]}
+    expected = {"order_id": order["id"], "place": order["origin"]}
+    assert client.get(path, headers=headers).json()["data"] == expected
+    assert client.get(path, headers=people["OTHER"]).json()["data"] is None
+    with SessionLocal.begin() as db:
+        db.get(RideOrder, int(order["id"])).status = "COMPLETED"
+    assert client.get(path, headers=headers).json()["data"] == expected
+    with SessionLocal.begin() as db:
+        db.get(RideOrder, int(order["id"])).ended_at -= timedelta(days=1)
+    assert client.get(path, headers=headers).json()["data"] is None
+
+
+def test_active_order_prefers_onboard_trip_to_newer_dispatch(people):
+    from test_d06_scheduling import reservation
+
+    onboard = accepted(people)
+    later = reservation(people, datetime.now(UTC) + timedelta(days=1))
+    assert later.status_code == 201, later.text
+    with SessionLocal.begin() as db:
+        db.get(RideOrder, int(onboard["id"])).status = "IN_TRIP"
+        db.get(RideOrder, int(later.json()["data"]["id"])).status = "DISPATCHING"
+    location(people, onboard)
+    active = client.get(API + "/me/active-order", params={"mode": "ALL"}, headers=people["PASSENGER"])
+    assert active.json()["data"]["id"] == onboard["id"]
+    assert active.json()["data"]["position"]["longitude"] == 117.1
+
+
 def test_admin_monitor_map_is_a_separate_authorized_surface(people, monkeypatch):
     monkeypatch.setattr(amap, "static_map", lambda *args: (b"image-data", "image/png"))
     params = {"longitude": 117.1, "latitude": 39.1, "coord_system": "GCJ02", "zoom": 15}
@@ -343,7 +380,11 @@ def test_real_location_upload_flows_to_actual_bill_not_provider_estimate(people,
         monkeypatch.setattr(module, "utcnow", lambda: moment[0])
     order = accepted(people)
     for action in ("arrive", "start"):
-        response = command(people, order, action, role="DRIVER")
+        fields = {}
+        if action == "start":
+            view = client.get(API + "/orders/" + order["id"], headers=people["PASSENGER"]).json()["data"]
+            fields["boarding_code"] = view["boarding_code"]
+        response = command(people, order, action, role="DRIVER", **fields)
         assert response.status_code == 200, response.text
         order = response.json()["data"]
 

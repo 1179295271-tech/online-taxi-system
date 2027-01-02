@@ -5,6 +5,7 @@ type Contract = components["schemas"];
 
 export const immediateOrder: Contract["CreateOrderRequest"] = {
   quote_id: "10001",
+  pickup_note: null,
   type: "IMMEDIATE",
   appointment_at: null,
 };

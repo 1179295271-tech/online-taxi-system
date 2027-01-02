@@ -70,7 +70,7 @@ export const arriveOrder = (
   );
 export const startOrder = (
   id: string,
-  body: Types["OrderCommand"],
+  body: Types["StartOrderRequest"],
   key: string,
 ) =>
   post<Types["OrderDTO"]>(`/orders/${encodeURIComponent(id)}/start`, body, key);

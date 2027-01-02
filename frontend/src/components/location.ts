@@ -1,6 +1,6 @@
 import type { MapPort } from "../types/passenger";
 
-export const locate: MapPort["locate"] = () => deviceLocation(30000);
+export const locate: MapPort["locate"] = () => deviceLocation();
 export function deviceLocation(maximumAge = 0): ReturnType<MapPort["locate"]> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error("浏览器不支持定位"));

@@ -20,8 +20,9 @@ def login(i):
 def test_schema():
     inspect = sa.inspect(engine)
     names = set(inspect.get_table_names()) - {"alembic_version"}
-    assert len(names) == 44
-    assert sum(len(inspect.get_columns(n)) for n in names) == 384
+    assert len(names) == 45
+    assert sum(len(inspect.get_columns(n)) for n in names) == 391
+    assert "destination_change_json" in {c["name"] for c in inspect.get_columns("ride_order")}
     assert len(inspect.get_foreign_keys("driver_profile")) == 4
     with SessionLocal() as db:
         assert db.scalar(sa.select(sa.func.count(UserAccount.id))) == 3

@@ -150,6 +150,7 @@ describe("B01 乘客页面", () => {
       Date.parse(quote.expires_at) - Date.parse(quoteRequest.departure_at),
     ).toBe(120_000);
     expect(immediate).toEqual({
+      pickup_note: null,
       quote_id: quote.quote_id,
       type: "IMMEDIATE",
       appointment_at: null,

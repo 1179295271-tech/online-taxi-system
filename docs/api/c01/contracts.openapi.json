@@ -268,6 +268,18 @@
             ],
             "title": "Active Vehicle Id"
           },
+          "average_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Average Score"
+          },
           "driver_id": {
             "pattern": "^[1-9][0-9]{0,19}$",
             "title": "Driver Id",
@@ -297,6 +309,18 @@
             },
             "title": "Review Summary",
             "type": "array"
+          },
+          "simulation_average_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Simulation Average Score"
           },
           "vehicles": {
             "items": {
@@ -1145,6 +1169,7 @@
       },
       "TicketType": {
         "enum": [
+          "LOST_ITEM",
           "REFUND",
           "COMPLAINT",
           "NO_SHOW",

@@ -104,6 +104,19 @@
             "default": null,
             "title": "Appointment At"
           },
+          "pickup_note": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pickup Note"
+          },
           "quote_id": {
             "pattern": "^[1-9][0-9]{0,19}$",
             "title": "Quote Id",
@@ -177,6 +190,18 @@
       "DriverDTO": {
         "additionalProperties": false,
         "properties": {
+          "average_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Average Score"
+          },
           "display_name": {
             "title": "Display Name",
             "type": "string"
@@ -610,6 +635,18 @@
             "$ref": "#/components/schemas/BillingStatus",
             "default": "NOT_READY"
           },
+          "boarding_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Boarding Code"
+          },
           "cancel_reason": {
             "anyOf": [
               {
@@ -769,6 +806,18 @@
                 "type": "null"
               }
             ]
+          },
+          "pickup_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pickup Note"
           },
           "pickup_route": {
             "anyOf": [
@@ -1895,6 +1944,27 @@
         ],
         "title": "SegmentType",
         "type": "string"
+      },
+      "StartOrderRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "boarding_code": {
+            "pattern": "^[0-9]{4}$",
+            "title": "Boarding Code",
+            "type": "string"
+          },
+          "expected_version": {
+            "minimum": 0,
+            "title": "Expected Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_version",
+          "boarding_code"
+        ],
+        "title": "StartOrderRequest",
+        "type": "object"
       },
       "StateConflictDetails": {
         "additionalProperties": false,

@@ -77,6 +77,106 @@ def create_empty(fleet):
     )
 
 
+def test_road_traffic_skips_missing_roads_and_preserves_turns(monkeypatch):
+    from app.core.http import BusinessError
+    from app.modules.intelligent import experience_fleet
+    from app.modules.intelligent.routing import ground_distance
+    from app.modules.intelligent.schemas import PointDTO
+
+    start = PointDTO(longitude=117.2, latitude=39.1, coord_system="GCJ02")
+    corner = start.model_copy(update={"longitude": 117.2001})
+    end = corner.model_copy(update={"latitude": 39.102})
+    first = ground_distance(start, corner)
+    motion = experience_fleet.road_window(
+        [start, corner, end], [0, first, first + ground_distance(corner, end)], 0, 5
+    )
+    assert len(motion) == 3
+    assert motion[1]["position"].model_dump() == corner.model_dump()
+    assert motion[0]["heading"] == 90 and motion[1]["heading"] == 0
+    assert motion[-1]["position"].longitude == corner.longitude
+
+    def unavailable(*args, **kwargs):
+        raise BusinessError(503, "MAP_UNAVAILABLE", "道路服务不可用")
+
+    monkeypatch.setattr(experience_fleet, "road_lane", unavailable)
+    assert experience_fleet.road_traffic(start, 10) == []
+
+
+def test_paired_passenger_fleet_moves_and_driver_can_accept(fleet, monkeypatch):
+    from app.core.config import settings
+    from app.modules.intelligent.experience_fleet import preview, road_traffic
+    from app.modules.intelligent.routing import ground_distance
+    from app.modules.intelligent.schemas import PointDTO
+
+    provider(monkeypatch)
+    monkeypatch.setattr(settings, "app_env", "development")
+    monkeypatch.setattr(settings, "experience_passenger_id", fleet["ids"][0])
+    monkeypatch.setattr(settings, "experience_driver_account_id", fleet["ids"][1])
+    for lng, lat in [(117.2, 39.1), (104.1, 30.6)]:
+        origin = PointDTO(longitude=lng, latitude=lat, coord_system="GCJ02")
+        with SessionLocal() as db:
+            cars = preview(db, origin, 10)
+            later = preview(db, origin, 15)
+        paired = next(car for car in cars if car["paired"])
+        assert paired["position"] == min(
+            (car["position"] for car in cars), key=lambda p: ground_distance(origin, p)
+        )
+        assert 2 <= len(cars) <= 10 and all(car["name"] == "附近车辆" for car in cars)
+        assert sum(car["paired"] for car in cars) == 1
+        counts = {len(road_traffic(origin, t)) for t in range(0, 7200, 100)}
+        assert min(counts) < 6 < max(counts)
+        assert [car["id"] for car in cars] == [car["id"] for car in road_traffic(origin, 10)]
+        new_positions = {car["id"]: car for car in later}
+        continuing = [car for car in cars if car["id"] in new_positions]
+        assert continuing
+        for car in continuing:
+            moved = new_positions[car["id"]]
+            assert car["position"] != moved["position"]
+            assert car["motion"][0]["position"] == car["position"]
+            assert ground_distance(car["position"], moved["position"]) <= 31
+    query = {"longitude": lng, "latitude": lat}
+    assert 2 <= len(get(fleet, "/map/nearby-vehicles", **query)["experience"]) <= 10
+    assert get(fleet, "/map/nearby-vehicles", role="OTHER", **query)["experience"] is None
+    kind = paired["vehicle_type_id"]
+    driver_id = str(fleet["ids"][2])
+    quote = call(
+        fleet,
+        "/quotes/driving",
+        {
+            "origin": dict(origin.model_dump(), name="上车点"),
+            "destination": dict(origin.model_dump(), longitude=lng + 0.01, name="目的地"),
+            "vehicle_type_id": kind,
+            "departure_at": datetime.now(UTC).isoformat(),
+        },
+        status=201,
+    )
+    order = call(fleet, "/orders", {"quote_id": quote["quote_id"], "type": "IMMEDIATE"}, status=201)
+    scene_id = get(fleet, "/drivers/me/workspace", role="DRIVER")["experience_scene_id"]
+    assert scene_id == order["scenario_id"] and get(fleet, "/orders")["total"] == 0
+    assert get(fleet, "/drivers/me/workspace", role="DRIVER")["scenario_id"] is None
+    call(fleet, "/drivers/me/online", {"online": False}, role="DRIVER")
+    listed = get(fleet, "/drivers/me/hall", role="DRIVER")
+    assert any(item["id"] == order["id"] and item["paired_experience"] for item in listed["items"])
+    path = f"/orders/{order['id']}/accept"
+    with monkeypatch.context() as other_config:
+        other_config.setattr(settings, "experience_driver_account_id", fleet["ids"][1] + 1000)
+        call(fleet, path, {"expected_version": order["version"]}, role="DRIVER", status=404)
+    call(fleet, path, {"expected_version": order["version"] + 1}, role="DRIVER", status=409)
+    assert get(fleet, "/drivers/me/workspace", role="DRIVER")["scenario_id"] is None
+    assert not get(fleet, "/drivers/me", role="DRIVER")["online"]
+    accepted = call(fleet, path, {"expected_version": order["version"]}, role="DRIVER")
+    assert accepted["status"] == "ACCEPTED" and accepted["driver"]["id"] == driver_id
+    assert accepted["scenario_id"] == scene_id
+    state = get(fleet, "/city/current", role="DRIVER")
+    from app.modules.intelligent.models import RouteQuote
+
+    with SessionLocal() as db:
+        frozen = db.get(RouteQuote, int(quote["quote_id"])).locations_json["driver_pickup"]
+    assert ground_distance(PointDTO(**state["drivers"][0]["position"]), PointDTO(**frozen)) < 1
+    monkeypatch.setattr(settings, "app_env", "production")
+    assert get(fleet, "/map/nearby-vehicles", **query)["experience"] is None
+
+
 def get(fleet, path, role="PASSENGER", **params):
     response = client.get(API + path, headers=fleet[role], params=params)
     assert response.status_code == 200, response.text
@@ -146,6 +246,11 @@ def test_empty_scene_join_driver_controls_own_full_trip_and_leave(fleet, monkeyp
     def step(action, role="DRIVER", status=200):
         nonlocal state
         body = {
+            **(
+                {"boarding_code": get(fleet, "/orders/" + order["id"])["boarding_code"]}
+                if action == "START"
+                else {}
+            ),
             "action": action,
             "order_id": order["id"],
             "expected_version": state["order"]["version"],
@@ -178,9 +283,9 @@ def test_empty_scene_join_driver_controls_own_full_trip_and_leave(fleet, monkeyp
     step("ARRIVE")
     step("START")
     call(fleet, "/city/leave", role="DRIVER", status=409)
-    for _ in range(4):
-        step("MOVE")
-        finish()
+    step("MOVE")
+    finish()
+    assert state["travelled_m"] == pytest.approx(state["total_m"], abs=0.001)
     step("END")
     assert state["order"]["status"] == "WAIT_PAYMENT"
     assert state["order"]["observation_source"] == "SIMULATED"
@@ -202,6 +307,9 @@ def test_empty_scene_join_driver_controls_own_full_trip_and_leave(fleet, monkeyp
     assert (
         get(fleet, "/drivers/me/income", role="DRIVER", mode="SIMULATION")["summary"]["entry_count"] == 1
     )
+    profile = get(fleet, "/drivers/me", role="DRIVER")
+    assert profile["simulation_average_score"] == "5.00" and profile["average_score"] is None
+    assert get(fleet, "/orders/" + order["id"])["driver"]["average_score"] == "5.00"
     assert get(fleet, "/drivers/me/reviews", role="DRIVER")["total"] == 0
     assert get(fleet, "/drivers/me/reviews", role="DRIVER", mode="SIMULATION")["total"] == 1
     with SessionLocal() as db:
@@ -358,6 +466,11 @@ def test_driver_switches_accepted_regular_order_and_finishes_same_order(fleet, m
     def step(action):
         nonlocal state
         body = {
+            **(
+                {"boarding_code": get(fleet, "/orders/" + order["id"])["boarding_code"]}
+                if action == "START"
+                else {}
+            ),
             "action": action,
             "order_id": order["id"],
             "expected_version": state["order"]["version"],
@@ -381,19 +494,19 @@ def test_driver_switches_accepted_regular_order_and_finishes_same_order(fleet, m
     step("ARRIVE")
     step("START")
     assert not state["travelled_path"]
-    for _ in range(4):
-        step("MOVE")
-        for _ in range(60):
-            now[0] += timedelta(seconds=5)
-            with SessionLocal() as db:
-                demo_journey.scan(db)
-            state = get(fleet, read_url, role="DRIVER")
-            if not state["moving"]:
-                break
-        assert len(state["travelled_path"]) >= 2
-        assert state["travelled_path"][0] == state["route"]["polyline"][0]
-        guidance = get(fleet, url + "/guidance")
-        assert guidance["travelled_paths"] == [state["travelled_path"]]
+    step("MOVE")
+    for _ in range(240):
+        now[0] += timedelta(seconds=5)
+        with SessionLocal() as db:
+            demo_journey.scan(db)
+        state = get(fleet, read_url, role="DRIVER")
+        if not state["moving"]:
+            break
+    assert state["travelled_m"] == pytest.approx(state["total_m"], abs=0.001)
+    assert len(state["travelled_path"]) >= 2
+    assert state["travelled_path"][0] == state["route"]["polyline"][0]
+    guidance = get(fleet, url + "/guidance")
+    assert guidance["travelled_paths"] == [state["travelled_path"]]
     step("END")
     assert state["order"]["observation_source"] == "SIMULATED"
     assert state["order"]["billing_status"] == "FROZEN"

@@ -77,15 +77,22 @@ onScopeDispose(() => {
           :key="formId"
           :order-id="orderId"
           :in-trip="order.data.value.status === 'IN_TRIP'"
+          :completed="
+            order.data.value.status === 'COMPLETED' && !!order.data.value.driver
+          "
           :paid="
             order.data.value.status === 'COMPLETED' &&
             !!order.data.value.paid_at
           "
           :initial-kind="
-            route.query.kind === 'REFUND' &&
-            order.data.value.status === 'COMPLETED'
-              ? 'REFUND'
-              : 'COMPLAINT'
+            route.query.kind === 'LOST_ITEM' &&
+            order.data.value.status === 'COMPLETED' &&
+            order.data.value.driver
+              ? 'LOST_ITEM'
+              : route.query.kind === 'REFUND' &&
+                  order.data.value.status === 'COMPLETED'
+                ? 'REFUND'
+                : 'COMPLAINT'
           "
           @done="done($event, true)"
           @refresh="show()"

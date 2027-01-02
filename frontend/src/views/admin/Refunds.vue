@@ -16,6 +16,7 @@ const refundId = ref("");
 const ticketLabels: Record<Types["TicketType"], string> = {
   REFUND: "退款申请",
   COMPLAINT: "投诉",
+  LOST_ITEM: "遗失物品找回",
   NO_SHOW: "爽约",
   APPEAL: "申诉",
   TERMINATE: "异常终止",

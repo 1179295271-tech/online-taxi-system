@@ -93,7 +93,10 @@ const myOffer = computed(() =>
       <div>
         <span class="eyebrow">独立模拟场景 · 司机端</span>
         <h1>{{ auth.user?.display_name }}，出发接好每一单</h1>
-        <p>
+        <p v-if="scene?.paired_experience">
+          新订单会显示在司机工作台的听单大厅。
+        </p>
+        <p v-else>
           新订单请在实际工作台接单，再进入「模拟运行这单」。已有场景可输入原场景码继续。
         </p>
       </div>
@@ -118,7 +121,7 @@ const myOffer = computed(() =>
         退出场景并收车
       </button>
     </p>
-    <div class="city-toolbar">
+    <div v-if="!scene?.paired_experience" class="city-toolbar">
       <label
         >城市场景
         <input
@@ -171,8 +174,11 @@ const myOffer = computed(() =>
           ><strong>{{ hallOrders.length }} <small>单</small></strong>
         </div>
       </div>
-      <div class="driver-city-grid">
-        <section class="card">
+      <div
+        class="driver-city-grid"
+        :class="{ 'paired-journey': scene.paired_experience }"
+      >
+        <section v-if="!scene.paired_experience" class="card">
           <div class="ride-tabs">
             <button
               :class="{ selected: tab === 'PLATFORM' }"
@@ -334,3 +340,8 @@ const myOffer = computed(() =>
   </div>
 </template>
 <style src="../../styles/city-ride.css"></style>
+<style scoped>
+.driver-city-grid.paired-journey {
+  grid-template-columns: 1fr;
+}
+</style>

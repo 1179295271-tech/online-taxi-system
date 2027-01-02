@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onScopeDispose, ref, watch } from "vue";
 import { Refresh } from "@element-plus/icons-vue";
+import { driverRating } from "../../components/driverRating";
 import { driverReviews } from "../../api/driver";
 import { useAuth } from "../../stores/auth";
 import { businessTime } from "../passenger/trip";
@@ -67,7 +68,7 @@ const time = (value: string) => businessTime.format(new Date(value));
       <h2>平均评分</h2>
       <p v-if="!data.total">暂无评分</p>
       <div v-else>
-        <strong>{{ data.average_score }}</strong> / 5 分
+        <strong>{{ driverRating(data.average_score) }}</strong>
       </div>
       <p>共 {{ data.total }} 条评价</p>
       <small v-if="data.rating_updated_at"
@@ -87,7 +88,7 @@ const time = (value: string) => businessTime.format(new Date(value));
           <div class="row">
             <b
               ><span aria-hidden="true">{{ "★".repeat(entry.score) }}</span>
-              {{ entry.score }} 星</b
+              匿名乘客 · {{ entry.score.toFixed(1) }} 分</b
             >
             <time :datetime="entry.created_at">{{
               time(entry.created_at)

@@ -3,17 +3,21 @@ import { effectScope, nextTick } from "vue";
 import CityRide from "./CityRide.vue";
 import { quote, quoteRequest } from "./fixtures";
 import { cityApi } from "../../api/city";
-import { createOrder, createQuote } from "../../api/order";
+import { createOrder, createQuote, getOrder } from "../../api/order";
 import { get } from "../../api/http";
 vi.mock("../../api/http", () => ({ get: vi.fn() }));
 vi.mock("../../api/order", () => ({
   createOrder: vi.fn(),
+  getOrder: vi.fn(),
   createQuote: vi.fn(),
 }));
 vi.mock("../../stores/auth", () => ({
   useAuth: () => ({ demo: true, user: { role: "PASSENGER", id: "1" } }),
 }));
-vi.mock("vue-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("vue-router", () => ({
+  useRoute: () => ({ query: {}, path: "/passenger" }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 
 vi.mock("vue", async (imp) => ({
   ...(await imp()),
@@ -25,6 +29,31 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.resetAllMocks();
+});
+it("从首页展开地图再返回时保留已选行程，选点时不误触展图", async () => {
+  vi.stubGlobal("sessionStorage", { length: 0, getItem: () => null });
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: true }));
+  const scope = effectScope();
+  try {
+    const ride = scope.run(() =>
+      CityRide.setup({ reservation: false }, { expose() {} }),
+    );
+    const showModal = vi.fn();
+    ride.mapDialog.value = { showModal };
+    ride.pick(quoteRequest.origin, "起点");
+    await nextTick();
+    ride.expandMap();
+    ride.expandMap();
+    expect(showModal).toHaveBeenCalledTimes(1);
+    ride.restoreMap();
+    expect(ride.mapExpanded.value).toBe(false);
+    expect(ride.originText.value).toBe(quoteRequest.origin.name);
+    ride.openPlaces("终点");
+    ride.expandMap();
+    expect(showModal).toHaveBeenCalledTimes(1);
+  } finally {
+    scope.stop();
+  }
 });
 it.each([false, true])(
   "selects the highest discount, honors opt-out and books in one click, reservation=%s",
@@ -93,16 +122,18 @@ it.each([false, true])(
         createQuote.mock.calls.every(([, provider]) => provider === "AMAP"),
       ).toBe(true);
       const quoteId = view.offer.value.quote_id;
+      view.pickupNote.value = " 北门出口 ";
       await Promise.all([view.book(), view.book()]);
       expect(createOrder).toHaveBeenCalledTimes(1);
       expect(createOrder.mock.calls[0][0]).toEqual(
         reservation
           ? {
               type: "RESERVATION",
+              pickup_note: "北门出口",
               appointment_at: "2027-01-02T10:00:00+08:00",
               quote_id: quoteId,
             }
-          : { type: "IMMEDIATE", quote_id: quoteId },
+          : { type: "IMMEDIATE", quote_id: quoteId, pickup_note: "北门出口" },
       );
     } finally {
       scope.stop();
@@ -227,3 +258,33 @@ it("刷新统一首页后，未决示例订单沿用原场景与幂等键恢复"
     request.mockRestore();
   }
 });
+
+it.each([false, true])(
+  "历史行程带回地点，确认前不创建订单 reverse=%s",
+  async (reverse) => {
+    vi.stubGlobal("sessionStorage", { length: 0, getItem: () => null });
+    vi.stubGlobal(
+      "document",
+      Object.assign(new EventTarget(), { hidden: true }),
+    );
+    getOrder.mockResolvedValue({ ...quoteRequest, id: "42" });
+    const scope = effectScope();
+    try {
+      const view = scope.run(() =>
+        CityRide.setup({ reservation: false }, { expose() {} }),
+      );
+      await view.restoreRide("42", reverse);
+      expect(view.origin.value.name).toBe(
+        (reverse ? quoteRequest.destination : quoteRequest.origin).name,
+      );
+      expect(view.destination.value.name).toBe(
+        (reverse ? quoteRequest.origin : quoteRequest.destination).name,
+      );
+      expect(view.stage.value).toBe("places");
+      expect(createOrder).not.toHaveBeenCalled();
+      expect(view.offer.value).toBeUndefined();
+    } finally {
+      scope.stop();
+    }
+  },
+);

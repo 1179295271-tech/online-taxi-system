@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -71,6 +72,8 @@ def step(demo, action, *, key=None, body=None, status=200, role="DRIVER"):
         "expected_version": data["order"]["version"],
         "expected_revision": data["revision"],
     }
+    if action == "START" and "boarding_code" not in body:
+        body["boarding_code"] = data["order"]["boarding_code"]
     return call(people, path + "/journey-step", body, key=key, status=status, role=role)
 
 
@@ -109,9 +112,13 @@ def test_step_trip_bill_test_payment_review_and_terminal_privacy(demo):
     for _ in range(8):
         advance(demo)
     assert state(demo)["travelled_m"] == 0
-    for _ in range(4):
-        step(demo, "MOVE")
-        data = finish_segment(demo)
+    moving = step(demo, "MOVE")
+    assert moving["target_m"] == pytest.approx(moving["total_m"])
+    # A ride already moving when upgraded must also pass its old stopping point.
+    with SessionLocal.begin() as db:
+        db.get(DemoJourney, int(order["id"])).target_m = Decimal(str(moving["total_m"])) / 4
+    arrived = finish_segment(demo)
+    assert arrived["travelled_m"] == pytest.approx(moving["total_m"], abs=0.001)
     data = step(demo, "END")
     ended = data["order"]
     assert ended["status"] == "WAIT_PAYMENT" and ended["billing_status"] == "FROZEN"
@@ -182,6 +189,42 @@ def test_steps_replay_versions_ownership_and_no_early_finish(demo):
         assert (
             len(db.scalars(select(TripSample).where(TripSample.order_id == int(order["id"]))).all()) == 1
         )
+
+
+def test_pause_resume_and_bill_only_distance_driven(demo):
+    step(demo, "PREPARE")
+    step(demo, "MOVE")
+    finish_segment(demo)
+    step(demo, "ARRIVE")
+    step(demo, "START")
+    step(demo, "MOVE")
+    advance(demo, 1)
+    step(demo, "END", status=409)
+    paused = step(demo, "PAUSE")
+    assert not paused["moving"] and paused["order"]["status"] == "IN_TRIP"
+    advance(demo, 3)
+    assert state(demo)["travelled_m"] == paused["travelled_m"]
+    assert state(demo)["order"]["actual_fare"] is None
+    step(demo, "MOVE")
+    advance(demo, 1)
+    stopped = step(demo, "PAUSE")
+    assert paused["travelled_m"] < stopped["travelled_m"] < stopped["total_m"]
+    body = {
+        "action": "END",
+        "order_id": stopped["order"]["id"],
+        "expected_version": stopped["order"]["version"],
+        "expected_revision": stopped["revision"],
+    }
+    key = uuid4().hex
+    bill = step(demo, "END", key=key, body=body)["order"]
+    assert bill["status"] == "WAIT_PAYMENT" and bill["billing_status"] == "FROZEN"
+    assert bill["actual_distance_m"] == pytest.approx(stopped["travelled_m"])
+    result = client.get(API + "/me/latest-dropoff", headers=demo[0]["PASSENGER"]).json()["data"]
+    assert result["order_id"] == stopped["order"]["id"]
+    for coord in ("longitude", "latitude"):
+        assert result["place"][coord] == stopped["travelled_path"][-1][coord]
+    assert step(demo, "END", key=key, body=body)["order"] == bill
+    step(demo, "MOVE", status=409)
 
 
 def test_worker_gap_is_reported_and_never_fabricated_as_travel(demo):
@@ -307,3 +350,55 @@ def test_guidance_uses_remaining_distance_speed_and_traffic(demo, monkeypatch):
     assert live["delivery_eta"]["duration_s"] == pytest.approx(
         (pickup_m - current["travelled_m"] + service_m) / 5
     )
+
+
+@pytest.mark.parametrize("paused", [False, True])
+def test_change_destination_while_riding(demo, paused):
+    people, _, _, order = demo
+    path = "/orders/" + order["id"] + "/destination"
+    before = state(demo)["order"]
+    body = {"destination": before["origin"], "expected_version": before["version"]}
+    call(people, path, body, status=409)
+    call(people, path, body, role="OTHER", status=404)
+    call(people, path, body, role="DRIVER", status=403)
+    step(demo, "PREPARE")
+    step(demo, "MOVE")
+    finish_segment(demo)
+    step(demo, "ARRIVE")
+    step(demo, "START")
+    step(demo, "MOVE")
+    advance(demo, 2)
+    if paused:
+        step(demo, "PAUSE")
+    old = state(demo)
+    body["expected_version"] = old["order"]["version"]
+    call(people, path, dict(body, destination=before["destination"]), status=422)
+    key = uuid4().hex
+    preview = call(people, path + "/preview", body)
+    assert Decimal(preview["proposed"]["fare"]) >= 0
+    assert preview["current"]["arrives_at"] and preview["proposed"]["arrives_at"]
+    assert state(demo) == old
+    changed = call(people, path, body, key=key)
+    assert changed["version"] == body["expected_version"] + 1
+    assert changed["destination"] == before["origin"]
+    assert changed["estimated_fare"] == before["estimated_fare"]
+    assert changed["quote_id"] == before["quote_id"]
+    assert call(people, path, body, key=key) == changed
+    call(people, path, body, status=409)
+    new = state(demo)
+    assert new["moving"] is not paused
+    assert new["order"]["destination"] == changed["destination"]
+    assert new["travelled_m"] == old["travelled_m"] > 0
+    assert new["order"]["position"] == old["order"]["position"]
+    assert new["travelled_path"][: len(old["travelled_path"])] == old["travelled_path"]
+    if paused:
+        assert new["target_m"] == new["travelled_m"]
+        new = step(demo, "MOVE")
+    assert new["target_m"] == pytest.approx(new["total_m"], abs=0.001)
+    arrived = finish_segment(demo)
+    assert arrived["travelled_m"] == pytest.approx(new["total_m"], abs=0.001)
+    final = step(demo, "END")["order"]
+    assert final["status"] == "WAIT_PAYMENT"
+    assert final["actual_distance_m"] == pytest.approx(new["total_m"], abs=0.002)
+    assert final["destination"] == changed["destination"]
+    call(people, path, {**body, "expected_version": final["version"]}, status=409)

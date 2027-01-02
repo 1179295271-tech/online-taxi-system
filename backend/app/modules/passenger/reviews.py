@@ -1,7 +1,6 @@
 """B07: a single review per completed ride, with a private driver projection."""
 
 from datetime import timedelta
-from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -19,11 +18,8 @@ from app.modules.order.schemas import OrderStatus
 from app.modules.order.service import conflict, lock
 
 from .models import Review
+from .ratings import mean_score as _mean
 from .schemas import DriverReview, DriverReviews, ReviewInput, ReviewQuery, ReviewReceipt
-
-
-def _mean(total: int | Decimal, count: int) -> Decimal:
-    return (Decimal(total) / count).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _submit(db: Session, user: Principal, order_id: str, body: ReviewInput, key: str) -> ReviewReceipt:

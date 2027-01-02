@@ -33,6 +33,7 @@ from .schemas import (
     RefundDTO,
     RefundRequest,
     RejectOfferRequest,
+    StartOrderRequest,
     StateConflictResponse,
 )
 
@@ -48,6 +49,7 @@ CONTRACTS = {
         QuoteResponse,
         CreateOrderRequest,
         OrderCommand,
+        StartOrderRequest,
         AcceptOrderRequest,
         CancelOrderRequest,
         RejectOfferRequest,

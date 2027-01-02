@@ -99,20 +99,32 @@ def route_progress(route, distance):
     )
 
 
+def leg_offset(order):
+    return Decimal(str((order.destination_change_json or {}).get("offset_m", 0)))
+
+
+def journey_progress(order, route, cumulative):
+    previous = (order.destination_change_json or {}).get("travelled_path", [])
+    travelled, remaining = route_progress(route, cumulative - leg_offset(order))
+    return [*(PointDTO.model_validate(p) for p in previous), *travelled], remaining
+
+
 def sample_locked(db, order, run, now):
     """Caller holds accounts -> driver -> vehicle -> order -> run locks."""
     if order.status not in ("ACCEPTED", "ARRIVED", "IN_TRIP"):
         return
     route = RouteDTO.model_validate(run.route_json)
     elapsed = max(0, (now - run.updated_at).total_seconds())
+    total = leg_offset(order) + Decimal(str(route.distance_m))
     if run.phase == "SERVICE" and elapsed > 25:
         # Never interpolate missing history across a stopped worker.
         run.target_m = run.travelled_m
+    elif run.phase == "SERVICE" and run.target_m > run.travelled_m:
+        # Older in-flight rides may still have a quarter-route target.
+        run.target_m = total
     advance = min(SPEED * Decimal(str(elapsed)), max(Decimal(0), run.target_m - run.travelled_m))
-    run.travelled_m = min(Decimal(str(route.distance_m)), run.travelled_m + advance).quantize(
-        Decimal("0.001")
-    )
-    position, _ = locate(route, run.travelled_m)
+    run.travelled_m = min(total, run.travelled_m + advance).quantize(Decimal("0.001"))
+    position, _ = locate(route, run.travelled_m - leg_offset(order))
     location = db.get(DriverLocation, order.driver_id, populate_existing=True)
     previous = (
         db.scalar(
@@ -182,14 +194,14 @@ def read(db, user, scenario_id, order_id):
         if order.status in ("WAIT_PAYMENT", "COMPLETED", "CANCELLED"):
             message = "行程已结束；待支付请进入订单详情，支付后可评价并查看结算。"
     return JourneyDTO(
-        order=order_dto(db, order),
+        order=order_dto(db, order, viewer=user.account),
         revision=run.revision if run else 0,
         phase=run.phase if run else None,
         route=route,
-        travelled_path=route_progress(route, run.travelled_m)[0] if run else [],
+        travelled_path=journey_progress(order, route, run.travelled_m)[0] if run else [],
         travelled_m=float(run.travelled_m) if run else 0,
         target_m=float(run.target_m) if run else 0,
-        total_m=route.distance_m if route else 0,
+        total_m=float(leg_offset(order)) + route.distance_m if route else 0,
         moving=moving,
         updated_at=aware(run.updated_at) if run else None,
         message=message,
@@ -293,12 +305,9 @@ def command(db, user, scenario_id, body, key):
                 sample_locked(db, current, run, now)
                 if body.action == "MOVE" and run.target_m > run.travelled_m:
                     raise service.conflict(current, "本段仍在行驶，请等待到达或先暂停")
-                total = Decimal(str(run.route_json["distance_m"]))
-                run.target_m = (
-                    run.travelled_m
-                    if body.action == "PAUSE"
-                    else min(total, run.travelled_m + (total / 4 if run.phase == "SERVICE" else total))
-                )
+                leg_length = Decimal(str(run.route_json["distance_m"]))
+                total = leg_offset(current) + leg_length
+                run.target_m = run.travelled_m if body.action == "PAUSE" else total
                 run.updated_at = now
                 run.revision += 1
             return current
@@ -326,12 +335,15 @@ def command(db, user, scenario_id, body, key):
             if run is None or run.revision != body.expected_revision:
                 raise service.conflict(current, "演示步骤已变化，请刷新")
             sample_locked(db, current, run, now)
-            if body.action in ("ARRIVE", "START", "END") and run.travelled_m < Decimal(
+            if body.action in ("ARRIVE", "START") and run.travelled_m < Decimal(
                 str(run.route_json["distance_m"])
             ):
                 raise service.conflict(current, "车辆尚未走完整段路线，请先推进模拟行驶")
-            if body.action == "END" and run.phase != "SERVICE":
-                raise service.conflict(current)
+            if body.action == "END":
+                if run.phase != "SERVICE" or run.target_m > run.travelled_m:
+                    raise service.conflict(current, "请先暂停载客行驶，再生成账单")
+                if run.travelled_m == 0 and run.route_json["distance_m"] > 0:
+                    raise service.conflict(current, "尚未开始载客行驶")
 
         def after(db, current, now):
             run = db.get(DemoJourney, current.id, with_for_update=True)

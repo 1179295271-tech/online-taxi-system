@@ -504,3 +504,19 @@ def test_disabled_type_and_identity_are_rechecked_at_accept(actors):
     finally:
         with SessionLocal.begin() as db:
             db.get(UserAccount, actors["ids"][1]).identity_status = previous
+
+
+def test_pickup_note_survives_replay_and_reaches_only_order_participants(actors):
+    path = API + "/orders"
+    body = {"quote_id": quote(actors)["quote_id"], "type": "IMMEDIATE", "pickup_note": " A口便利店 "}
+    key = uuid4().hex
+    headers = actors["PASSENGER"] | {"Idempotency-Key": key}
+    created = client.post(path, headers=headers, json=body)
+    assert created.status_code == 201
+    order = created.json()["data"]
+    assert order["pickup_note"] == "A口便利店"
+    assert client.post(path, headers=headers, json=body).json()["data"] == order
+    command(actors, order, "accept").raise_for_status()
+    url = path + "/" + order["id"]
+    assert client.get(url, headers=actors["DRIVER"]).json()["data"]["pickup_note"] == "A口便利店"
+    assert client.get(url, headers=actors["OTHER"]).status_code == 404

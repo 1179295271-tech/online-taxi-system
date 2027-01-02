@@ -35,6 +35,7 @@
     "paid_at": null,
     "estimated_end_at": "2027-01-02T08:34:00+08:00",
     "driver": {
+      "average_score": "4.75",
       "id": "7",
       "display_name": "陈师傅",
       "phone_masked": "199****0002"
