@@ -42,7 +42,6 @@ onMounted(() => {
 });
 onUnmounted(() => {
   alive = false;
-  emit("snapshot", null);
   clearTimeout(timer);
   document.removeEventListener("visibilitychange", visible);
 });

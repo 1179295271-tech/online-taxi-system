@@ -2283,6 +2283,26 @@
       "status": "implemented",
       "idempotency": true,
       "expected_version": false
+    },
+    {
+      "id": "API-TRIP-DEST",
+      "method": "POST",
+      "path": "/orders/{id}/destination",
+      "title": "行驶中修改目的地",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D04",
+      "auth": "乘客且为订单本人，状态为 IN_TRIP",
+      "request": "ChangeDestination，包含 expected_version 与 destination",
+      "response": "OrderDTO",
+      "errors": "401/403/404/409/422/429/503，按接口适用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": true,
+      "expected_version": true
     }
   ]
 }

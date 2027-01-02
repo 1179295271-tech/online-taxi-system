@@ -13,6 +13,7 @@ import {
   positionFreshness,
 } from "./trip";
 import { useOrderDetail } from "./useOrderDetail";
+import ChangeDestination from "./ChangeDestination.vue";
 import SharePanel from "./SharePanel.vue";
 import OrderBill from "./OrderBill.vue";
 import LiveTrip from "../../components/LiveTrip.vue";
@@ -49,6 +50,14 @@ const {
   () => (auth.user?.role === "PASSENGER" ? auth.user.id : undefined),
 );
 const data = computed(() => (sample.value ? sampleOrder : order.value));
+const cancelReasons = [
+  "行程计划有变",
+  "上车点或目的地填错",
+  "等待时间过长",
+  "联系不上司机",
+  "司机要求取消",
+  "已选择其他出行方式",
+];
 const cancelForm = ref<HTMLFormElement>();
 watch(
   cancelForm,
@@ -113,6 +122,12 @@ const positionAgeText = computed(() => {
         :order="data"
         show-arrival
         :preview="sample"
+        @changed="refresh"
+      />
+      <ChangeDestination
+        v-if="!sample && order?.status === 'IN_TRIP'"
+        :key="order.id"
+        :order="order"
         @changed="refresh"
       />
       <TripSupport v-if="!sample && order" :order="order" />
@@ -237,7 +252,7 @@ const positionAgeText = computed(() => {
         <template
           v-if="data.status !== 'WAIT_PAYMENT' && data.status !== 'COMPLETED'"
         >
-          <dt>预估费用</dt>
+          <dt>下单时预估费用</dt>
           <dd>¥{{ data.estimated_fare }}</dd>
           <dt>实际费用</dt>
           <dd>{{ data.status === "CANCELLED" ? "未产生账单" : "待结算" }}</dd>
@@ -268,7 +283,11 @@ const positionAgeText = computed(() => {
             :key="index"
             class="row"
           >
-            <span>{{ orderLabels[entry.to_status] }}</span>
+            <span>{{
+              entry.event === "DESTINATION_CHANGED"
+                ? entry.reason
+                : orderLabels[entry.to_status]
+            }}</span>
             <small>{{ time(entry.occurred_at) }}</small>
           </li>
         </ol>
@@ -285,6 +304,18 @@ const positionAgeText = computed(() => {
           取消订单
         </button>
         <form v-else ref="cancelForm" @submit.prevent="cancel">
+          <div class="reason-options" aria-label="常用取消原因">
+            <button
+              v-for="item in cancelReasons"
+              :key="item"
+              type="button"
+              :aria-pressed="reason === item"
+              :disabled="cancelling"
+              @click="reason = item"
+            >
+              {{ item }}
+            </button>
+          </div>
           <label
             >取消原因
             <textarea
@@ -320,6 +351,24 @@ const positionAgeText = computed(() => {
   <RouterLink class="link back" :to="back">返回历史行程</RouterLink>
 </template>
 <style scoped>
+.reason-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.6rem;
+}
+.reason-options button {
+  border: 1px solid #ced8d6;
+  background: white;
+  color: #334a43;
+  border-radius: 1rem;
+  padding: 0.35rem 0.8rem;
+}
+.reason-options button[aria-pressed="true"] {
+  border-color: #24745b;
+  background: #e8f5ee;
+}
+
 .ticket-link {
   display: block;
   width: fit-content;

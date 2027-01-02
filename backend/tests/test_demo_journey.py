@@ -339,3 +339,50 @@ def test_guidance_uses_remaining_distance_speed_and_traffic(demo, monkeypatch):
     assert live["delivery_eta"]["duration_s"] == pytest.approx(
         (pickup_m - current["travelled_m"] + service_m) / 5
     )
+
+
+@pytest.mark.parametrize("paused", [False, True])
+def test_change_destination_while_riding(demo, paused):
+    people, _, _, order = demo
+    path = "/orders/" + order["id"] + "/destination"
+    before = state(demo)["order"]
+    body = {"destination": before["origin"], "expected_version": before["version"]}
+    call(people, path, body, status=409)
+    call(people, path, body, role="OTHER", status=404)
+    call(people, path, body, role="DRIVER", status=403)
+    step(demo, "PREPARE")
+    step(demo, "MOVE")
+    finish_segment(demo)
+    step(demo, "ARRIVE")
+    step(demo, "START")
+    step(demo, "MOVE")
+    advance(demo, 2)
+    if paused:
+        step(demo, "PAUSE")
+    old = state(demo)
+    body["expected_version"] = old["order"]["version"]
+    call(people, path, dict(body, destination=before["destination"]), status=422)
+    key = uuid4().hex
+    changed = call(people, path, body, key=key)
+    assert changed["version"] == body["expected_version"] + 1
+    assert changed["destination"] == before["origin"]
+    assert changed["estimated_fare"] == before["estimated_fare"]
+    assert changed["quote_id"] == before["quote_id"]
+    assert call(people, path, body, key=key) == changed
+    call(people, path, body, status=409)
+    new = state(demo)
+    assert new["moving"] is not paused
+    assert new["order"]["destination"] == changed["destination"]
+    assert new["travelled_m"] == old["travelled_m"] > 0
+    assert new["order"]["position"] == old["order"]["position"]
+    assert new["travelled_path"][: len(old["travelled_path"])] == old["travelled_path"]
+    for _ in range(8):
+        current = finish_segment(demo)
+        if current["travelled_m"] >= current["total_m"] - 0.001:
+            break
+        step(demo, "MOVE")
+    final = step(demo, "END")["order"]
+    assert final["status"] == "WAIT_PAYMENT"
+    assert final["actual_distance_m"] == pytest.approx(new["total_m"], abs=0.002)
+    assert final["destination"] == changed["destination"]
+    call(people, path, {**body, "expected_version": final["version"]}, status=409)

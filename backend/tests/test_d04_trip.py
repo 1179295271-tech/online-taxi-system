@@ -1,7 +1,9 @@
 """D04 real transaction integration with an injected business clock and C05 inputs."""
 
+import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -13,10 +15,12 @@ from test_d03_orders import API, client, command, create
 from app.core.config import settings
 from app.core.http import BusinessError
 from app.db.session import SessionLocal
+from app.integrations.amap import service as amap
+from app.integrations.amap.schemas import ReferenceDriving
 from app.main import app
 from app.modules.admin.models import PricingRuleVersion
 from app.modules.auth.models import UserAccount
-from app.modules.driver.models import DriverProfile, Vehicle
+from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
 from app.modules.intelligent.models import RouteQuote
 from app.modules.order import observation, service, trip
 from app.modules.order.fare import FareService
@@ -448,3 +452,75 @@ def test_c05_http_upload_uses_real_d04_observations_and_freezes_bill(actors, clo
     finally:
         with SessionLocal.begin() as db:
             db.execute(delete(DriverLocation).filter_by(driver_id=actors["ids"][2]))
+
+
+def test_real_destination_uses_latest_driver_fix_and_preserves_quote(actors, clock, monkeypatch):
+    order = started(actors)
+    driver_id = actors["ids"][2]
+    with SessionLocal.begin() as db:
+        quote = db.get(RouteQuote, int(order["quote_id"]))
+        original = dict(quote.locations_json)
+        original["route"] = dict(original["route"], source="AMAP")
+        quote.locations_json = original
+        loc = db.get(DriverLocation, driver_id)
+        old = {c.name: getattr(loc, c.name) for c in DriverLocation.__table__.columns} if loc else None
+        db.merge(
+            DriverLocation(
+                driver_id=driver_id,
+                order_id=int(order["id"]),
+                longitude=117.102,
+                latitude=39.1,
+                coord_system="GCJ02",
+                source="REAL",
+                collected_at=clock[0],
+                received_at=clock[0],
+            )
+        )
+    path = API + "/orders/" + order["id"]
+    body = json.loads((Path(__file__).parent / "fixtures/change-destination.json").read_text("utf-8"))
+    body["expected_version"] = order["version"]
+    dest = body["destination"]
+    calls = []
+
+    def road(start, end, *, avoid_congestion):
+        assert avoid_congestion and start.longitude == 117.102 and end.longitude == dest["longitude"]
+        calls.append(1)
+        return ReferenceDriving(
+            source="AMAP",
+            polyline=[start, end],
+            distance_m=980,
+            duration_s=124,
+            updated_at=clock[0].replace(tzinfo=UTC),
+        )
+
+    monkeypatch.setattr(amap, "driving", road)
+
+    def send():
+        return client.post(
+            path + "/destination",
+            headers=actors["PASSENGER"] | {"Idempotency-Key": "real-reroute-unique-key"},
+            json=body,
+        )
+
+    try:
+        clock[0] += timedelta(seconds=16)
+        assert send().status_code == 409 and not calls
+        clock[0] -= timedelta(seconds=16)
+        response = send()
+        assert response.status_code == 200, response.text
+        assert send().json()["data"] == response.json()["data"] and calls == [1]
+        for role in ("PASSENGER", "DRIVER"):
+            updated = client.get(path, headers=actors[role]).json()["data"]
+            assert updated["destination"] == dest and updated["service_eta"]["duration_s"] == 124
+            assert (
+                updated["service_route"]["distance_m"] == 980
+                and updated["pricing_rule_id"] == order["pricing_rule_id"]
+            )
+        with SessionLocal() as db:
+            assert db.get(RouteQuote, int(order["quote_id"])).locations_json == original
+    finally:
+        with SessionLocal.begin() as db:
+            if old:
+                db.merge(DriverLocation(**old))
+            else:
+                db.delete(db.get(DriverLocation, driver_id))

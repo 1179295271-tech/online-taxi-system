@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共117项操作。每项仅一名后端负责人，页面调用方单列。
+共118项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -125,6 +125,7 @@
 | API-COUPON-01 | `GET /me/coupons` | C | B | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-COUPON-02 | `POST /me/coupons/daily` | C | B | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-COUPON-03 | `POST /admin/coupons` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
+| API-TRIP-DEST | `POST /orders/{id}/destination` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -1297,3 +1298,13 @@
 - 主要异常为401/403；发放目标不存在 404、幂等冲突 409、参数非法 422。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C08](../development/roadmap.md#c08)，当前已有能力，来源为建议补全。
+
+### API-TRIP-DEST · 行驶中修改目的地
+
+- 操作为`POST /orders/{id}/destination`，后端负责人D，调用方B、C。
+- 权限要求为乘客且为订单本人，状态为 IN_TRIP。
+- 请求要点为ChangeDestination，包含 expected_version 与 destination。
+- 返回要点为OrderDTO。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键需要，expected_version需要。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。

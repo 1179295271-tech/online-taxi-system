@@ -73,9 +73,17 @@ def owned(db: Session, account: UserAccount, order: RideOrder | None) -> RideOrd
     return order
 
 
+def effective_route(order, quote):
+    snapshot = quote.locations_json
+    change = order.destination_change_json
+    if change:
+        return {**snapshot, "destination": change["destination"], "route": change["route"]}
+    return snapshot
+
+
 def order_dto(db: Session, order: RideOrder) -> OrderDTO:
     quote = db.get(RouteQuote, order.quote_id)
-    snapshot = quote.locations_json
+    snapshot = effective_route(order, quote)
     driver = db.get(DriverProfile, order.driver_id) if order.driver_id is not None else None
     account = db.get(UserAccount, driver.account_id) if driver else None
     vehicle = db.get(Vehicle, order.vehicle_id) if order.vehicle_id is not None else None

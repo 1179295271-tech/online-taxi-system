@@ -52,7 +52,7 @@ const stage = computed(
       核实并重试原步骤
     </button>
     <template v-if="data">
-      <p v-if="!sceneId">
+      <p>
         <strong
           >{{ data.order.origin.name }} →
           {{ data.order.destination.name }}</strong

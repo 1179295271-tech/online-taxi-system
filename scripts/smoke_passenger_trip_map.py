@@ -25,6 +25,15 @@ def check_home_map(page):
     def snapshot(route):
         route.fulfill(json={"data": order})
 
+    page.add_init_script("""Object.defineProperty(navigator.geolocation, 'getCurrentPosition', {
+      value(success) {
+        window.fixCount = (window.fixCount || 0) + 1;
+        success({coords: {longitude:117.1 + window.fixCount / 100, latitude:39.1, accuracy:6}, timestamp:Date.now()});
+      }});""")
+    page.route("**/map/reverse-geocode?*", lambda r: r.fulfill(json={"data": {
+        "longitude":117.12,"latitude":39.1,"coord_system":"GCJ02","source":"AMAP",
+        "address": "天津市设备位置" + str(page.evaluate("window.fixCount"))
+    }}))
     page.route("**/me/active-order?*", snapshot)
     page.route("**/map/static-map?*", lambda route: route.abort())
     page.goto("http://127.0.0.1:5173/login?localDemo=passenger")
@@ -52,9 +61,14 @@ def check_home_map(page):
         timeout=9000
     )
     page.get_by_role("button", name="返回首页").click()
+    count = page.evaluate("window.fixCount")
     order.update(status="WAIT_PAYMENT", position=None)
     expect(page.get_by_role("button", name="跟随车辆")).to_have_count(0, timeout=9000)
     expect(page.get_by_role("button", name="定位我的上车点")).to_be_visible()
+    expect(page.get_by_label("上车地点")).to_have_value("天津市设备位置" + str(count + 1))
+    with page.expect_response(lambda r: "/me/active-order?" in r.url):
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    assert page.evaluate("window.fixCount") == count + 1
 
 
 if __name__ == "__main__":

@@ -99,6 +99,16 @@ def route_progress(route, distance):
     )
 
 
+def leg_offset(order):
+    return Decimal(str((order.destination_change_json or {}).get("offset_m", 0)))
+
+
+def journey_progress(order, route, cumulative):
+    previous = (order.destination_change_json or {}).get("travelled_path", [])
+    travelled, remaining = route_progress(route, cumulative - leg_offset(order))
+    return [*(PointDTO.model_validate(p) for p in previous), *travelled], remaining
+
+
 def sample_locked(db, order, run, now):
     """Caller holds accounts -> driver -> vehicle -> order -> run locks."""
     if order.status not in ("ACCEPTED", "ARRIVED", "IN_TRIP"):
@@ -109,10 +119,10 @@ def sample_locked(db, order, run, now):
         # Never interpolate missing history across a stopped worker.
         run.target_m = run.travelled_m
     advance = min(SPEED * Decimal(str(elapsed)), max(Decimal(0), run.target_m - run.travelled_m))
-    run.travelled_m = min(Decimal(str(route.distance_m)), run.travelled_m + advance).quantize(
-        Decimal("0.001")
-    )
-    position, _ = locate(route, run.travelled_m)
+    run.travelled_m = min(
+        leg_offset(order) + Decimal(str(route.distance_m)), run.travelled_m + advance
+    ).quantize(Decimal("0.001"))
+    position, _ = locate(route, run.travelled_m - leg_offset(order))
     location = db.get(DriverLocation, order.driver_id, populate_existing=True)
     previous = (
         db.scalar(
@@ -186,10 +196,10 @@ def read(db, user, scenario_id, order_id):
         revision=run.revision if run else 0,
         phase=run.phase if run else None,
         route=route,
-        travelled_path=route_progress(route, run.travelled_m)[0] if run else [],
+        travelled_path=journey_progress(order, route, run.travelled_m)[0] if run else [],
         travelled_m=float(run.travelled_m) if run else 0,
         target_m=float(run.target_m) if run else 0,
-        total_m=route.distance_m if route else 0,
+        total_m=float(leg_offset(order)) + route.distance_m if route else 0,
         moving=moving,
         updated_at=aware(run.updated_at) if run else None,
         message=message,
@@ -293,11 +303,14 @@ def command(db, user, scenario_id, body, key):
                 sample_locked(db, current, run, now)
                 if body.action == "MOVE" and run.target_m > run.travelled_m:
                     raise service.conflict(current, "本段仍在行驶，请等待到达或先暂停")
-                total = Decimal(str(run.route_json["distance_m"]))
+                leg_length = Decimal(str(run.route_json["distance_m"]))
+                total = leg_offset(current) + leg_length
                 run.target_m = (
                     run.travelled_m
                     if body.action == "PAUSE"
-                    else min(total, run.travelled_m + (total / 4 if run.phase == "SERVICE" else total))
+                    else min(
+                        total, run.travelled_m + (leg_length / 4 if run.phase == "SERVICE" else total)
+                    )
                 )
                 run.updated_at = now
                 run.revision += 1

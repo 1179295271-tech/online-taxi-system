@@ -166,6 +166,7 @@ class RideOrder(Base):
     fare_detail_json = sa.Column("fare_detail_json", sa.JSON, nullable=True, comment="结算明细")
     billing_status = sa.Column(sa.VARCHAR(24), nullable=False, server_default="NOT_READY")
     billing_review_reason = sa.Column(sa.VARCHAR(500), nullable=True)
+    destination_change_json = sa.Column(sa.JSON, nullable=True)
     service_eta_json = sa.Column(sa.JSON, nullable=True)
     actual_fare = sa.Column("actual_fare", sa.DECIMAL(10, 2), nullable=True, comment="最终应付")
     paid_at = sa.Column(

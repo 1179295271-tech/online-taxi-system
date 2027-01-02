@@ -175,6 +175,15 @@ const unresolved = computed(
   () => !!pendingBooking.value || !!realBooking.pending.value,
 );
 const activeTrip = ref<Types["OrderDTO"] | null>(null);
+let locateAfterTrip = false;
+function receiveTrip(next: Types["OrderDTO"] | null) {
+  const previous = activeTrip.value;
+  activeTrip.value = next;
+  if (previous?.status === "IN_TRIP" && next?.status !== "IN_TRIP") {
+    if (locating.value) locateAfterTrip = true;
+    else void locate(true);
+  }
+}
 const riding = computed(() =>
   stage.value === "home" &&
   !mapSelecting.value &&
@@ -315,6 +324,10 @@ async function locate(automatic = false) {
       locating.value = false;
       if (locationStatus.value === "正在获取设备位置…")
         locationStatus.value = "";
+      if (locateAfterTrip) {
+        locateAfterTrip = false;
+        void locate(true);
+      }
     }
   }
 }
@@ -982,7 +995,7 @@ async function book() {
           查看车型和优惠价
         </button>
         <template v-if="stage === 'home'">
-          <ActiveTripNotice @snapshot="activeTrip = $event" />
+          <ActiveTripNotice @snapshot="receiveTrip" />
           <div class="home-shortcuts">
             <button
               :disabled="busy || unresolved"
