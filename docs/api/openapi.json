@@ -205,6 +205,35 @@
         "title": "AccountStatusChangeResult",
         "type": "object"
       },
+      "AdminCouponRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "discount_amount": {
+            "maxLength": 11,
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Discount Amount",
+            "type": "string"
+          },
+          "min_fare": {
+            "maxLength": 11,
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Min Fare",
+            "type": "string"
+          },
+          "phone": {
+            "pattern": "^1[3-9][0-9]{9}$",
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "discount_amount",
+          "min_fare"
+        ],
+        "title": "AdminCouponRequest",
+        "type": "object"
+      },
       "AdminOrderDTO": {
         "additionalProperties": false,
         "description": "后台订单监控条目：订单摘要、异常标记与全流程状态轨迹。",
@@ -1268,6 +1297,62 @@
         ],
         "title": "CoordinateSystem",
         "type": "string"
+      },
+      "CouponCenter": {
+        "additionalProperties": false,
+        "properties": {
+          "claimed_today": {
+            "title": "Claimed Today",
+            "type": "boolean"
+          },
+          "coupons": {
+            "items": {
+              "$ref": "#/components/schemas/WalletCoupon"
+            },
+            "title": "Coupons",
+            "type": "array"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/CouponOffer"
+            },
+            "title": "Offers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "offers",
+          "claimed_today",
+          "coupons"
+        ],
+        "title": "CouponCenter",
+        "type": "object"
+      },
+      "CouponOffer": {
+        "additionalProperties": false,
+        "properties": {
+          "discount_amount": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Discount Amount",
+            "type": "string"
+          },
+          "min_fare": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Min Fare",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "discount_amount",
+          "min_fare"
+        ],
+        "title": "CouponOffer",
+        "type": "object"
       },
       "CreateExperiment": {
         "additionalProperties": false,
@@ -6243,6 +6328,23 @@
         "title": "Result[Contact]",
         "type": "object"
       },
+      "Result_CouponCenter_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CouponCenter"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[CouponCenter]",
+        "type": "object"
+      },
       "Result_DeliveryReceipt_": {
         "properties": {
           "data": {
@@ -7275,6 +7377,23 @@
           "trace_id"
         ],
         "title": "Result[VehicleTypeDTO]",
+        "type": "object"
+      },
+      "Result_WalletCoupon_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/WalletCoupon"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[WalletCoupon]",
         "type": "object"
       },
       "Result_bool_": {
@@ -8347,6 +8466,53 @@
         ],
         "title": "VehicleUpdateRequest",
         "type": "object"
+      },
+      "WalletCoupon": {
+        "additionalProperties": false,
+        "properties": {
+          "discount_amount": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Discount Amount",
+            "type": "string"
+          },
+          "min_fare": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Min Fare",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "promotion_version_id": {
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "title": "Promotion Version Id",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "DAILY",
+              "ADMIN"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "valid_until": {
+            "format": "date-time",
+            "title": "Valid Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "discount_amount",
+          "min_fare",
+          "promotion_version_id",
+          "source",
+          "valid_until"
+        ],
+        "title": "WalletCoupon",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -9385,6 +9551,180 @@
         "summary": "查询实验配置、指标与分页逐行产物",
         "tags": [
           "算法实验"
+        ]
+      }
+    },
+    "/api/v1/admin/coupons": {
+      "post": {
+        "operationId": "issue_passenger_coupon_api_v1_admin_coupons_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCouponRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_WalletCoupon_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "向指定乘客发券",
+        "tags": [
+          "平台管理"
         ]
       }
     },
@@ -20732,6 +21072,202 @@
         "summary": "编辑紧急联系人",
         "tags": [
           "乘客业务"
+        ]
+      }
+    },
+    "/api/v1/me/coupons": {
+      "get": {
+        "operationId": "coupon_center_api_v1_me_coupons_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_CouponCenter_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "本人领券中心",
+        "tags": [
+          "公共目录"
+        ]
+      }
+    },
+    "/api/v1/me/coupons/daily": {
+      "post": {
+        "operationId": "claim_daily_api_v1_me_coupons_daily_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_WalletCoupon_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "每日随机领取一张券",
+        "tags": [
+          "公共目录"
         ]
       }
     },

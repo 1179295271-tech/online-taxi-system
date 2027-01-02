@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
@@ -415,6 +415,36 @@ class PromotionPublishRequest(ContractModel):
                 raise ValueError("A new promotion requires code, name and total_quota")
         elif self.code is not None:
             raise ValueError("Promotion code cannot be changed; omit code when adding a version")
+        return self
+
+
+class CouponOffer(ContractModel):
+    name: str
+    discount_amount: Money
+    min_fare: Money
+
+
+class WalletCoupon(CouponOffer):
+    promotion_version_id: Identifier
+    source: Literal["DAILY", "ADMIN"]
+    valid_until: AwareDatetime
+
+
+class CouponCenter(ContractModel):
+    offers: list[CouponOffer]
+    claimed_today: bool
+    coupons: list[WalletCoupon]
+
+
+class AdminCouponRequest(ContractModel):
+    phone: str = Field(pattern=r"^1[3-9][0-9]{9}$")
+    discount_amount: Money = Field(max_length=11)
+    min_fare: Money = Field(max_length=11)
+
+    @model_validator(mode="after")
+    def positive_discount(self):
+        if Decimal(self.discount_amount) <= 0:
+            raise ValueError("优惠金额必须大于零")
         return self
 
 

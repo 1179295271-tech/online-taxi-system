@@ -1122,6 +1122,15 @@
     margin: 0 auto;
     padding: 24px clamp(20px, 3vw, 48px);
   }
+  .rider-workspace:has(.coupon-center) {
+    grid-template-areas: "form map" "coupons map";
+    grid-template-rows: max-content 1fr;
+    row-gap: 16px;
+  }
+  .rider-workspace .coupon-center {
+    grid-area: coupons;
+    min-width: 0;
+  }
   .rider-workspace .rider-sheet {
     grid-area: form;
     position: relative;

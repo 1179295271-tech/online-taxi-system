@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.http import BusinessError, Page
 from app.modules.admin.models import (
     AuditEvent,
+    CouponIssue,
     PricingRuleVersion,
     Promotion,
     PromotionVersion,
@@ -597,7 +598,7 @@ def publish_promotion(
     if body.promotion_id is not None:
         pk = _to_pk(body.promotion_id)
         promotion = db.get(Promotion, pk, with_for_update=True) if pk is not None else None
-        if promotion is None:
+        if promotion is None or db.get(CouponIssue, pk) is not None:
             raise BusinessError(404, "RESOURCE_NOT_FOUND", "优惠活动不存在")
         if body.total_quota is not None and body.total_quota < (
             promotion.reserved_count + promotion.used_count
@@ -704,7 +705,9 @@ def publish_promotion(
 def list_promotions_admin(
     db: Session, *, enabled: bool | None = None, page: int = 1, page_size: int = 20
 ) -> Page[PromotionAdminDTO]:
-    stmt = select(Promotion)
+    stmt = select(Promotion).where(
+        ~select(CouponIssue.promotion_id).where(CouponIssue.promotion_id == Promotion.id).exists()
+    )
     if enabled is not None:
         stmt = stmt.where(Promotion.enabled == enabled)
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
@@ -737,7 +740,9 @@ def available_promotions(
     rows = db.execute(
         select(PromotionVersion, Promotion)
         .join(Promotion, Promotion.id == PromotionVersion.promotion_id)
+        .outerjoin(CouponIssue, CouponIssue.promotion_id == Promotion.id)
         .where(
+            or_(CouponIssue.account_id.is_(None), CouponIssue.account_id == account.id),
             Promotion.enabled.is_(True),
             PromotionVersion.valid_from <= moment,
             PromotionVersion.valid_until > moment,

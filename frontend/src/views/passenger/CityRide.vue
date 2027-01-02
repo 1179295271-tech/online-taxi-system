@@ -22,6 +22,7 @@ import { useRouter } from "vue-router";
 import { useNearbyVehicles } from "../../composables/nearbyVehicles";
 import ActiveTripNotice from "../../components/ActiveTripNotice.vue";
 import QuoteCard from "./QuoteCard.vue";
+import CouponCenter from "./CouponCenter.vue";
 import CouponList from "./CouponList.vue";
 import { useQuery } from "./useQuery";
 import { useQuote, quoteChange } from "./useQuote";
@@ -1023,6 +1024,7 @@ async function book() {
         </div>
       </template>
     </section>
+    <CouponCenter v-if="stage === 'home'" />
   </div>
 </template>
 <style src="../../styles/rider.css"></style>

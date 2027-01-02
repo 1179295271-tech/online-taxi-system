@@ -74,6 +74,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 向指定乘客发券 */
+        post: operations["issue_passenger_coupon_api_v1_admin_coupons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/map/static-map": {
         parameters: {
             query?: never;
@@ -1121,6 +1138,40 @@ export interface paths {
         patch: operations["edit_contact_api_v1_me_contacts__id__patch"];
         trace?: never;
     };
+    "/api/v1/me/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 本人领券中心 */
+        get: operations["coupon_center_api_v1_me_coupons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/coupons/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 每日随机领取一张券 */
+        post: operations["claim_daily_api_v1_me_coupons_daily_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/identity": {
         parameters: {
             query?: never;
@@ -1707,6 +1758,15 @@ export interface components {
             audit_id: string;
             status: components["schemas"]["AccountStatus"];
         };
+        /** AdminCouponRequest */
+        AdminCouponRequest: {
+            /** Discount Amount */
+            discount_amount: string;
+            /** Min Fare */
+            min_fare: string;
+            /** Phone */
+            phone: string;
+        };
         /**
          * AdminOrderDTO
          * @description 后台订单监控条目：订单摘要、异常标记与全流程状态轨迹。
@@ -2083,6 +2143,24 @@ export interface components {
          * @enum {string}
          */
         CoordinateSystem: "GCJ02" | "WGS84";
+        /** CouponCenter */
+        CouponCenter: {
+            /** Claimed Today */
+            claimed_today: boolean;
+            /** Coupons */
+            coupons: components["schemas"]["WalletCoupon"][];
+            /** Offers */
+            offers: components["schemas"]["CouponOffer"][];
+        };
+        /** CouponOffer */
+        CouponOffer: {
+            /** Discount Amount */
+            discount_amount: string;
+            /** Min Fare */
+            min_fare: string;
+            /** Name */
+            name: string;
+        };
         /** CreateExperiment */
         CreateExperiment: {
             config?: components["schemas"]["ExperimentConfig"];
@@ -3736,6 +3814,12 @@ export interface components {
             /** Trace Id */
             trace_id: string;
         };
+        /** Result[CouponCenter] */
+        Result_CouponCenter_: {
+            data: components["schemas"]["CouponCenter"];
+            /** Trace Id */
+            trace_id: string;
+        };
         /** Result[DeliveryReceipt] */
         Result_DeliveryReceipt_: {
             data: components["schemas"]["DeliveryReceipt"];
@@ -4093,6 +4177,12 @@ export interface components {
         /** Result[VehicleTypeDTO] */
         Result_VehicleTypeDTO_: {
             data: components["schemas"]["VehicleTypeDTO"];
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** Result[WalletCoupon] */
+        Result_WalletCoupon_: {
+            data: components["schemas"]["WalletCoupon"];
             /** Trace Id */
             trace_id: string;
         };
@@ -4458,6 +4548,27 @@ export interface components {
             reason: string;
             /** Vehicle Type Id */
             vehicle_type_id?: string | null;
+        };
+        /** WalletCoupon */
+        WalletCoupon: {
+            /** Discount Amount */
+            discount_amount: string;
+            /** Min Fare */
+            min_fare: string;
+            /** Name */
+            name: string;
+            /** Promotion Version Id */
+            promotion_version_id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "DAILY" | "ADMIN";
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
         };
     };
     responses: never;
@@ -4960,6 +5071,109 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    issue_passenger_coupon_api_v1_admin_coupons_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCouponRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_WalletCoupon_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;
@@ -11418,6 +11632,134 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    coupon_center_api_v1_me_coupons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_CouponCenter_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    claim_daily_api_v1_me_coupons_daily_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_WalletCoupon_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     /** @description 与 error.trace_id 一致 */
                     "X-Trace-Id"?: string;

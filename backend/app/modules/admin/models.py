@@ -138,6 +138,30 @@ class Promotion(Base):
     )
 
 
+class CouponIssue(Base):
+    """Ownership of a single-use promotion issued to one passenger."""
+
+    __tablename__ = "coupon_issue"
+    promotion_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("promotion.id"),
+        primary_key=True,
+        autoincrement=False,
+    )
+    account_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("user_account.id"),
+        nullable=False,
+        index=True,
+    )
+    admin_id = sa.Column(
+        mysql.BIGINT(unsigned=True).with_variant(sa.Integer(), "sqlite"),
+        sa.ForeignKey("user_account.id"),
+        nullable=True,
+    )
+    issue_key = sa.Column(sa.String(100), nullable=False, unique=True)
+
+
 class PromotionVersion(Base):
     """保存优惠门槛及适用条件。"""
 

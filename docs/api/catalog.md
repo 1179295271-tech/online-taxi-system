@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共113项操作。每项仅一名后端负责人，页面调用方单列。
+共116项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -121,6 +121,9 @@
 | API-MODE-03 | `POST /city/leave` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
 | API-DEMO-03 | `GET /city/driver-orders/{order_id}/journey` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
 | API-DEMO-04 | `POST /city/driver-orders/journey-step` | D | C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
+| API-COUPON-01 | `GET /me/coupons` | C | B | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
+| API-COUPON-02 | `POST /me/coupons/daily` | C | B | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
+| API-COUPON-03 | `POST /admin/coupons` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -1253,3 +1256,33 @@
 - 主要异常为401/403/404/409/422/503。
 - 幂等键需要，expected_version需要。
 - 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
+
+### API-COUPON-01 · 查询每日领券及本人可用券
+
+- 操作为`GET /me/coupons`，后端负责人C，调用方B。
+- 权限要求为仅乘客本人。
+- 请求要点为无。
+- 返回要点为CouponCenter，含随机候选、北京时间今日领取状态、可用个人券。
+- 主要异常为401/403；发放目标不存在 404、幂等冲突 409、参数非法 422。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前已有能力，来源为建议补全。
+
+### API-COUPON-02 · 每日随机领券
+
+- 操作为`POST /me/coupons/daily`，后端负责人C，调用方B。
+- 权限要求为仅乘客本人。
+- 请求要点为无；同一乘客同一北京时间自然日返回原券。
+- 返回要点为WalletCoupon，领取后72小时内有效。
+- 主要异常为401/403；发放目标不存在 404、幂等冲突 409、参数非法 422。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前已有能力，来源为建议补全。
+
+### API-COUPON-03 · 定向发放出行券
+
+- 操作为`POST /admin/coupons`，后端负责人C，调用方C。
+- 权限要求为仅管理员。
+- 请求要点为AdminCouponRequest、UUID 幂等键。
+- 返回要点为WalletCoupon，写入指定乘客券包并留存审计。
+- 主要异常为401/403；发放目标不存在 404、幂等冲突 409、参数非法 422。
+- 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[C08](../development/roadmap.md#c08)，当前已有能力，来源为建议补全。

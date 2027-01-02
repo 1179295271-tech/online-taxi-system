@@ -2209,6 +2209,63 @@
       "status": "implemented",
       "idempotency": true,
       "expected_version": true
+    },
+    {
+      "id": "API-COUPON-01",
+      "method": "GET",
+      "path": "/me/coupons",
+      "title": "查询每日领券及本人可用券",
+      "backend_owner": "C",
+      "consumers": [
+        "B"
+      ],
+      "task": "C08",
+      "auth": "仅乘客本人",
+      "request": "无",
+      "response": "CouponCenter，含随机候选、北京时间今日领取状态、可用个人券",
+      "errors": "401/403；发放目标不存在 404、幂等冲突 409、参数非法 422",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-COUPON-02",
+      "method": "POST",
+      "path": "/me/coupons/daily",
+      "title": "每日随机领券",
+      "backend_owner": "C",
+      "consumers": [
+        "B"
+      ],
+      "task": "C08",
+      "auth": "仅乘客本人",
+      "request": "无；同一乘客同一北京时间自然日返回原券",
+      "response": "WalletCoupon，领取后72小时内有效",
+      "errors": "401/403；发放目标不存在 404、幂等冲突 409、参数非法 422",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-COUPON-03",
+      "method": "POST",
+      "path": "/admin/coupons",
+      "title": "定向发放出行券",
+      "backend_owner": "C",
+      "consumers": [
+        "C"
+      ],
+      "task": "C08",
+      "auth": "仅管理员",
+      "request": "AdminCouponRequest、UUID 幂等键",
+      "response": "WalletCoupon，写入指定乘客券包并留存审计",
+      "errors": "401/403；发放目标不存在 404、幂等冲突 409、参数非法 422",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": true,
+      "expected_version": false
     }
   ]
 }
