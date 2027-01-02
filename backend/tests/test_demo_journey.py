@@ -184,6 +184,38 @@ def test_steps_replay_versions_ownership_and_no_early_finish(demo):
         )
 
 
+def test_pause_resume_and_bill_only_distance_driven(demo):
+    step(demo, "PREPARE")
+    step(demo, "MOVE")
+    finish_segment(demo)
+    step(demo, "ARRIVE")
+    step(demo, "START")
+    step(demo, "MOVE")
+    advance(demo, 1)
+    step(demo, "END", status=409)
+    paused = step(demo, "PAUSE")
+    assert not paused["moving"] and paused["order"]["status"] == "IN_TRIP"
+    advance(demo, 3)
+    assert state(demo)["travelled_m"] == paused["travelled_m"]
+    assert state(demo)["order"]["actual_fare"] is None
+    step(demo, "MOVE")
+    advance(demo, 1)
+    stopped = step(demo, "PAUSE")
+    assert paused["travelled_m"] < stopped["travelled_m"] < stopped["total_m"]
+    body = {
+        "action": "END",
+        "order_id": stopped["order"]["id"],
+        "expected_version": stopped["order"]["version"],
+        "expected_revision": stopped["revision"],
+    }
+    key = uuid4().hex
+    bill = step(demo, "END", key=key, body=body)["order"]
+    assert bill["status"] == "WAIT_PAYMENT" and bill["billing_status"] == "FROZEN"
+    assert bill["actual_distance_m"] == pytest.approx(stopped["travelled_m"])
+    assert step(demo, "END", key=key, body=body)["order"] == bill
+    step(demo, "MOVE", status=409)
+
+
 def test_worker_gap_is_reported_and_never_fabricated_as_travel(demo):
     step(demo, "PREPARE")
     step(demo, "MOVE")

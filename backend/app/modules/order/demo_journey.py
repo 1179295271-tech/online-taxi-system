@@ -326,12 +326,15 @@ def command(db, user, scenario_id, body, key):
             if run is None or run.revision != body.expected_revision:
                 raise service.conflict(current, "演示步骤已变化，请刷新")
             sample_locked(db, current, run, now)
-            if body.action in ("ARRIVE", "START", "END") and run.travelled_m < Decimal(
+            if body.action in ("ARRIVE", "START") and run.travelled_m < Decimal(
                 str(run.route_json["distance_m"])
             ):
                 raise service.conflict(current, "车辆尚未走完整段路线，请先推进模拟行驶")
-            if body.action == "END" and run.phase != "SERVICE":
-                raise service.conflict(current)
+            if body.action == "END":
+                if run.phase != "SERVICE" or run.target_m > run.travelled_m:
+                    raise service.conflict(current, "请先暂停载客行驶，再生成账单")
+                if run.travelled_m == 0 and run.route_json["distance_m"] > 0:
+                    raise service.conflict(current, "尚未开始载客行驶")
 
         def after(db, current, now):
             run = db.get(DemoJourney, current.id, with_for_update=True)
