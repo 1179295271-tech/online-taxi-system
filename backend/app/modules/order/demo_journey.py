@@ -115,13 +115,15 @@ def sample_locked(db, order, run, now):
         return
     route = RouteDTO.model_validate(run.route_json)
     elapsed = max(0, (now - run.updated_at).total_seconds())
+    total = leg_offset(order) + Decimal(str(route.distance_m))
     if run.phase == "SERVICE" and elapsed > 25:
         # Never interpolate missing history across a stopped worker.
         run.target_m = run.travelled_m
+    elif run.phase == "SERVICE" and run.target_m > run.travelled_m:
+        # Older in-flight rides may still have a quarter-route target.
+        run.target_m = total
     advance = min(SPEED * Decimal(str(elapsed)), max(Decimal(0), run.target_m - run.travelled_m))
-    run.travelled_m = min(
-        leg_offset(order) + Decimal(str(route.distance_m)), run.travelled_m + advance
-    ).quantize(Decimal("0.001"))
+    run.travelled_m = min(total, run.travelled_m + advance).quantize(Decimal("0.001"))
     position, _ = locate(route, run.travelled_m - leg_offset(order))
     location = db.get(DriverLocation, order.driver_id, populate_existing=True)
     previous = (
@@ -305,13 +307,7 @@ def command(db, user, scenario_id, body, key):
                     raise service.conflict(current, "本段仍在行驶，请等待到达或先暂停")
                 leg_length = Decimal(str(run.route_json["distance_m"]))
                 total = leg_offset(current) + leg_length
-                run.target_m = (
-                    run.travelled_m
-                    if body.action == "PAUSE"
-                    else min(
-                        total, run.travelled_m + (leg_length / 4 if run.phase == "SERVICE" else total)
-                    )
-                )
+                run.target_m = run.travelled_m if body.action == "PAUSE" else total
                 run.updated_at = now
                 run.revision += 1
             return current

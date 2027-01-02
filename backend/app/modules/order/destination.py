@@ -252,7 +252,7 @@ def change_destination(db, user, identity, body, key):
             )
             moving = run.target_m > run.travelled_m
             run.route_json = route.model_dump(mode="json")
-            run.target_m = run.travelled_m + (Decimal(str(route.distance_m)) / 4 if moving else 0)
+            run.target_m = run.travelled_m + (Decimal(str(route.distance_m)) if moving else 0)
             run.revision += 1
             if eta.duration_s is not None:
                 seconds = eta.duration_s + extra / float(journey.SPEED)

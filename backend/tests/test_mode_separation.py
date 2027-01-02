@@ -283,9 +283,9 @@ def test_empty_scene_join_driver_controls_own_full_trip_and_leave(fleet, monkeyp
     step("ARRIVE")
     step("START")
     call(fleet, "/city/leave", role="DRIVER", status=409)
-    for _ in range(4):
-        step("MOVE")
-        finish()
+    step("MOVE")
+    finish()
+    assert state["travelled_m"] == pytest.approx(state["total_m"], abs=0.001)
     step("END")
     assert state["order"]["status"] == "WAIT_PAYMENT"
     assert state["order"]["observation_source"] == "SIMULATED"
@@ -494,19 +494,19 @@ def test_driver_switches_accepted_regular_order_and_finishes_same_order(fleet, m
     step("ARRIVE")
     step("START")
     assert not state["travelled_path"]
-    for _ in range(4):
-        step("MOVE")
-        for _ in range(60):
-            now[0] += timedelta(seconds=5)
-            with SessionLocal() as db:
-                demo_journey.scan(db)
-            state = get(fleet, read_url, role="DRIVER")
-            if not state["moving"]:
-                break
-        assert len(state["travelled_path"]) >= 2
-        assert state["travelled_path"][0] == state["route"]["polyline"][0]
-        guidance = get(fleet, url + "/guidance")
-        assert guidance["travelled_paths"] == [state["travelled_path"]]
+    step("MOVE")
+    for _ in range(240):
+        now[0] += timedelta(seconds=5)
+        with SessionLocal() as db:
+            demo_journey.scan(db)
+        state = get(fleet, read_url, role="DRIVER")
+        if not state["moving"]:
+            break
+    assert state["travelled_m"] == pytest.approx(state["total_m"], abs=0.001)
+    assert len(state["travelled_path"]) >= 2
+    assert state["travelled_path"][0] == state["route"]["polyline"][0]
+    guidance = get(fleet, url + "/guidance")
+    assert guidance["travelled_paths"] == [state["travelled_path"]]
     step("END")
     assert state["order"]["observation_source"] == "SIMULATED"
     assert state["order"]["billing_status"] == "FROZEN"

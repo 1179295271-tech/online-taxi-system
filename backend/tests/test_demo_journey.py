@@ -112,9 +112,13 @@ def test_step_trip_bill_test_payment_review_and_terminal_privacy(demo):
     for _ in range(8):
         advance(demo)
     assert state(demo)["travelled_m"] == 0
-    for _ in range(4):
-        step(demo, "MOVE")
-        data = finish_segment(demo)
+    moving = step(demo, "MOVE")
+    assert moving["target_m"] == pytest.approx(moving["total_m"])
+    # A ride already moving when upgraded must also pass its old stopping point.
+    with SessionLocal.begin() as db:
+        db.get(DemoJourney, int(order["id"])).target_m = Decimal(str(moving["total_m"])) / 4
+    arrived = finish_segment(demo)
+    assert arrived["travelled_m"] == pytest.approx(moving["total_m"], abs=0.001)
     data = step(demo, "END")
     ended = data["order"]
     assert ended["status"] == "WAIT_PAYMENT" and ended["billing_status"] == "FROZEN"
@@ -383,11 +387,12 @@ def test_change_destination_while_riding(demo, paused):
     assert new["travelled_m"] == old["travelled_m"] > 0
     assert new["order"]["position"] == old["order"]["position"]
     assert new["travelled_path"][: len(old["travelled_path"])] == old["travelled_path"]
-    for _ in range(8):
-        current = finish_segment(demo)
-        if current["travelled_m"] >= current["total_m"] - 0.001:
-            break
-        step(demo, "MOVE")
+    if paused:
+        assert new["target_m"] == new["travelled_m"]
+        new = step(demo, "MOVE")
+    assert new["target_m"] == pytest.approx(new["total_m"], abs=0.001)
+    arrived = finish_segment(demo)
+    assert arrived["travelled_m"] == pytest.approx(new["total_m"], abs=0.001)
     final = step(demo, "END")["order"]
     assert final["status"] == "WAIT_PAYMENT"
     assert final["actual_distance_m"] == pytest.approx(new["total_m"], abs=0.002)
