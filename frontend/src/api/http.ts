@@ -51,7 +51,9 @@ http.interceptors.response.use(
       !/^\/tickets(?:\/|$)/.test(url) &&
       url !== "/drivers/me/income" &&
       url !== "/drivers/me/reviews" &&
-      !/^\/orders\/\d+(\/(cancel|payments|reviews))?$/.test(url) &&
+      !/^\/orders\/\d+(\/(cancel|payments|reviews|start|destination(?:\/preview)?))?$/.test(
+        url,
+      ) &&
       !/^\/payments\/\d+$/.test(url) &&
       !(url === "/orders" && err.config?.method === "post")
     )

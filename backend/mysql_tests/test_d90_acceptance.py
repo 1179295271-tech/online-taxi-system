@@ -93,13 +93,20 @@ def discounted_frozen(environment, monkeypatch):
 
     monkeypatch.setattr(trip, "utcnow", lambda: clock[0])
     monkeypatch.setattr(observation, "utcnow", lambda: clock[0])
+    from app.modules.order.schemas import StartOrderRequest
+
     for operation in (trip.arrive, trip.start):
         with factory() as db:
             order = operation(
                 db,
                 d03.principal(db, accounts["DRIVER"][0]),
                 order.id,
-                OrderCommand(expected_version=order.version),
+                StartOrderRequest(
+                    expected_version=order.version,
+                    boarding_code=db.get(RideOrder, int(order.id)).boarding_code,
+                )
+                if operation is trip.start
+                else OrderCommand(expected_version=order.version),
                 uuid4().hex,
             )
     d04.record(environment, order, clock, 0, "0")()

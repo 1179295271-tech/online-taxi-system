@@ -27,9 +27,10 @@ import {
   FullScreen,
 } from "@element-plus/icons-vue";
 import type { Types } from "../../api/http";
+import { getOrder } from "../../api/order";
 import type { MapStop, Point } from "../../types/passenger";
 
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useNearbyVehicles } from "../../composables/nearbyVehicles";
 import ActiveTripNotice from "../../components/ActiveTripNotice.vue";
 import QuoteCard from "./QuoteCard.vue";
@@ -43,6 +44,8 @@ import { useBooking } from "./useBooking";
 
 const props = defineProps<{ reservation: boolean }>();
 const router = useRouter();
+const route = useRoute();
+const pickupNote = ref("");
 const auth = useAuth();
 const realQuote = useQuote("AMAP");
 const realBooking = useBooking(realQuote, () =>
@@ -102,10 +105,37 @@ const quoteFailures = ref<string[]>([]),
 const now = ref(Date.now());
 let clock: ReturnType<typeof setInterval>;
 onMounted(() => {
-  void locate(true);
+  if (typeof route.query.repeat === "string")
+    void restoreRide(route.query.repeat, route.query.direction === "return");
+  else void locate(true);
   window.addEventListener("pageshow", restoreLocation);
   clock = setInterval(() => (now.value = Date.now()), 1000);
 });
+async function restoreRide(id: string, reverse: boolean) {
+  const revision = pickupRevision;
+  const changes = tripRevision;
+  try {
+    if (!/^[1-9][0-9]*$/.test(id)) throw new Error();
+    const previous = await getOrder(id);
+    if (
+      !alive ||
+      revision !== pickupRevision ||
+      changes !== tripRevision ||
+      unresolved.value
+    )
+      return;
+    const start = reverse ? previous.destination : previous.origin;
+    const end = reverse ? previous.origin : previous.destination;
+    pick(start, "起点", "历史行程");
+    pick(end, "终点", "历史行程");
+    realCenter.value = start;
+    stage.value = "places";
+    placeMessage.value = "已带入历史地点，请核对后获取本次报价。";
+    await router.replace({ path: route.path });
+  } catch {
+    if (alive) placeMessage.value = "无法读取原行程，请重新选择地点。";
+  }
+}
 function restoreLocation(event: PageTransitionEvent) {
   if (event.persisted) void locate(true);
 }
@@ -568,6 +598,7 @@ async function book() {
       const id = await realBooking.submit(
         props.reservation ? "RESERVATION" : "IMMEDIATE",
         props.reservation ? departure.value + ":00+08:00" : undefined,
+        pickupNote.value,
       );
       if (!alive) return;
       if (id) {
@@ -1132,6 +1163,15 @@ async function book() {
             />
           </div>
         </QuoteCard>
+        <label v-if="offer" class="pickup-note"
+          >上车点碰面说明（选填）
+          <input
+            v-model="pickupNote"
+            :disabled="busy || unresolved"
+            maxlength="120"
+            placeholder="例如：从地铁 A 口出来，在便利店门前等"
+          />
+        </label>
         <div v-if="offer || quotes.length" class="booking-bottom">
           <div>
             <small>{{
@@ -1164,4 +1204,20 @@ async function book() {
     <CouponCenter v-if="stage === 'home'" />
   </div>
 </template>
+<style scoped>
+.pickup-note {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.8rem 0;
+  font-size: 0.9rem;
+}
+.pickup-note input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 0.65rem;
+  border: 1px solid #cbd8d4;
+  border-radius: 0.5rem;
+}
+</style>
 <style src="../../styles/rider.css"></style>

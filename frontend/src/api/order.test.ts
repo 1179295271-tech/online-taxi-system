@@ -90,10 +90,11 @@ it("D04 行程命令使用版本和原幂等键，结束核查结果交给页面
     body,
     "arrive-key",
   );
-  await startOrder("9007199254740993", body, "start-key");
+  const startBody = { ...body, boarding_code: "0024" };
+  await startOrder("9007199254740993", startBody, "start-key");
   expect(post).toHaveBeenLastCalledWith(
     "/orders/9007199254740993/start",
-    body,
+    startBody,
     "start-key",
   );
   const review = await endOrder("9007199254740993", body, "end-key");

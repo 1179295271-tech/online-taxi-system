@@ -78,11 +78,13 @@ export const quote: QuoteDTO = {
 };
 
 export const immediate = {
+  pickup_note: null,
   quote_id: quote.quote_id,
   type: "IMMEDIATE",
   appointment_at: null,
 } satisfies CreateOrderRequest;
 export const reservation = {
+  pickup_note: null,
   quote_id: "7102",
   type: "RESERVATION",
   appointment_at: "2027-01-02T09:00:00+08:00",
@@ -98,6 +100,8 @@ const position = {
 } satisfies NonNullable<OrderDTO["position"]>;
 
 export const sampleOrder: OrderDTO = {
+  pickup_note: null,
+  boarding_code: null,
   driver_simulation: false,
   scenario_id: null,
   id: "9007199254740993",

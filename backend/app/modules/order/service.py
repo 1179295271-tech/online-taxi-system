@@ -207,7 +207,12 @@ def execute(
     operation: Callable[[], RideOrder],
 ) -> OrderDTO:
     """Unique insert arbitrates before any business locks; errors roll everything back."""
-    digest = payload_digest({"order_id": target, "body": command.model_dump(mode="json")})
+    payload = command.model_dump(mode="json")
+    # Preserve existing request digests for pre-upgrade commands and absent optional fields.
+    for field in ("pickup_note", "boarding_code"):
+        if payload.get(field) is None:
+            payload.pop(field, None)
+    digest = payload_digest({"order_id": target, "body": payload})
     scope = {"account_scope": str(principal.account.id), "action": action, "request_key": key}
     try:
         # No nested begin: the auth dependency already queried using this Session.
@@ -242,7 +247,7 @@ def execute(
             return result
         order = operation()
         db.flush()
-        result = order_dto(db, order)
+        result = order_dto(db, order, viewer=principal.account)
         record.status = "COMPLETED"
         record.result_json = {
             "status_code": 201 if action == "order.create" else 200,
@@ -375,6 +380,7 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
                 db, row, origin, snapshot.get("driver_pickup") or snapshot["route"]["polyline"][0]
             )
         order = RideOrder(
+            pickup_note=(command.pickup_note or "").strip() or None,
             order_no="R" + uuid4().hex[:30],
             passenger_id=principal.account.id,
             vehicle_type_id=kind.id,

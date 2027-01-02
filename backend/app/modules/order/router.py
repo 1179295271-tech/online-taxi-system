@@ -30,6 +30,7 @@ from .schemas import (
     RefundDTO,
     RefundRequest,
     RejectOfferRequest,
+    StartOrderRequest,
 )
 
 access = Depends(require(Role.DRIVER, Role.PASSENGER))
@@ -169,7 +170,7 @@ def arrive_order(request: Request, db: DB, user: User, id: Identifier, body: Ord
     responses=error_responses(403, 404, 409, 422, 503),
     summary="履约司机开始载客",
 )
-def start_order(request: Request, db: DB, user: User, id: Identifier, body: OrderCommand, key: Key):
+def start_order(request: Request, db: DB, user: User, id: Identifier, body: StartOrderRequest, key: Key):
     return ok(request, trip.start(db, user, id, body, key))
 
 

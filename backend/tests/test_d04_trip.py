@@ -43,6 +43,10 @@ def clock(monkeypatch):
 
 
 def step(actors, order, action, key=None, **fields):
+    if action == "start" and "boarding_code" not in fields:
+        with SessionLocal() as db:
+            row = db.get(RideOrder, int(order["id"]))
+            fields["boarding_code"] = (row.boarding_code if row else None) or "0000"
     return client.post(
         API + f"/orders/{order['id']}/{action}",
         headers=actors["DRIVER"] | {"Idempotency-Key": key or uuid4().hex},
@@ -203,7 +207,10 @@ def test_roles_owner_expected_version_and_server_fields(actors, clock, event):
         response = client.post(
             path,
             headers=actors[role] | {"Idempotency-Key": uuid4().hex},
-            json={"expected_version": order["version"]},
+            json={
+                "expected_version": order["version"],
+                **({"boarding_code": "0123"} if event == "start" else {}),
+            },
         )
         assert response.status_code == 403
     assert step(actors, order | {"version": 0}, event).status_code == 409
@@ -223,6 +230,15 @@ def test_state_sequence_arrive_start_and_replay_original_time(actors, clock):
     assert step(actors, order, "start").status_code == 409
     assert step(actors, order, "end").status_code == 409
     arrived = step(actors, order, "arrive", key="arrive-once").json()["data"]
+    path = API + "/orders/" + arrived["id"]
+    passenger = client.get(path, headers=actors["PASSENGER"]).json()["data"]
+    code = passenger["boarding_code"]
+    assert len(code) == 4 and code.isdigit()
+    assert arrived["boarding_code"] is None
+    assert client.get(path, headers=actors["DRIVER"]).json()["data"]["boarding_code"] is None
+    wrong = f"{(int(code) + 1) % 10000:04d}"
+    assert step(actors, arrived, "start", boarding_code=wrong).status_code == 422
+    assert client.get(path, headers=actors["PASSENGER"]).json()["data"]["version"] == arrived["version"]
     clock[0] += timedelta(minutes=20)  # Waiting is before started_at.
     assert step(actors, order, "arrive", key="arrive-once").json()["data"] == arrived
     running = step(actors, arrived, "start", key="start-once").json()["data"]
@@ -355,7 +371,10 @@ def test_other_driver_cannot_advance_bound_order(actors, clock):
         response = client.post(
             API + f"/orders/{order['id']}/{action}",
             headers=actors["OTHER"] | {"Idempotency-Key": uuid4().hex},
-            json={"expected_version": order["version"]},
+            json={
+                "expected_version": order["version"],
+                **({"boarding_code": "0123"} if action == "start" else {}),
+            },
         )
         assert response.status_code == 404
 

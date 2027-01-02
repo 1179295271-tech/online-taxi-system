@@ -19,6 +19,7 @@ const {
   streamConnected,
   canArrive,
   canStart,
+  boardingCode,
   canEnd,
   refresh,
   arrive,
@@ -108,6 +109,7 @@ const observationSource = computed(() => {
           <div><span>起</span>{{ order.origin.name }}</div>
           <div><span>终</span>{{ order.destination.name }}</div>
         </div>
+
         <div class="row actions">
           <RouterLink
             v-if="auth.demo && order.status === 'ACCEPTED'"
@@ -118,7 +120,20 @@ const observationSource = computed(() => {
           <button v-if="canArrive" :disabled="busy" @click="arrive">
             到达上车点
           </button>
-          <button v-if="canStart" :disabled="busy" @click="start">
+          <label v-if="canStart"
+            >乘客上车码
+            <input
+              v-model="boardingCode"
+              aria-label="乘客上车码"
+              inputmode="numeric"
+              maxlength="4"
+              placeholder="4 位数字"
+          /></label>
+          <button
+            v-if="canStart"
+            :disabled="busy || !/^[0-9]{4}$/.test(boardingCode)"
+            @click="start"
+          >
             开始载客
           </button>
           <button v-if="canEnd" class="danger" :disabled="busy" @click="end">

@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共118项操作。每项仅一名后端负责人，页面调用方单列。
+共119项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -126,6 +126,7 @@
 | API-COUPON-02 | `POST /me/coupons/daily` | C | B | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-COUPON-03 | `POST /admin/coupons` | C | C | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
 | API-TRIP-DEST | `POST /orders/{id}/destination` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
+| API-TRIP-PREVIEW | `POST /orders/{id}/destination/preview` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
 
 ## 操作明细
 
@@ -353,7 +354,7 @@
 
 - 操作为`POST /orders`，后端负责人D，调用方B。
 - 权限要求为已登录乘客。
-- 请求要点为quote_id/type=IMMEDIATE或RESERVATION；预约需appointment_at与报价时刻一致，30分钟后至7天内。
+- 请求要点为quote_id/type=IMMEDIATE或RESERVATION；预约需appointment_at与报价时刻一致，30分钟后至7天内；可填 pickup_note（最多120字）。
 - 返回要点为OrderDTO。
 - 主要异常为报价过期变化/优惠名额或个人限次已用尽/冲突/预约时间。
 - 幂等键需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -374,7 +375,7 @@
 - 操作为`GET /orders/{id}`，后端负责人D，调用方B、C。
 - 权限要求为本人司乘或管理员。
 - 请求要点为path id。
-- 返回要点为OrderDTO，含已分配司机在本单模式下的平均分、报价来源/模拟标记、账单字段和 status_history。
+- 返回要点为OrderDTO，含已分配司机在本单模式下的平均分、报价来源/模拟标记、账单字段和 status_history；仅订单乘客在 ARRIVED 阶段可见 boarding_code，司乘可查看碰面说明。。
 - 主要异常为归属/不存在。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为设计已有。
@@ -423,7 +424,7 @@
 
 - 操作为`POST /orders/{id}/start`，后端负责人D，调用方C。
 - 权限要求为本人履约司机。
-- 请求要点为expected_version。
+- 请求要点为StartOrderRequest：expected_version、司机向乘客核对的四位 boarding_code 和幂等键。
 - 返回要点为OrderDTO，IN_TRIP/started_at 与更新后的 service_eta。
 - 主要异常为状态/版本/观测异常。
 - 幂等键需要，expected_version需要。
@@ -523,7 +524,7 @@
 
 - 操作为`POST /tickets`，后端负责人C，调用方B、C。
 - 权限要求为相关司乘。
-- 请求要点为CreateTicketRequest，REFUND 仅限乘客本人已支付完成订单。
+- 请求要点为CreateTicketRequest，REFUND 仅限乘客本人已支付完成订单；LOST_ITEM 限本人已完成且有承运司机的行程。。
 - 返回要点为TicketDTO（原始内容、证据与事件；TERMINATE 须行程已开始）。
 - 主要异常为404 订单不可见；409 重复待处理退款申请；422 状态或参数错误。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
@@ -534,7 +535,7 @@
 - 操作为`GET /tickets`，后端负责人C，调用方B、C。
 - 权限要求为相关司乘。
 - 请求要点为order_id/type/分页。
-- 返回要点为工单分页。
+- 返回要点为工单分页；司机还可查看所承运行程的 LOST_ITEM 工单。。
 - 主要异常为归属/查询范围。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C07](../development/roadmap.md#c07)，当前已有能力，来源为设计已有。
@@ -1307,4 +1308,14 @@
 - 返回要点为OrderDTO。
 - 主要异常为401/403/404/409/422/429/503，按接口适用。
 - 幂等键需要，expected_version需要。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
+
+### API-TRIP-PREVIEW · 改道前预览车费与到达时间
+
+- 操作为`POST /orders/{id}/destination/preview`，后端负责人D，调用方B、C。
+- 权限要求为乘客且为订单本人，状态为 IN_TRIP。
+- 请求要点为ChangeDestination，包含 expected_version 与 destination。
+- 返回要点为DestinationPreview，两种路线的预计总价与到达时刻。只读，不改订单、账单或优惠占用。。
+- 主要异常为401/403/404/409/422/429/503，按接口适用。
+- 幂等键按业务契约；只读不需要，expected_version需要。
 - 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。

@@ -18,7 +18,7 @@ from app.modules.order.modes import simulated_order_ids
 from app.modules.passenger.map_router import Latitude, Longitude
 from app.modules.passenger.models import SavedPlace
 
-from .destination import ChangeDestination, change_destination
+from .destination import ChangeDestination, DestinationPreview, change_destination, preview_destination
 from .live import LiveGuidance, guidance
 from .models import OrderMessage, RideOrder
 from .read import aware, order_dto, owned, pk
@@ -82,7 +82,7 @@ def active_order(
         .order_by((RideOrder.status == "IN_TRIP").desc(), RideOrder.id.desc())
         .limit(1)
     )
-    return ok(request, order_dto(db, row) if row else None)
+    return ok(request, order_dto(db, row, viewer=user.account) if row else None)
 
 
 @router.post(
@@ -93,6 +93,16 @@ def update_destination(
 ):
     require(Role.PASSENGER)(user)
     return ok(request, change_destination(db, user, id, body, key))
+
+
+@router.post(
+    "/orders/{id}/destination/preview",
+    response_model=Result[DestinationPreview],
+    summary="改道前对比两条路线的预估费用和到达时间",
+)
+def destination_preview(request: Request, db: DB, user: User, id: Identifier, body: ChangeDestination):
+    require(Role.PASSENGER)(user)
+    return ok(request, preview_destination(db, user, id, body))
 
 
 class DispatchPreference(ContractModel):

@@ -24,11 +24,6 @@ const REQUIRED: Record<Action, Order["status"]> = {
   start: "ARRIVED",
   end: "IN_TRIP",
 };
-const send: Record<
-  Action,
-  (id: string, body: Types["OrderCommand"], key: string) => Promise<Order>
-> = { arrive: arriveOrder, start: startOrder, end: endOrder };
-
 // 司机履约：找出本人当前订单，按 D04 的三个行程命令推进；服务端版本与幂等键由本组合式维护。
 export function useTrip(account: () => string | undefined) {
   const order = shallowRef<Order>();
@@ -36,6 +31,7 @@ export function useTrip(account: () => string | undefined) {
   const busy = ref(false);
   const error = ref("");
   const notice = ref("");
+  const boardingCode = ref("");
   const denied = ref(false);
   const driver = computed(() => !!account());
   const polling = computed(
@@ -49,7 +45,9 @@ export function useTrip(account: () => string | undefined) {
   const canArrive = can("arrive");
   const canStart = can("start");
   const canEnd = can("end");
-  let retry: { action: Action; key: string; version: number } | undefined;
+  let retry:
+    | { action: Action; key: string; version: number; code?: string }
+    | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let generation = 0;
 
@@ -122,7 +120,12 @@ export function useTrip(account: () => string | undefined) {
     const target = order.value;
     if (!target || busy.value || target.status !== REQUIRED[action]) return;
     if (!retry || retry.action !== action || retry.version !== target.version) {
-      retry = { action, key: requestKey(), version: target.version };
+      retry = {
+        action,
+        key: requestKey(),
+        version: target.version,
+        code: boardingCode.value,
+      };
     }
     clearTimer();
     const current = ++generation;
@@ -130,11 +133,20 @@ export function useTrip(account: () => string | undefined) {
     notice.value = "";
     let failed = false;
     try {
-      const result = await send[action](
-        target.id,
-        { expected_version: target.version },
-        retry.key,
-      );
+      const body = { expected_version: target.version };
+      const result =
+        action === "start"
+          ? await startOrder(
+              target.id,
+              { ...body, boarding_code: retry.code ?? "" },
+              retry.key,
+            )
+          : await (action === "arrive" ? arriveOrder : endOrder)(
+              target.id,
+              body,
+              retry.key,
+            );
+      if (action === "start") boardingCode.value = "";
       if (current !== generation) return;
       retry = undefined;
       show(result);
@@ -211,6 +223,7 @@ export function useTrip(account: () => string | undefined) {
   });
   return {
     order,
+    boardingCode,
     loading,
     busy,
     error,

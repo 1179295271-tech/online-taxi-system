@@ -163,6 +163,6 @@ def workspace(db, user):
         experience_scene_id=paired.id if paired else None,
         scenario_id=scene.id if scene else None,
         position=position,
-        active_order=order_dto(db, order) if order else None,
+        active_order=order_dto(db, order, viewer=user.account) if order else None,
         radius_m=settings.pickup_radius_m,
     )

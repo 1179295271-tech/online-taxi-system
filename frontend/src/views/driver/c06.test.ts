@@ -156,8 +156,10 @@ it("到达、开始、结束按服务端版本推进，每个新操作使用新�
   await trip.arrive();
   expect(arriveOrder).toHaveBeenCalledTimes(1);
   vi.mocked(startOrder).mockResolvedValueOnce(inTrip);
+  trip.boardingCode.value = "0234";
   await trip.start();
   expect(vi.mocked(startOrder).mock.calls[0][1]).toEqual({
+    boarding_code: "0234",
     expected_version: 3,
   });
   expect(vi.mocked(startOrder).mock.calls[0][2]).not.toBe(arriveKey);

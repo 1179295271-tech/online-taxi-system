@@ -246,6 +246,11 @@ def test_empty_scene_join_driver_controls_own_full_trip_and_leave(fleet, monkeyp
     def step(action, role="DRIVER", status=200):
         nonlocal state
         body = {
+            **(
+                {"boarding_code": get(fleet, "/orders/" + order["id"])["boarding_code"]}
+                if action == "START"
+                else {}
+            ),
             "action": action,
             "order_id": order["id"],
             "expected_version": state["order"]["version"],
@@ -461,6 +466,11 @@ def test_driver_switches_accepted_regular_order_and_finishes_same_order(fleet, m
     def step(action):
         nonlocal state
         body = {
+            **(
+                {"boarding_code": get(fleet, "/orders/" + order["id"])["boarding_code"]}
+                if action == "START"
+                else {}
+            ),
             "action": action,
             "order_id": order["id"],
             "expected_version": state["order"]["version"],

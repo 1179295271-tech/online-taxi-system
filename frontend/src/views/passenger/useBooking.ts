@@ -10,6 +10,7 @@ export type PendingBooking = {
   key: string;
   type: BookingType;
   appointment_at?: string;
+  pickup_note?: string;
 };
 
 function validPending(value: unknown): value is PendingBooking {
@@ -72,6 +73,7 @@ export function useBooking(
   async function submit(
     type: BookingType = "IMMEDIATE",
     appointmentAt?: string,
+    pickupNote?: string,
   ) {
     if (!active || busy.value || !owner || owner !== passenger()) return;
     quote.tick();
@@ -82,6 +84,7 @@ export function useBooking(
         id: quote.offer.value.quote_id,
         key: requestKey(),
         type,
+        ...(pickupNote?.trim() ? { pickup_note: pickupNote.trim() } : {}),
         ...(type === "RESERVATION" ? { appointment_at: appointmentAt } : {}),
       };
       sessionStorage.setItem(storageKey, JSON.stringify(record));
@@ -99,7 +102,15 @@ export function useBooking(
               appointment_at: operation.appointment_at ?? "",
             }
           : { quote_id: operation.id, type: "IMMEDIATE" as const };
-      const order = await createOrder(body, operation.key);
+      const order = await createOrder(
+        {
+          ...body,
+          ...(operation.pickup_note
+            ? { pickup_note: operation.pickup_note }
+            : {}),
+        },
+        operation.key,
+      );
       if (!active || owner !== passenger()) return;
       if (!isOrderId(order?.id) || order.quote_id !== operation.id) return;
       clear();

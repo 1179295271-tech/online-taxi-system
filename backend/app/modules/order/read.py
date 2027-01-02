@@ -82,7 +82,7 @@ def effective_route(order, quote):
     return snapshot
 
 
-def order_dto(db: Session, order: RideOrder) -> OrderDTO:
+def order_dto(db: Session, order: RideOrder, *, viewer: UserAccount | None = None) -> OrderDTO:
     quote = db.get(RouteQuote, order.quote_id)
     snapshot = effective_route(order, quote)
     driver = db.get(DriverProfile, order.driver_id) if order.driver_id is not None else None
@@ -116,6 +116,15 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
     driver_simulation = run is not None and run.scenario_id is None
     scenario_id = db.scalar(select(CityScenario.id).where(CityScenario.network_id == quote.network_id))
     return OrderDTO(
+        boarding_code=order.boarding_code
+        if viewer
+        and viewer.role == Role.PASSENGER
+        and viewer.id == order.passenger_id
+        and order.status == "ARRIVED"
+        else None,
+        pickup_note=order.pickup_note
+        if viewer and (viewer.id == order.passenger_id or (driver and driver.account_id == viewer.id))
+        else None,
         driver_simulation=driver_simulation,
         scenario_id=scenario_id,
         id=str(order.id),
@@ -207,7 +216,7 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
 
 
 def get_order(db: Session, account: UserAccount, order_id: str) -> OrderDTO:
-    return order_dto(db, owned(db, account, db.get(RideOrder, pk(db, order_id))))
+    return order_dto(db, owned(db, account, db.get(RideOrder, pk(db, order_id))), viewer=account)
 
 
 def authorized_orders(

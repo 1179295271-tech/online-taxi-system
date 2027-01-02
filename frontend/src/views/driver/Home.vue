@@ -482,6 +482,7 @@ onUnmounted(() => clearInterval(timer));
           <RouterLink to="/driver/trip">进行中的行程</RouterLink
           ><RouterLink to="/driver/income">我的收入</RouterLink
           ><RouterLink to="/driver/reviews">我的评价</RouterLink>
+          <RouterLink to="/driver/lost-items">遗失物品找回</RouterLink>
           <RouterLink
             v-if="pairedMember && !workspace?.active_order"
             to="/driver/simulation"

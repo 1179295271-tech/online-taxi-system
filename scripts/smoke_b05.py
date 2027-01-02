@@ -94,8 +94,10 @@ def run(page, *, dispatch=None):
     if dispatch:
         acceptance = dispatch(page, order, get, post)
     order = post(path + "/accept", **acceptance)
-    for step in ("arrive", "start"):
-        order = post(path + "/" + step, expected_version=order["version"])
+    order = post(path + "/arrive", expected_version=order["version"])
+    code = page.locator(".boarding-code")
+    expect(code).to_be_visible()
+    order = post(path + "/start", expected_version=order["version"], boarding_code=code.inner_text().strip())
     # C05 接收模拟位置，D04 计算实测距离和时间，并生成冻结账单。
     for longitude in (117.1, 117.10001):
         receipt = post(

@@ -1,11 +1,12 @@
 """Change the remaining trip only. The accepted fare rule and odometer stay locked."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from itertools import pairwise
 
 from sqlalchemy import select
 
+from app.common.contracts import ContractModel, Money
 from app.core.http import BusinessError
 from app.integrations.amap import service as amap
 from app.integrations.amap.schemas import MapPoint
@@ -17,8 +18,10 @@ from app.modules.intelligent.schemas import EtaDTO, PlaceDTO, PointDTO, RouteDTO
 
 from . import demo_journey as journey
 from . import service
+from .fare import FareService
 from .live import road_eta
-from .models import RequestDedup, RideOrder
+from .models import RequestDedup, RideOrder, TripSample
+from .ports import PricingSnapshot
 from .read import aware, effective_route, naive, owned, pk
 from .schedule_rules import conflicting
 from .schemas import OrderCommand
@@ -45,7 +48,7 @@ def validate(order, body):
         raise service.conflict(order, "仅可修改行驶中的订单，请刷新后确认")
 
 
-def plan(db, order, body):
+def plan(db, order, body, *, current_destination=False):
     validate(order, body)
     start = fresh_point(db, order, service.utcnow())
     snapshot = effective_route(order, db.get(RouteQuote, order.quote_id))
@@ -124,11 +127,81 @@ def plan(db, order, body):
             ).predict(route, moment, SegmentType.SERVICE)
             if not eta.estimated_arrival_at:
                 raise service.conflict(order, "无法估算新行程的占用时间，请稍后重试")
-    if ground_distance(target, PlaceDTO.model_validate(snapshot["destination"])) < 1:
+    if (
+        not current_destination
+        and ground_distance(target, PlaceDTO.model_validate(snapshot["destination"])) < 1
+    ):
         raise BusinessError(422, "INVALID_ARGUMENT", "新目的地与当前目的地相同")
     if not route.polyline:
         raise BusinessError(422, "ROUTE_UNREACHABLE", "无法规划到新目的地的路线")
     return target, route, eta, start, anchor
+
+
+class DestinationEstimate(ContractModel):
+    fare: Money
+    arrives_at: datetime
+
+
+class DestinationPreview(ContractModel):
+    current: DestinationEstimate
+    proposed: DestinationEstimate
+
+
+def preview_destination(db, user, identity, body):
+    order = owned(db, user.account, db.get(RideOrder, pk(db, identity)))
+    quote = db.get(RouteQuote, order.quote_id)
+    current_place = PlaceDTO.model_validate(effective_route(order, quote)["destination"])
+    old = plan(
+        db, order, body.model_copy(update={"destination": current_place}), current_destination=True
+    )
+    new = plan(db, order, body)
+    # Re-read both plans against the latest order and position after external routing.
+    db.commit()
+    db.expire_all()
+    validate(order, body)
+    now = service.utcnow()
+    position = fresh_point(db, order, now)
+    run = db.get(DemoJourney, order.id)
+    sample = db.scalar(
+        select(TripSample).filter_by(order_id=order.id).order_by(TripSample.seq_no.desc()).limit(1)
+    )
+    if not run and (not sample or sample.quality != "VALID"):
+        raise service.conflict(order, "等待有效载客里程后再试算")
+    driven = run.travelled_m if run else sample.cumulative_m
+    pricing = PricingSnapshot.model_validate(quote.locations_json["pricing"])
+    coupon = quote.locations_json.get("promotion")
+
+    def estimate(planned):
+        _, route, eta, start, anchor = planned
+        if eta.duration_s is None:
+            raise service.conflict(order, "剩余行驶时间暂不可用")
+        bridge = 0
+        if run:
+            bridge = anchor - float(driven - journey.leg_offset(order))
+            if bridge < -0.1:
+                raise service.conflict(order, "车辆已驶过规划起点，请重新预览")
+        elif ground_distance(start, position) > 100:
+            raise service.conflict(order, "车辆位置已变化，请重新预览")
+        remaining_s = eta.duration_s + max(0, bridge) / float(journey.SPEED)
+        distance = driven + Decimal(str(route.distance_m + max(0, bridge)))
+        duration = Decimal(str(max(0, (now - order.started_at).total_seconds()) + remaining_s))
+        gross = Decimal(FareService().calculate(pricing, distance, duration, Decimal(0)).total)
+        discount = (
+            min(gross, Decimal(coupon["discount_amount"]))
+            if coupon and gross >= Decimal(coupon["min_fare"])
+            else Decimal(0)
+        )
+        return DestinationEstimate(
+            fare=format(gross - discount, ".2f"), arrives_at=aware(now) + timedelta(seconds=remaining_s)
+        )
+
+    result = DestinationPreview(current=estimate(old), proposed=estimate(new))
+    until = naive(result.proposed.arrives_at)
+    if conflicting(db, now, until, passenger_id=order.passenger_id, exclude=order.id) or conflicting(
+        db, now, until, driver_id=order.driver_id, exclude=order.id
+    ):
+        raise service.conflict(order, "新路线与后续行程时间冲突")
+    return result
 
 
 def change_destination(db, user, identity, body, key):

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { useJourney } from "../composables/useJourney";
 import LiveTrip from "./LiveTrip.vue";
@@ -9,6 +9,11 @@ const { data, busy, pending, error, percent, load, send } = useJourney(
   () => props.orderId,
 );
 const status = computed(() => data.value?.order.status ?? "ACCEPTED");
+const boardingCode = ref("");
+watch(
+  () => [props.orderId, status.value],
+  () => (boardingCode.value = ""),
+);
 const reached = computed(
   () =>
     !!data.value?.phase &&
@@ -58,6 +63,15 @@ const stage = computed(
           {{ data.order.destination.name }}</strong
         ><br /><small>订单号 {{ data.order.order_no }}</small>
       </p>
+      <p
+        v-if="
+          !data.phase &&
+          data.order.pickup_note &&
+          ['ACCEPTED', 'ARRIVED'].includes(status)
+        "
+      >
+        碰面说明 · {{ data.order.pickup_note }}
+      </p>
       <p role="status">{{ data.message }}</p>
       <p v-if="data.phase">
         <b
@@ -103,11 +117,19 @@ const stage = computed(
         >
           3. 确认司机到达
         </button>
+        <label v-if="status === 'ARRIVED'"
+          >乘客上车码
+          <input
+            v-model="boardingCode"
+            inputmode="numeric"
+            maxlength="4"
+            placeholder="4 位数字"
+        /></label>
         <button
           v-if="status === 'ARRIVED'"
           class="primary"
-          :disabled="disabled"
-          @click="send('START')"
+          :disabled="disabled || !/^[0-9]{4}$/.test(boardingCode)"
+          @click="send('START', boardingCode)"
         >
           4. 乘客上车，开始行程
         </button>

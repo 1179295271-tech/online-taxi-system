@@ -30,6 +30,10 @@ export const router = createRouter({
       component: () => import("../views/driver/Income.vue"),
     },
     {
+      path: "/driver/lost-items",
+      component: () => import("../views/driver/LostItems.vue"),
+    },
+    {
       path: "/driver/reviews",
       component: () => import("../views/driver/Reviews.vue"),
     },

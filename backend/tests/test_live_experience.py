@@ -358,7 +358,11 @@ def test_real_location_upload_flows_to_actual_bill_not_provider_estimate(people,
         monkeypatch.setattr(module, "utcnow", lambda: moment[0])
     order = accepted(people)
     for action in ("arrive", "start"):
-        response = command(people, order, action, role="DRIVER")
+        fields = {}
+        if action == "start":
+            view = client.get(API + "/orders/" + order["id"], headers=people["PASSENGER"]).json()["data"]
+            fields["boarding_code"] = view["boarding_code"]
+        response = command(people, order, action, role="DRIVER", **fields)
         assert response.status_code == 200, response.text
         order = response.json()["data"]
 

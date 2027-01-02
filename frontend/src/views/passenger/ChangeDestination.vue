@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 import { post, type Types } from "../../api/http";
 import { coords, mapPort } from "../../api/map";
 import TripMap from "../../components/TripMap.vue";
@@ -8,6 +8,8 @@ import { orderFailure, requestKey } from "./orderCommand";
 
 const props = defineProps<{ order: Types["OrderDTO"] }>();
 const emit = defineEmits<{ changed: [] }>();
+import { businessTime } from "./trip";
+const preview = ref<Types["DestinationPreview"]>();
 const open = ref(false),
   busy = ref(false),
   keyword = ref(""),
@@ -19,6 +21,7 @@ let pending: { key: string; body: Types["ChangeDestination"] } | undefined;
 onUnmounted(() => sequence++);
 function reset() {
   sequence++;
+  preview.value = undefined;
   results.value = [];
   selected.value = undefined;
   message.value = "";
@@ -58,8 +61,48 @@ async function mapPick(point: Point) {
         `地图选点 ${point.longitude.toFixed(5)}, ${point.latitude.toFixed(5)}`,
     });
 }
+watch(
+  () => props.order.version,
+  () => {
+    sequence++;
+    preview.value = undefined;
+  },
+);
+const fareDelta = computed(() =>
+  preview.value
+    ? Number(preview.value.proposed.fare) - Number(preview.value.current.fare)
+    : 0,
+);
+const minutesDelta = computed(() =>
+  preview.value
+    ? Math.round(
+        (Date.parse(preview.value.proposed.arrives_at) -
+          Date.parse(preview.value.current.arrives_at)) /
+          60000,
+      )
+    : 0,
+);
+async function compare() {
+  if (busy.value || !selected.value) return;
+  const current = ++sequence;
+  busy.value = true;
+  message.value = "";
+  try {
+    const result = await post<Types["DestinationPreview"]>(
+      `/orders/${props.order.id}/destination/preview`,
+      { expected_version: props.order.version, destination: selected.value },
+    );
+    if (sequence === current) preview.value = result;
+  } catch (e) {
+    if (sequence === current)
+      message.value =
+        orderFailure(e).detail?.message || "暂时无法试算，请重试。";
+  } finally {
+    busy.value = false;
+  }
+}
 async function submit() {
-  if (!selected.value || busy.value) return;
+  if (!selected.value || busy.value || (!preview.value && !pending)) return;
   pending ??= {
     key: requestKey(),
     body: {
@@ -135,9 +178,49 @@ async function submit() {
       <p v-if="selected">
         新目的地 · <strong>{{ selected.name }}</strong>
       </p>
+      <section v-if="preview" class="comparison" aria-live="polite">
+        <div>
+          <small>原目的地</small><strong>¥{{ preview.current.fare }}</strong
+          >{{ businessTime.format(new Date(preview.current.arrives_at)) }} 到达
+        </div>
+        <div>
+          <small>新目的地</small><strong>¥{{ preview.proposed.fare }}</strong
+          >{{ businessTime.format(new Date(preview.proposed.arrives_at)) }} 到达
+        </div>
+        <p>
+          {{
+            fareDelta === 0
+              ? "预估车费相同"
+              : (fareDelta > 0 ? "预计多付 " : "预计少付 ") +
+                "¥" +
+                Math.abs(fareDelta).toFixed(2)
+          }}
+          ·
+          {{
+            minutesDelta === 0
+              ? "预计到达时间相近"
+              : (minutesDelta > 0 ? "晚到 " : "早到 ") +
+                Math.abs(minutesDelta) +
+                " 分钟"
+          }}
+        </p>
+      </section>
       <small>车费按本单计价规则和实际行驶里程、时长结算。</small>
       <div class="actions">
-        <button class="primary" :disabled="busy || !selected" @click="submit">
+        <button
+          v-if="!preview && !pending"
+          class="primary"
+          :disabled="busy || !selected"
+          @click="compare"
+        >
+          {{ busy ? "正在试算…" : "查看车费与时间变化" }}
+        </button>
+        <button
+          v-else
+          class="primary"
+          :disabled="busy || !selected"
+          @click="submit"
+        >
           {{ busy ? "正在修改…" : pending ? "重试原请求" : "确认修改" }}
         </button>
         <button
@@ -155,6 +238,23 @@ async function submit() {
   </section>
 </template>
 <style scoped>
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  background: #f2f7f5;
+  border-radius: 10px;
+  padding: 0.8rem;
+  margin: 0.8rem 0;
+}
+.comparison div {
+  display: grid;
+  gap: 0.25rem;
+}
+.comparison p {
+  grid-column: 1/-1;
+  margin: 0;
+}
 .destination-editor {
   margin: 1rem 0;
 }

@@ -9,6 +9,7 @@ from .schemas import PlaceDTO, PointDTO, RouteDTO
 
 
 class JourneyStep(ContractModel):
+    boarding_code: str | None = Field(default=None, pattern=r"^[0-9]{4}$")
     order_id: Identifier
     expected_version: int = Field(ge=1, strict=True)
     expected_revision: int = Field(ge=0, strict=True)

@@ -21,6 +21,7 @@ export function redirect(
         "/driver/trip",
         "/driver/income",
         "/driver/reviews",
+        "/driver/lost-items",
         "/driver/simulation",
       ].includes(path)) ||
     (role === "ADMIN" &&

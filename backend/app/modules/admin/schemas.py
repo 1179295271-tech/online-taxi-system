@@ -66,6 +66,7 @@ class QualificationReviewDTO(ContractModel):
 
 
 class TicketType(StrEnum):
+    LOST_ITEM = "LOST_ITEM"
     REFUND = "REFUND"
     COMPLAINT = "COMPLAINT"
     NO_SHOW = "NO_SHOW"

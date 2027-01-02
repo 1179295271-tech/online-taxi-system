@@ -1395,6 +1395,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{id}/destination/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 改道前对比两条路线的预估费用和到达时间 */
+        post: operations["destination_preview_api_v1_orders__id__destination_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{id}/end": {
         parameters: {
             query?: never;
@@ -2218,6 +2235,8 @@ export interface components {
         CreateOrderRequest: {
             /** Appointment At */
             appointment_at?: string | null;
+            /** Pickup Note */
+            pickup_note?: string | null;
             /** Quote Id */
             quote_id: string;
             type: components["schemas"]["OrderType"];
@@ -2253,6 +2272,21 @@ export interface components {
             delivery_id: string;
             /** Event Id */
             event_id: string;
+        };
+        /** DestinationEstimate */
+        DestinationEstimate: {
+            /**
+             * Arrives At
+             * Format: date-time
+             */
+            arrives_at: string;
+            /** Fare */
+            fare: string;
+        };
+        /** DestinationPreview */
+        DestinationPreview: {
+            current: components["schemas"]["DestinationEstimate"];
+            proposed: components["schemas"]["DestinationEstimate"];
         };
         /** DispatchPreference */
         DispatchPreference: {
@@ -2691,6 +2725,8 @@ export interface components {
              * @enum {string}
              */
             action: "PREPARE" | "MOVE" | "PAUSE" | "ARRIVE" | "START" | "END";
+            /** Boarding Code */
+            boarding_code?: string | null;
             /** Expected Revision */
             expected_revision: number;
             /** Expected Version */
@@ -2949,6 +2985,8 @@ export interface components {
             billing_review_reason?: string | null;
             /** @default NOT_READY */
             billing_status: components["schemas"]["BillingStatus"];
+            /** Boarding Code */
+            boarding_code?: string | null;
             /** Cancel Reason */
             cancel_reason: string | null;
             /**
@@ -2996,6 +3034,8 @@ export interface components {
             paid_at: string | null;
             payment_status: components["schemas"]["PaymentStatus"] | null;
             pickup_eta: components["schemas"]["EtaDTO"] | null;
+            /** Pickup Note */
+            pickup_note?: string | null;
             pickup_route: components["schemas"]["RouteDTO"] | null;
             position: components["schemas"]["PositionDTO"] | null;
             position_source: components["schemas"]["PositionSource"] | null;
@@ -3920,6 +3960,12 @@ export interface components {
             /** Trace Id */
             trace_id: string;
         };
+        /** Result[DestinationPreview] */
+        Result_DestinationPreview_: {
+            data: components["schemas"]["DestinationPreview"];
+            /** Trace Id */
+            trace_id: string;
+        };
         /** Result[DispatchPreference] */
         Result_DispatchPreference_: {
             data: components["schemas"]["DispatchPreference"];
@@ -4488,6 +4534,13 @@ export interface components {
             /** Request Id */
             request_id: string;
         };
+        /** StartOrderRequest */
+        StartOrderRequest: {
+            /** Boarding Code */
+            boarding_code: string;
+            /** Expected Version */
+            expected_version: number;
+        };
         /** SubmitMaterialsRequest */
         SubmitMaterialsRequest: {
             /** File Id */
@@ -4557,7 +4610,7 @@ export interface components {
          * TicketType
          * @enum {string}
          */
-        TicketType: "REFUND" | "COMPLAINT" | "NO_SHOW" | "APPEAL" | "TERMINATE";
+        TicketType: "LOST_ITEM" | "REFUND" | "COMPLAINT" | "NO_SHOW" | "APPEAL" | "TERMINATE";
         /** VehicleChangeResult */
         VehicleChangeResult: {
             /** Audit Id */
@@ -13401,6 +13454,122 @@ export interface operations {
             };
         };
     };
+    destination_preview_api_v1_orders__id__destination_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeDestination"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result_DestinationPreview_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    /** @description 等待秒数 */
+                    "Retry-After"?: number;
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    /** @description 与 error.trace_id 一致 */
+                    "X-Trace-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     end_order_api_v1_orders__id__end_post: {
         parameters: {
             query?: never;
@@ -14355,7 +14524,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OrderCommand"];
+                "application/json": components["schemas"]["StartOrderRequest"];
             };
         };
         responses: {

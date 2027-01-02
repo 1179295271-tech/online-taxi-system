@@ -1,5 +1,6 @@
 """D04 driver commands and one-time settlement use D03's transaction/dedup boundary."""
 
+import secrets
 from datetime import timedelta
 from decimal import Decimal
 
@@ -24,7 +25,7 @@ from .observation import trip_observations
 from .policies import OrderEvent, StatePolicyError, transition
 from .ports import EligibilityRequest, PricingSnapshot
 from .read import aware, naive, owned, pk
-from .schemas import BillingStatus, OrderCommand, OrderDTO
+from .schemas import BillingStatus, OrderCommand, OrderDTO, StartOrderRequest
 from .service import active, conflict, emit, execute, lock
 
 
@@ -132,8 +133,11 @@ def command(
             OrderEvent.END: "结束载客并冻结账单",
         }[event]
         if event == OrderEvent.ARRIVE:
+            order.boarding_code = f"{secrets.randbelow(10000):04d}"
             order.arrived_at = now
         elif event == OrderEvent.START:
+            if not order.boarding_code or getattr(body, "boarding_code", None) != order.boarding_code:
+                raise BusinessError(422, "BOARDING_CODE_INVALID", "上车码不正确，请与乘客核对")
             order.started_at = now
             order.billing_status = BillingStatus.OBSERVING
             order.billing_review_reason = None
@@ -225,7 +229,9 @@ def arrive(db: Session, principal: Principal, order_id: str, body: OrderCommand,
     return command(db, principal, order_id, body, key, OrderEvent.ARRIVE)
 
 
-def start(db: Session, principal: Principal, order_id: str, body: OrderCommand, key: str) -> OrderDTO:
+def start(
+    db: Session, principal: Principal, order_id: str, body: StartOrderRequest, key: str
+) -> OrderDTO:
     return command(db, principal, order_id, body, key, OrderEvent.START)
 
 

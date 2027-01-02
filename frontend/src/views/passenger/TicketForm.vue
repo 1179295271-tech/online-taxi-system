@@ -6,6 +6,7 @@ const props = defineProps<{
   ticketId?: string;
   inTrip?: boolean;
   paid?: boolean;
+  completed?: boolean;
   initialKind?: Types["TicketType"];
 }>();
 const emit = defineEmits<{ done: [message: string]; refresh: [] }>();
@@ -37,6 +38,7 @@ function selectFile(event: Event) {
             :key="value"
             :value="value"
             :disabled="
+              (value === 'LOST_ITEM' && !completed) ||
               (value === 'TERMINATE' && !inTrip) ||
               (value === 'REFUND' && !paid)
             "
@@ -57,7 +59,11 @@ function selectFile(event: Event) {
           v-model="content"
           rows="4"
           required
-          placeholder="请描述事情经过及诉求，避免填写身份证号等敏感信息。"
+          :placeholder="
+            kind === 'LOST_ITEM'
+              ? '请描述物品外观、可能遗落的位置，例如：后排右侧的蓝色折伞。'
+              : '请描述事情经过及诉求，避免填写身份证号等敏感信息。'
+          "
         />
       </label>
       <small :class="{ warn: length > 2000 }">{{ length }}/2000 字</small>

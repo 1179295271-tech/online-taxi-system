@@ -192,7 +192,7 @@ def read(db, user, scenario_id, order_id):
         if order.status in ("WAIT_PAYMENT", "COMPLETED", "CANCELLED"):
             message = "行程已结束；待支付请进入订单详情，支付后可评价并查看结算。"
     return JourneyDTO(
-        order=order_dto(db, order),
+        order=order_dto(db, order, viewer=user.account),
         revision=run.revision if run else 0,
         phase=run.phase if run else None,
         route=route,

@@ -358,3 +358,37 @@ def test_admin_claim_resolve_audit_and_controlled_evidence(actors, clock, cleanu
         ).status_code
         == 403
     )
+
+
+def test_lost_item_visible_to_assigned_driver_only_after_completed(actors, cleanup):
+    from app.modules.order.models import RideOrder
+
+    order = d03.create(actors).json()["data"]
+    body = {"order_id": order["id"], "ticket_type": "LOST_ITEM", "content": "后排蓝色折伞"}
+    assert create_ticket(actors["PASSENGER"], body).status_code == 422
+    d03.command(actors, order, "accept").raise_for_status()
+    with SessionLocal.begin() as db:
+        db.get(RideOrder, int(order["id"])).status = "COMPLETED"
+    created = create_ticket(actors["PASSENGER"], body)
+    assert created.status_code == 201
+    ticket = created.json()["data"]["id"]
+
+    def items(role):
+        return client.get(
+            API + "/tickets", params={"ticket_type": "LOST_ITEM"}, headers=actors[role]
+        ).json()["data"]["items"]
+
+    assert [row["id"] for row in items("DRIVER")] == [ticket]
+    assert items("OTHER") == []
+    event = client.post(
+        API + f"/tickets/{ticket}/events",
+        headers=actors["DRIVER"],
+        json={"event_type": "COMMENT", "content": "已在后排找到"},
+    )
+    assert event.status_code < 300
+    assert (
+        client.get(API + f"/tickets/{ticket}", headers=actors["PASSENGER"]).json()["data"]["events"][-1][
+            "content"
+        ]
+        == "已在后排找到"
+    )

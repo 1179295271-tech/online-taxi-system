@@ -1417,6 +1417,18 @@
             ],
             "title": "Appointment At"
           },
+          "pickup_note": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Note"
+          },
           "quote_id": {
             "pattern": "^[1-9][0-9]{0,19}$",
             "title": "Quote Id",
@@ -1525,6 +1537,44 @@
           "delivery_id"
         ],
         "title": "DeliveryReceipt",
+        "type": "object"
+      },
+      "DestinationEstimate": {
+        "additionalProperties": false,
+        "properties": {
+          "arrives_at": {
+            "format": "date-time",
+            "title": "Arrives At",
+            "type": "string"
+          },
+          "fare": {
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$",
+            "title": "Fare",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fare",
+          "arrives_at"
+        ],
+        "title": "DestinationEstimate",
+        "type": "object"
+      },
+      "DestinationPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/DestinationEstimate"
+          },
+          "proposed": {
+            "$ref": "#/components/schemas/DestinationEstimate"
+          }
+        },
+        "required": [
+          "current",
+          "proposed"
+        ],
+        "title": "DestinationPreview",
         "type": "object"
       },
       "DispatchPreference": {
@@ -2833,6 +2883,18 @@
             "title": "Action",
             "type": "string"
           },
+          "boarding_code": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{4}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boarding Code"
+          },
           "expected_revision": {
             "minimum": 0.0,
             "title": "Expected Revision",
@@ -3668,6 +3730,17 @@
             "$ref": "#/components/schemas/BillingStatus",
             "default": "NOT_READY"
           },
+          "boarding_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boarding Code"
+          },
           "cancel_reason": {
             "anyOf": [
               {
@@ -3825,6 +3898,17 @@
                 "type": "null"
               }
             ]
+          },
+          "pickup_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Note"
           },
           "pickup_route": {
             "anyOf": [
@@ -6553,6 +6637,23 @@
         "title": "Result[DeliveryReceipt]",
         "type": "object"
       },
+      "Result_DestinationPreview_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DestinationPreview"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "trace_id"
+        ],
+        "title": "Result[DestinationPreview]",
+        "type": "object"
+      },
       "Result_DispatchPreference_": {
         "properties": {
           "data": {
@@ -8155,6 +8256,27 @@
         "title": "SmsRequest",
         "type": "object"
       },
+      "StartOrderRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "boarding_code": {
+            "pattern": "^[0-9]{4}$",
+            "title": "Boarding Code",
+            "type": "string"
+          },
+          "expected_version": {
+            "minimum": 0.0,
+            "title": "Expected Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_version",
+          "boarding_code"
+        ],
+        "title": "StartOrderRequest",
+        "type": "object"
+      },
       "SubmitMaterialsRequest": {
         "additionalProperties": false,
         "properties": {
@@ -8354,6 +8476,7 @@
       },
       "TicketType": {
         "enum": [
+          "LOST_ITEM",
           "REFUND",
           "COMPLAINT",
           "NO_SHOW",
@@ -24198,6 +24321,204 @@
         ]
       }
     },
+    "/api/v1/orders/{id}/destination/preview": {
+      "post": {
+        "operationId": "destination_preview_api_v1_orders__id__destination_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[1-9][0-9]{0,19}$",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeDestination"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result_DestinationPreview_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "等待秒数",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable",
+            "headers": {
+              "X-Trace-Id": {
+                "description": "与 error.trace_id 一致",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "改道前对比两条路线的预估费用和到达时间",
+        "tags": [
+          "实时行程与常用地址"
+        ]
+      }
+    },
     "/api/v1/orders/{id}/end": {
       "post": {
         "operationId": "end_order_api_v1_orders__id__end_post",
@@ -25886,7 +26207,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrderCommand"
+                "$ref": "#/components/schemas/StartOrderRequest"
               }
             }
           },

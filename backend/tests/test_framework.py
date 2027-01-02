@@ -21,7 +21,7 @@ def test_schema():
     inspect = sa.inspect(engine)
     names = set(inspect.get_table_names()) - {"alembic_version"}
     assert len(names) == 45
-    assert sum(len(inspect.get_columns(n)) for n in names) == 389
+    assert sum(len(inspect.get_columns(n)) for n in names) == 391
     assert "destination_change_json" in {c["name"] for c in inspect.get_columns("ride_order")}
     assert len(inspect.get_foreign_keys("driver_profile")) == 4
     with SessionLocal() as db:

@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -71,6 +72,8 @@ def step(demo, action, *, key=None, body=None, status=200, role="DRIVER"):
         "expected_version": data["order"]["version"],
         "expected_revision": data["revision"],
     }
+    if action == "START" and "boarding_code" not in body:
+        body["boarding_code"] = data["order"]["boarding_code"]
     return call(people, path + "/journey-step", body, key=key, status=status, role=role)
 
 
@@ -363,6 +366,10 @@ def test_change_destination_while_riding(demo, paused):
     body["expected_version"] = old["order"]["version"]
     call(people, path, dict(body, destination=before["destination"]), status=422)
     key = uuid4().hex
+    preview = call(people, path + "/preview", body)
+    assert Decimal(preview["proposed"]["fare"]) >= 0
+    assert preview["current"]["arrives_at"] and preview["proposed"]["arrives_at"]
+    assert state(demo) == old
     changed = call(people, path, body, key=key)
     assert changed["version"] == body["expected_version"] + 1
     assert changed["destination"] == before["origin"]

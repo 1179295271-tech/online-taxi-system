@@ -47,6 +47,11 @@ export interface components {
              * @default null
              */
             appointment_at: string | null;
+            /**
+             * Pickup Note
+             * @default null
+             */
+            pickup_note: string | null;
             /** Quote Id */
             quote_id: string;
             type: components["schemas"]["OrderType"];
@@ -218,6 +223,11 @@ export interface components {
             billing_review_reason: string | null;
             /** @default NOT_READY */
             billing_status: components["schemas"]["BillingStatus"];
+            /**
+             * Boarding Code
+             * @default null
+             */
+            boarding_code: string | null;
             /** Cancel Reason */
             cancel_reason: string | null;
             /**
@@ -269,6 +279,11 @@ export interface components {
             paid_at: string | null;
             payment_status: components["schemas"]["PaymentStatus"] | null;
             pickup_eta: components["schemas"]["EtaDTO"] | null;
+            /**
+             * Pickup Note
+             * @default null
+             */
+            pickup_note: string | null;
             pickup_route: components["schemas"]["RouteDTO"] | null;
             position: components["schemas"]["PositionDTO"] | null;
             position_source: components["schemas"]["PositionSource"] | null;
@@ -623,6 +638,13 @@ export interface components {
          * @enum {string}
          */
         SegmentType: "PICKUP" | "SERVICE";
+        /** StartOrderRequest */
+        StartOrderRequest: {
+            /** Boarding Code */
+            boarding_code: string;
+            /** Expected Version */
+            expected_version: number;
+        };
         /** StateConflictDetails */
         StateConflictDetails: {
             /** Order Id */

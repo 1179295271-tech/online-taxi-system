@@ -251,6 +251,14 @@ const positionAgeText = computed(() => {
           <dt>最晚接单</dt>
           <dd>{{ time(data.accept_deadline) }}</dd>
         </template>
+        <template v-if="order?.boarding_code"
+          ><dt>本单上车码</dt>
+          <dd class="boarding-code">{{ order.boarding_code }}</dd></template
+        >
+        <template v-if="order?.pickup_note"
+          ><dt>碰面说明</dt>
+          <dd>{{ order.pickup_note }}</dd></template
+        >
         <dt>司机与车辆</dt>
         <dd v-if="data.driver && data.vehicle">
           {{ data.driver.display_name }}　<span class="plate">{{
@@ -301,6 +309,30 @@ const positionAgeText = computed(() => {
       </dl>
       <small>订单号 {{ data.order_no }}</small>
       <template v-if="!sample && order">
+        <nav
+          v-if="order.status === 'COMPLETED' || order.status === 'CANCELLED'"
+          class="trip-shortcuts"
+        >
+          <RouterLink :to="{ path: '/passenger', query: { repeat: order.id } }"
+            >再叫一单</RouterLink
+          >
+          <RouterLink
+            v-if="order.status === 'COMPLETED'"
+            :to="{
+              path: '/passenger',
+              query: { repeat: order.id, direction: 'return' },
+            }"
+            >叫返程车</RouterLink
+          >
+          <RouterLink
+            v-if="order.status === 'COMPLETED'"
+            :to="{
+              path: '/passenger/tickets',
+              query: { order_id: order.id, kind: 'LOST_ITEM' },
+            }"
+            >找回遗失物品</RouterLink
+          >
+        </nav>
         <SharePanel :key="order.id" :order-id="order.id" />
         <RouterLink
           class="link ticket-link"
@@ -388,6 +420,17 @@ const positionAgeText = computed(() => {
   <RouterLink class="link back" :to="back">返回历史行程</RouterLink>
 </template>
 <style scoped>
+.trip-shortcuts {
+  display: flex;
+  gap: 0.8rem 1.1rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.boarding-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.18em;
+  font-weight: 700;
+}
 .reason-options {
   display: flex;
   flex-wrap: wrap;

@@ -13,6 +13,7 @@ type TripOrder = Pick<
   | "id"
   | "version"
   | "status"
+  | "pickup_note"
   | "origin"
   | "destination"
   | "service_route"
@@ -164,6 +165,9 @@ function visible() {
       >
     </p>
 
+    <p v-if="driver && pickup && order.pickup_note" class="meetup">
+      <strong>碰面说明</strong> · {{ order.pickup_note }}
+    </p>
     <TripMap
       :follow-vehicle="!preview"
       :auto-load="!preview"
