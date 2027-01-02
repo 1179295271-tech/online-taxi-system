@@ -71,7 +71,13 @@ const observationSource = computed(() => {
   </p>
   <p v-if="loading && !order" role="status">正在加载行程…</p>
   <div v-if="order" class="columns">
-    <section v-if="order.scenario_id" class="panel">
+    <section v-if="order.driver_simulation" class="panel">
+      <h2>本单正在模拟运行</h2>
+      <RouterLink :to="'/driver/simulation/orders/' + order.id"
+        >继续模拟行程 →</RouterLink
+      >
+    </section>
+    <section v-else-if="order.scenario_id" class="panel">
       <h2>这是模拟场景订单</h2>
       <p>请在独立模拟场景中进行接驾、上车和行驶控制。</p>
       <RouterLink to="/driver/simulation">进入司机模拟场景 →</RouterLink>
@@ -107,6 +113,12 @@ const observationSource = computed(() => {
           <div><span>终</span>{{ order.destination.name }}</div>
         </div>
         <div class="row actions">
+          <RouterLink
+            v-if="auth.demo && order.status === 'ACCEPTED'"
+            class="link"
+            :to="'/driver/simulation/orders/' + order.id"
+            >模拟运行这单 →</RouterLink
+          >
           <button v-if="canArrive" :disabled="busy" @click="arrive">
             到达上车点
           </button>

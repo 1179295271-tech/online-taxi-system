@@ -28,12 +28,22 @@ export const cityApi = {
     post<Types["OrderDTO"]>(path(id) + "/orders", body, key),
   respond: (id: string, body: Types["CityRespond"], key: string) =>
     post<CityState>(path(id) + "/respond", body, key),
-  journey: (id: string, orderId: string) =>
+  journey: (id: string | undefined, orderId: string) =>
     get<Types["JourneyDTO"]>(
-      path(id) + "/journeys/" + encodeURIComponent(orderId),
+      id
+        ? path(id) + "/journeys/" + encodeURIComponent(orderId)
+        : "/city/driver-orders/" + encodeURIComponent(orderId) + "/journey",
     ),
-  journeyStep: (id: string, body: Types["JourneyStep"], key: string) =>
-    post<Types["JourneyDTO"]>(path(id) + "/journey-step", body, key),
+  journeyStep: (
+    id: string | undefined,
+    body: Types["JourneyStep"],
+    key: string,
+  ) =>
+    post<Types["JourneyDTO"]>(
+      id ? path(id) + "/journey-step" : "/city/driver-orders/journey-step",
+      body,
+      key,
+    ),
 };
 
 // GCJ02 city centres for offline selection. Other cities resolve through AMap.

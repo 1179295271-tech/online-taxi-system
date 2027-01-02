@@ -318,3 +318,91 @@ def test_regular_hall_and_accept_enforce_same_radius_and_real_source(fleet, monk
         if identity:
             db.execute(delete(RoadNode).where(RoadNode.network_id == identity))
             db.execute(delete(RoadNetwork).where(RoadNetwork.id == identity))
+
+
+def test_driver_switches_accepted_regular_order_and_finishes_same_order(fleet, monkeypatch, tmp_path):
+    from app.core.config import settings
+    from app.integrations.payment.adapter import TestPaymentAdapter
+    from app.main import app
+    from app.modules.order import router
+
+    provider(monkeypatch)
+    app.dependency_overrides[router.available_payment_port] = lambda: TestPaymentAdapter(
+        tmp_path / "channel.db"
+    )
+    with SessionLocal.begin() as db:
+        kind = db.get(Vehicle, fleet["ids"][3]).vehicle_type_id
+    start = {"name": "上车点", "longitude": 117.1, "latitude": 39.1, "coord_system": "GCJ02"}
+    quote = call(
+        fleet,
+        "/quotes/driving",
+        {
+            "origin": start,
+            "destination": dict(start, longitude=117.108, name="目的地"),
+            "vehicle_type_id": str(kind),
+            "departure_at": datetime.now(UTC).isoformat(),
+        },
+        status=201,
+    )
+    order = call(fleet, "/orders", {"quote_id": quote["quote_id"], "type": "IMMEDIATE"}, status=201)
+    real_location(fleet, longitude=117.1)
+    url = "/orders/" + order["id"]
+    accepted = call(fleet, url + "/accept", {"expected_version": order["version"]}, role="DRIVER")
+    read_url = "/city/driver-orders/" + order["id"] + "/journey"
+    state = get(fleet, read_url, role="DRIVER")
+    assert not accepted["driver_simulation"] and state["phase"] is None
+    now = [datetime.now(UTC).replace(tzinfo=None) + timedelta(seconds=1)]
+    for module in (demo_journey, service, trip, observation, payment):
+        monkeypatch.setattr(module, "utcnow", lambda: now[0])
+
+    def step(action):
+        nonlocal state
+        body = {
+            "action": action,
+            "order_id": order["id"],
+            "expected_version": state["order"]["version"],
+            "expected_revision": state["revision"],
+        }
+        state = call(fleet, "/city/driver-orders/journey-step", body, role="DRIVER")
+        assert state["order"]["id"] == order["id"]
+
+    assert client.get(API + read_url, headers=fleet["PASSENGER"]).status_code == 403
+    step("PREPARE")
+    assert state["order"]["driver_simulation"] and state["order"]["scenario_id"] is None
+    assert not get(fleet, "/orders", mode="REAL")["total"]
+    assert get(fleet, "/me/active-order", mode="ALL")["id"] == order["id"]
+    call(
+        fleet,
+        url + "/arrive",
+        {"expected_version": state["order"]["version"]},
+        role="DRIVER",
+        status=409,
+    )
+    step("ARRIVE")
+    step("START")
+    assert not state["travelled_path"]
+    for _ in range(4):
+        step("MOVE")
+        for _ in range(60):
+            now[0] += timedelta(seconds=5)
+            with SessionLocal() as db:
+                demo_journey.scan(db)
+            state = get(fleet, read_url, role="DRIVER")
+            if not state["moving"]:
+                break
+        assert len(state["travelled_path"]) >= 2
+        assert state["travelled_path"][0] == state["route"]["polyline"][0]
+        guidance = get(fleet, url + "/guidance")
+        assert guidance["travelled_paths"] == [state["travelled_path"]]
+    step("END")
+    assert state["order"]["observation_source"] == "SIMULATED"
+    assert state["order"]["billing_status"] == "FROZEN"
+    paid = call(fleet, url + "/payments", {"channel": "TEST"}, status=201)
+    assert paid["status"] == "SUCCEEDED"
+    assert get(fleet, "/drivers/me/income", role="DRIVER")["summary"]["entry_count"] == 0
+    assert (
+        get(fleet, "/drivers/me/income", role="DRIVER", mode="SIMULATION")["summary"]["entry_count"] == 1
+    )
+    assert get(fleet, "/orders", mode="ALL")["total"] == 1
+    monkeypatch.setattr(settings, "app_env", "production")
+    assert client.get(API + read_url, headers=fleet["DRIVER"]).status_code == 404

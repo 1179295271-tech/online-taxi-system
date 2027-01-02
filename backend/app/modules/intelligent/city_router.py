@@ -190,6 +190,20 @@ def respond(request: Request, db: DB, user: User, id: str, body: CityRespond, ke
     return ok(request, city.respond(db, city.scene(db, id, user), user, body, key))
 
 
+@router.get("/city/driver-orders/{order_id}/journey", response_model=Result[JourneyDTO])
+def driver_order_journey(request: Request, db: DB, user: User, order_id: str):
+    from app.modules.order import demo_journey
+
+    return ok(request, demo_journey.read(db, user, None, order_id))
+
+
+@router.post("/city/driver-orders/journey-step", response_model=Result[JourneyDTO])
+def driver_order_step(request: Request, db: DB, user: User, body: JourneyStep, key: Key):
+    from app.modules.order import demo_journey
+
+    return ok(request, demo_journey.command(db, user, None, body, key))
+
+
 @router.get(
     "/city/scenarios/{id}/journeys/{order_id}",
     response_model=Result[JourneyDTO],

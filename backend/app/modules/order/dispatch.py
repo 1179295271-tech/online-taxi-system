@@ -24,6 +24,7 @@ from app.modules.intelligent.hungarian import ALGORITHM, MAX_BATCH, WEIGHT_VERSI
 from app.modules.intelligent.models import CityScenario, RoadNetwork, RouteQuote
 from app.modules.intelligent.routing import RouteService
 from app.modules.intelligent.schemas import DispatchResult, MatchedPair, PlaceDTO
+from app.modules.order.modes import simulated_order_ids
 
 from .models import DispatchOffer, RideOrder
 from .ports import EligibilityRequest
@@ -131,9 +132,7 @@ def _workload(db: Session, ids: list[int], now: datetime) -> dict[int, Decimal]:
             RideOrder.driver_id.in_(ids),
             RideOrder.accepted_at < now,
             RideOrder.ended_at > start,
-            ~RideOrder.quote_id.in_(
-                select(RouteQuote.id).where(RouteQuote.network_id.in_(select(CityScenario.network_id)))
-            ),
+            ~RideOrder.id.in_(simulated_order_ids()),
         )
         .order_by(RideOrder.driver_id, RideOrder.accepted_at)
     )

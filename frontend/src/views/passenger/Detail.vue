@@ -102,6 +102,9 @@ const positionAgeText = computed(() => {
       <small v-if="streamConnected">实时推送已连接</small>
       <small v-else-if="polling">每 3 秒自动刷新行程状态</small>
       <p v-if="sample">固定示例，以下均为模拟数据，不会生成真实行程。</p>
+      <p v-else-if="!sample && order?.driver_simulation" class="simulation">
+        司机正在使用模拟履约，本单按测试渠道结算。
+      </p>
       <p v-else-if="data.simulated" class="simulation">含教学模拟数据</p>
       <RouterLink v-if="!sample && order?.scenario_id" to="/passenger"
         >示例行程 · 返回叫车首页 →</RouterLink

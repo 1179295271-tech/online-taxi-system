@@ -15,7 +15,7 @@ class DemoJourney(Base):
         primary_key=True,
     )
     scenario_id = sa.Column(
-        sa.String(32), sa.ForeignKey("city_scenario.id", ondelete="CASCADE"), nullable=False
+        sa.String(32), sa.ForeignKey("city_scenario.id", ondelete="CASCADE"), nullable=True
     )
     phase = sa.Column(sa.String(16), nullable=False)
     route_json = sa.Column(sa.JSON, nullable=False)

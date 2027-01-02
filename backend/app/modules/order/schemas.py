@@ -202,6 +202,7 @@ class OrderStatusEntry(ContractModel):
 
 class OrderDTO(ContractModel):
     scenario_id: str | None = None
+    driver_simulation: bool = False
     id: Identifier
     order_no: str
     order_type: OrderType

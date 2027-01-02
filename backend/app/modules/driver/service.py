@@ -566,6 +566,10 @@ def record_location(
     order = None
     if profile.busy_order_id is not None:
         order = db.get(RideOrder, profile.busy_order_id, with_for_update=True)
+        from app.modules.intelligent.models import DemoJourney
+
+        if order is not None and db.get(DemoJourney, order.id, with_for_update=True):
+            raise BusinessError(409, "SIMULATION_ACTIVE", "该订单的位置由模拟行程更新")
         if order is not None and order.driver_id != profile.id:
             raise BusinessError(409, "STATE_CONFLICT", "履约关系不一致，请刷新后重试")
 

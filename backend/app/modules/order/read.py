@@ -10,7 +10,8 @@ from app.core.http import BusinessError, Page
 from app.modules.auth.models import UserAccount
 from app.modules.auth.schemas import Role
 from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
-from app.modules.intelligent.models import CityScenario, RouteQuote
+from app.modules.intelligent.models import CityScenario, DemoJourney, RouteQuote
+from app.modules.order.modes import simulated_order_ids
 from app.modules.passenger.models import Review
 
 from .models import OrderStatusLog, PaymentRecord, RideOrder, TripSample
@@ -102,7 +103,10 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
                 collected_at=aware(location.collected_at),
                 received_at=aware(location.received_at),
             )
+    run = db.get(DemoJourney, order.id)
+    driver_simulation = run is not None and run.scenario_id is None
     return OrderDTO(
+        driver_simulation=driver_simulation,
         scenario_id=db.scalar(
             select(CityScenario.id).where(CityScenario.network_id == quote.network_id)
         ),
@@ -172,7 +176,8 @@ def order_dto(db: Session, order: RideOrder) -> OrderDTO:
         if order.status == OrderStatus.COMPLETED
         else "NOT_AVAILABLE",
         cancel_reason=order.cancel_reason,
-        simulated=snapshot.get("synthetic", False)
+        simulated=driver_simulation
+        or snapshot.get("synthetic", False)
         or bool(last_sample and last_sample.source == "SIMULATED"),
         historical_basis_version=(snapshot.get("historical_basis") or {}).get("version"),
         billing_status=order.billing_status,
@@ -238,18 +243,14 @@ def list_orders(
     query = authorized_orders(
         account, status=status, order_type=order_type, from_at=from_at, to_at=to_at
     )
-    scene_quotes = select(RouteQuote.id).where(
-        RouteQuote.network_id.in_(select(CityScenario.network_id))
-    )
+    scene_orders = simulated_order_ids()
     if mode != "ALL":
         query = query.where(
-            RideOrder.quote_id.in_(scene_quotes)
-            if mode == "SIMULATION"
-            else ~RideOrder.quote_id.in_(scene_quotes)
+            RideOrder.id.in_(scene_orders) if mode == "SIMULATION" else ~RideOrder.id.in_(scene_orders)
         )
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     rows = db.execute(
-        query.add_columns(RideOrder.quote_id.in_(scene_quotes))
+        query.add_columns(RideOrder.id.in_(scene_orders))
         .order_by(RideOrder.id.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)

@@ -13,6 +13,7 @@ const snapshot = (revision = 0): Types["JourneyDTO"] => ({
   revision,
   phase: null,
   route: null,
+  travelled_path: [],
   travelled_m: 0,
   target_m: 0,
   total_m: 0,

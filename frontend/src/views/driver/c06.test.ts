@@ -122,7 +122,11 @@ it("只把进行中的本人订单作为当前行程，无进行中订单时不�
   );
   const trip = tripOf();
   await vi.advanceTimersByTimeAsync(0);
-  expect(listOrders).toHaveBeenCalledWith({ page: 1, page_size: 20 });
+  expect(listOrders).toHaveBeenCalledWith({
+    page: 1,
+    page_size: 20,
+    mode: "ALL",
+  });
   expect(getOrder).not.toHaveBeenCalled();
   expect(trip.order.value).toBeUndefined();
   vi.mocked(listOrders).mockResolvedValueOnce(

@@ -150,7 +150,7 @@ onUnmounted(() => clearInterval(timer));
   <p>
     <b>实际业务 · 司机端</b>
     <RouterLink v-if="auth.demo" to="/driver/simulation"
-      >独立模拟场景 →</RouterLink
+      >历史模拟场景 →</RouterLink
     >
   </p>
   <section v-if="workspace?.scenario_id" class="panel">
@@ -162,7 +162,9 @@ onUnmounted(() => clearInterval(timer));
   </section>
   <div v-else class="driver-operations">
     <h1>司机工作台</h1>
-    <DriverTracking />
+    <DriverTracking
+      v-if="workspace && !workspace.active_order?.driver_simulation"
+    />
     <section class="panel">
       <h2>附近叫车与司机地图</h2>
       <p>
@@ -189,7 +191,26 @@ onUnmounted(() => clearInterval(timer));
         "
       />
       <p v-else>尚无真实定位，请出车并开启设备定位后查看地图。</p>
-      <RouterLink v-if="workspace?.active_order" to="/driver/trip"
+      <RouterLink
+        v-if="
+          auth.demo &&
+          workspace?.active_order &&
+          (workspace.active_order.driver_simulation ||
+            workspace.active_order.status === 'ACCEPTED')
+        "
+        :to="'/driver/simulation/orders/' + workspace.active_order.id"
+        >{{
+          workspace.active_order.driver_simulation
+            ? "继续模拟行程"
+            : "模拟运行这单"
+        }}
+        →</RouterLink
+      >
+      <RouterLink
+        v-if="
+          workspace?.active_order && !workspace.active_order.driver_simulation
+        "
+        to="/driver/trip"
         >继续行程：{{ workspace.active_order.display_status }} ·
         {{ workspace.active_order.origin.name }} →
         {{ workspace.active_order.destination.name }} →</RouterLink

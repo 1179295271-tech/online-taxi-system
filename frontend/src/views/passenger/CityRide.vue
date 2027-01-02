@@ -54,7 +54,7 @@ function describePlace(place: Types["PlaceDTO"]) {
 }
 const realCenter = ref<Point>({ ...cities[0], coord_system: "GCJ02" });
 const cityInput = ref("");
-const { scene, busy: working, message, run, refresh } = useCity(false);
+const { busy: working, message, run } = useCity(false);
 const busy = computed(() => working.value || realBooking.busy.value);
 const cityName = ref("杭州");
 const stage = ref<"home" | "places" | "cars">("home");
@@ -108,8 +108,7 @@ watch(origin, (p) => {
 watch(destination, (p) => {
   destinationText.value = p?.name ?? "";
 });
-const searching = ref(false),
-  pendingKey = ref("");
+const searching = ref(false);
 const sceneBookingPrefix = () => `city-booking:${auth.user?.id}:`;
 type SceneBooking = { quote_id: string; key: string; sceneId: string };
 function restoreSceneBooking(): SceneBooking | undefined {
@@ -139,9 +138,7 @@ const pendingBooking = ref(restoreSceneBooking());
 const unresolved = computed(
   () => !!pendingBooking.value || !!realBooking.pending.value,
 );
-const nearby = useNearbyVehicles(() =>
-  scene.value ? undefined : origin.value,
-);
+const nearby = useNearbyVehicles(() => origin.value);
 const reference = useQuery(() =>
   mapPort.reference_driving(origin.value!, destination.value!),
 );
@@ -169,93 +166,14 @@ function clearPending() {
     );
   pendingBooking.value = undefined;
 }
-watch(
-  () => scene.value?.id,
-  (id, _, onCleanup) => {
-    if (!id) return;
-    const timer = setInterval(() => void refresh(), 4000);
-    onCleanup(() => clearInterval(timer));
-  },
-);
-const shownStops = computed<MapStop[]>(() =>
-  (scene.value?.stops.slice(0, 9) ?? []).map((p) => ({
-    ...p,
-    node_id: p.node_id ?? null,
-    coord_system: "GCJ02" as const,
-    source: "PRESET",
-  })),
-);
-const idle = computed(
-  () => scene.value?.drivers.filter((d) => d.state === "IDLE").length ?? 0,
-);
+const idle = computed(() => nearby.vehicles.value.length);
 function supplyLabel(vehicleId: string) {
-  const fleet = scene.value
-    ? scene.value?.drivers.filter((d) => d.state === "IDLE")
-    : nearby.data.value?.vehicles;
+  const fleet = nearby.data.value?.vehicles;
   if (!fleet) return "运力待更新";
   return (
     fleet.filter((d) => d.vehicle_type_id === vehicleId).length + " 辆空闲"
   );
 }
-let previousPlaces:
-  | { origin?: Types["PlaceDTO"]; destination?: Types["PlaceDTO"] }
-  | undefined;
-async function useExample() {
-  if (
-    !auth.demo ||
-    props.reservation ||
-    busy.value ||
-    unresolved.value ||
-    scene.value
-  )
-    return;
-  const current = await run(async () => {
-    const existing = await cityApi.current();
-    if (existing && existing.city === cityName.value) return existing;
-    const center =
-      cities.find((city) => city.name === cityName.value.replace(/市$/, "")) ??
-      realCenter.value;
-    return cityApi.create({
-      city: cityName.value,
-      center: {
-        longitude: center.longitude,
-        latitude: center.latitude,
-        coord_system: "GCJ02",
-      },
-      drivers: 0,
-      mode: "HALL",
-      automatic: false,
-      seed: 42,
-    });
-  });
-  if (!alive || !current || props.reservation) return;
-  const from = current.stops[4],
-    to = current.stops[5];
-  if (!from || !to) {
-    message.value = "示例站点暂不可用，请重新选择地点。";
-    return;
-  }
-  previousPlaces = { origin: origin.value, destination: destination.value };
-  focusPlace("起点");
-  scene.value = current;
-  pick(from, "起点", "示例站点");
-  pick(to, "终点", "示例站点");
-  placeMessage.value =
-    "已选示例路线，可更换站点。此行程使用测试车队与教学路网。";
-}
-function leaveExample() {
-  if (!scene.value || unresolved.value) return;
-  scene.value = undefined;
-  origin.value = previousPlaces?.origin;
-  destination.value = previousPlaces?.destination;
-  previousPlaces = undefined;
-  placeMessage.value = "";
-  focusPlace(origin.value ? "终点" : "起点");
-}
-watch(
-  () => props.reservation,
-  () => leaveExample(),
-);
 watch([origin, destination, departure, () => props.reservation], () => {
   tripRevision++;
   reference.reset();
@@ -264,7 +182,6 @@ watch([origin, destination, departure, () => props.reservation], () => {
   realQuote.reset();
   if (stage.value === "cars") stage.value = "places";
   offer.value = undefined;
-  pendingKey.value = "";
   quotes.value = [];
   selectedType.value = "";
 });
@@ -272,7 +189,7 @@ const expired = computed(
   () => !offer.value || now.value >= Date.parse(offer.value.expires_at),
 );
 async function create() {
-  if (unresolved.value || busy.value || scene.value) return;
+  if (unresolved.value || busy.value) return;
   const name = cityInput.value.trim();
   if (!name) {
     message.value = "请输入城市名称";
@@ -300,7 +217,7 @@ async function create() {
   locationStatus.value = "";
 }
 async function locate() {
-  if (scene.value || unresolved.value || busy.value || locating.value) return;
+  if (unresolved.value || busy.value || locating.value) return;
   const current = ++pointSequence;
   locating.value = true;
   deviceFix.value = undefined;
@@ -410,8 +327,7 @@ function useSaved(p: Types["PlaceDTO"], city: string) {
   }
 }
 async function mapPick(point: Point) {
-  if (scene.value || unresolved.value || busy.value || !mapSelecting.value)
-    return;
+  if (unresolved.value || busy.value || !mapSelecting.value) return;
   const current = ++pointSequence;
   const target = selecting.value;
   placeMessage.value = "正在识别地图地址…";
@@ -426,7 +342,7 @@ async function mapPick(point: Point) {
 }
 async function search() {
   const text = keyword.value.trim();
-  if (!text || scene.value || unresolved.value || busy.value) return;
+  if (!text || unresolved.value || busy.value) return;
   clearTimeout(searchTimer);
   const current = ++searchSequence;
   const target = selecting.value;
@@ -460,7 +376,7 @@ async function changeCoupon(id: string) {
   if (!item || unresolved.value || busy.value) return;
   const coupon = item.coupons.find((c) => c.promotion_version_id === id);
   const fresh = await run(() =>
-    rideQuote(scene.value?.id, {
+    rideQuote(undefined, {
       ...item.request,
       promotion_version_id: coupon?.promotion_version_id ?? null,
     }),
@@ -474,7 +390,6 @@ async function changeCoupon(id: string) {
   item.quote = fresh;
   offer.value = fresh;
   preferences.set(item.vehicle.id, id);
-  pendingKey.value = crypto.randomUUID();
 }
 function invalidatePrice(reason: string) {
   quotes.value = [];
@@ -503,17 +418,9 @@ async function quote() {
   quoteFailures.value = [];
   selectedType.value = "";
   const result = await run(async () => {
-    const vehicles = (await vehicleTypes()).filter(
-      (v) =>
-        v.enabled &&
-        (!scene.value ||
-          (scene.value!.vehicle_type_ids?.length
-            ? scene.value!.vehicle_type_ids!
-            : [scene.value!.vehicle_type_id]
-          ).includes(v.id)),
-    );
+    const vehicles = (await vehicleTypes()).filter((v) => v.enabled);
     const result = await loadCityQuotes(
-      scene.value?.id,
+      undefined,
       vehicles,
       origin.value!,
       destination.value!,
@@ -535,7 +442,6 @@ async function quote() {
       result[0];
     selectedType.value = next.vehicle.id;
     if (previous) message.value = quoteChange(previous.quote, next.quote);
-    pendingKey.value = crypto.randomUUID();
   }
 }
 function openPlaces(target: "起点" | "终点" = "终点") {
@@ -546,7 +452,7 @@ function openPlaces(target: "起点" | "终点" = "终点") {
 }
 async function book() {
   if (busy.value) return;
-  if (!pendingBooking.value && !scene.value) {
+  if (!pendingBooking.value) {
     await run(async () => {
       if (!realBooking.pending.value) {
         const item = selected.value;
@@ -595,25 +501,7 @@ async function book() {
     });
     return;
   }
-  if (!pendingBooking.value && (!scene.value || !offer.value)) return;
-  if (
-    !pendingBooking.value &&
-    Date.now() >= Date.parse(offer.value!.expires_at)
-  ) {
-    offer.value = undefined;
-    message.value = "报价已过期，请重新获取并确认。";
-    return;
-  }
-  const pending = pendingBooking.value ?? {
-    sceneId: scene.value!.id,
-    quote_id: offer.value!.quote_id,
-    key: pendingKey.value,
-  };
-  pendingBooking.value = pending;
-  sessionStorage.setItem(
-    sceneBookingPrefix() + pending.sceneId,
-    JSON.stringify(pending),
-  );
+  const pending = pendingBooking.value;
   const result = await run(async () => {
     try {
       return await cityApi.book(
@@ -655,24 +543,22 @@ async function book() {
       <div class="map-city-row">
         <button
           class="city-pill"
-          :disabled="busy || !!scene || unresolved"
+          :disabled="busy || unresolved"
           @click="
             cityInput = cityName;
             showCity = !showCity;
           "
         >
-          {{ scene?.city || cityName }} <span>⌄</span></button
+          {{ cityName }} <span>⌄</span></button
         ><span class="nearby-pill"
           ><i></i
           >{{
-            scene
-              ? "示例路线 · " + idle + " 辆空闲"
-              : !origin
-                ? "选定起点后查看附近车辆"
-                : nearby.error.value ||
-                  (nearby.data.value
-                    ? "附近空闲车辆 · " + nearby.vehicles.value.length + " 辆"
-                    : "正在查询附近车辆…")
+            !origin
+              ? "选定起点后查看附近车辆"
+              : nearby.error.value ||
+                (nearby.data.value
+                  ? "附近空闲车辆 · " + nearby.vehicles.value.length + " 辆"
+                  : "正在查询附近车辆…")
           }}</span
         >
       </div>
@@ -683,19 +569,17 @@ async function book() {
           :origin="origin"
           :destination="destination"
           :route="offer?.route.polyline"
-          :stops="shownStops"
-          :drivers="scene ? scene.drivers : nearby.vehicles.value"
+          :drivers="nearby.vehicles.value"
           :reference="reference.data.value?.polyline"
-          :city-center="scene ? undefined : realCenter"
-          :city-label="scene ? undefined : cityName"
-          :key="scene?.id ?? 'live'"
-          :auto-load="!scene"
+          :city-center="realCenter"
+          :city-label="cityName"
+          auto-load
           :selecting="mapSelecting ? selecting : undefined"
           @pick="pick"
           @point="mapPick"
         />
       </div>
-      <div class="map-action-stack" v-if="!scene">
+      <div class="map-action-stack">
         <button
           title="定位我的上车点"
           aria-label="定位我的上车点"
@@ -705,9 +589,7 @@ async function book() {
           <Aim />
         </button>
       </div>
-      <span class="map-data-note">{{
-        scene ? "示例路线 · 教学路网" : "附近车辆显示近似位置"
-      }}</span>
+      <span class="map-data-note">附近车辆显示近似位置</span>
       <div v-if="mapSelecting" class="map-pick-banner" role="status">
         {{
           placeMessage === "正在识别地图地址…" ||
@@ -759,7 +641,7 @@ async function book() {
     </div>
     <section class="rider-sheet">
       <div class="sheet-handle"></div>
-      <div class="locate-feedback" v-if="locationStatus && !scene">
+      <div class="locate-feedback" v-if="locationStatus">
         <span role="status">{{ locationStatus }}</span>
         <details v-if="deviceFix">
           <summary>查看设备坐标</summary>
@@ -821,14 +703,7 @@ async function book() {
       </template>
       <template v-else-if="stage === 'places'">
         <div class="sheet-title">
-          <button
-            class="back-link"
-            :disabled="busy"
-            @click="
-              leaveExample();
-              stage = 'home';
-            "
-          >
+          <button class="back-link" :disabled="busy" @click="stage = 'home'">
             <ArrowLeft />返回
           </button>
           <h2>你要去哪里</h2>
@@ -842,7 +717,6 @@ async function book() {
               aria-label="上车地点"
               placeholder="输入上车地址"
               :disabled="busy || unresolved"
-              :readonly="!!scene"
               @focus="focusPlace('起点')"
               @input="editPlace('起点')"
               @keydown.enter.prevent="search"
@@ -855,7 +729,6 @@ async function book() {
               aria-label="目的地"
               placeholder="输入目的地、商圈、车站"
               :disabled="busy || unresolved"
-              :readonly="!!scene"
               @focus="focusPlace('终点')"
               @input="editPlace('终点')"
               @keydown.enter.prevent="search"
@@ -870,14 +743,12 @@ async function book() {
             交换起终点
           </button>
           <button
-            v-if="!scene"
             :disabled="busy || searching || !keyword.trim()"
             @click="search"
           >
             {{ searching ? "正在搜索…" : "搜索地址" }}
           </button>
           <button
-            v-if="!scene"
             :disabled="busy || unresolved || !tripMap?.canPick"
             :title="tripMap?.canPick ? undefined : '底图加载后可选点'"
             @click="mapSelecting = true"
@@ -886,7 +757,7 @@ async function book() {
           </button>
         </div>
         <button
-          v-if="!scene && selecting === '起点'"
+          v-if="selecting === '起点'"
           class="inline-locate"
           :disabled="locating || busy || unresolved"
           @click="locate"
@@ -909,18 +780,8 @@ async function book() {
             </div>
             <span>选择</span>
           </button>
-          <details v-if="scene">
-            <summary>更换示例站点（{{ selecting }}）</summary>
-            <button
-              v-for="p in shownStops"
-              :key="p.name"
-              @click="pick(p, selecting, '演示站点')"
-            >
-              {{ p.name }}
-            </button>
-          </details>
         </div>
-        <details class="ride-extra" v-if="!scene && (origin || destination)">
+        <details class="ride-extra" v-if="origin || destination">
           <summary>已选地点详情</summary>
           <small v-if="origin"
             >起 · {{ origin.name }} · {{ describePlace(origin) }}</small
@@ -930,7 +791,7 @@ async function book() {
             {{ describePlace(destination) }}</small
           >
         </details>
-        <details class="ride-extra" v-if="!scene">
+        <details class="ride-extra">
           <summary>手动输入坐标</summary>
           <form @submit.prevent="manualPoint">
             <input
@@ -958,7 +819,7 @@ async function book() {
         </details>
         <div
           class="ride-extra"
-          v-if="!scene && placesConfirmed && !samePoint(origin, destination)"
+          v-if="placesConfirmed && !samePoint(origin, destination)"
         >
           <button
             :disabled="reference.loading.value"
@@ -987,26 +848,7 @@ async function book() {
             validation || "可预约 30 分钟后至 7 天内的行程"
           }}</small>
         </label>
-        <div v-if="auth.demo && !reservation" class="example-route">
-          <button
-            v-if="!scene"
-            :disabled="busy || unresolved"
-            @click="useExample"
-          >
-            使用示例路线
-          </button>
-          <template v-else
-            ><details>
-              <summary>司机联演码</summary>
-              <code>{{ scene.id }}</code>
-            </details>
-            <button :disabled="busy || unresolved" @click="leaveExample">
-              返回自选地点
-            </button></template
-          >
-        </div>
         <SavedPlaces
-          v-if="!scene"
           :place="
             selecting === '起点'
               ? originText === origin?.name
@@ -1054,9 +896,6 @@ async function book() {
                 : "等待有效报价"
           }}</span>
         </div>
-        <p v-if="scene" class="example-caption">
-          示例行程 · 仅向加入联演的司机派单
-        </p>
         <p v-if="offer" class="route-estimate" role="status">
           {{
             offer.route.source === "AMAP"
@@ -1179,15 +1018,7 @@ async function book() {
             :disabled="busy || !offer || unresolved"
             @click="book"
           >
-            {{
-              busy
-                ? "正在处理…"
-                : reservation
-                  ? "预约叫车"
-                  : scene
-                    ? "呼叫示例行程"
-                    : "立即打车"
-            }}
+            {{ busy ? "正在处理…" : reservation ? "预约叫车" : "立即打车" }}
           </button>
         </div>
       </template>

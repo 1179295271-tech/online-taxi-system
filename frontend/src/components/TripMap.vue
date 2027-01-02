@@ -15,6 +15,7 @@ const props = defineProps<{
   destination?: Point;
   pickupOnly?: boolean;
   route?: Point[];
+  travelledPaths?: Point[][];
   reference?: Point[];
   stops?: MapStop[];
   selecting?: "起点" | "终点";
@@ -73,6 +74,7 @@ const fitted = computed(() =>
       ...(props.destination ? [props.destination] : []),
       ...(props.position ? [props.position] : []),
       ...(props.route ?? []),
+      ...(props.travelledPaths ?? []).flat(),
       ...(props.reference ?? []),
       ...(props.drivers?.length && !props.origin
         ? [...(props.stops ?? []), ...props.drivers.map((d) => d.position)]
@@ -445,6 +447,17 @@ const streetPins = computed(() =>
         stroke="#106451"
         stroke-width="7"
         stroke-linejoin="round"
+      />
+      <polyline
+        v-for="(segment, index) in travelledPaths"
+        :key="index"
+        :points="path(segment)"
+        fill="none"
+        stroke="#92d5a5"
+        stroke-width="7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-label="已行驶路段"
       />
       <polyline
         v-if="reference?.length"

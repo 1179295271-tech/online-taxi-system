@@ -11,8 +11,8 @@ from app.core.http import BusinessError
 from app.modules.auth.schemas import Role
 from app.modules.auth.service import IdentityService, Principal, utcnow
 from app.modules.driver.models import DriverProfile
-from app.modules.intelligent.models import CityScenario, RouteQuote
 from app.modules.order.models import OutboxEvent, RequestDedup, RideOrder
+from app.modules.order.modes import simulated_order_ids
 from app.modules.order.policies import payload_digest
 from app.modules.order.read import aware, owned, pk
 from app.modules.order.schemas import OrderStatus
@@ -79,11 +79,7 @@ def _submit(db: Session, user: Principal, order_id: str, body: ReviewInput, key:
     db.flush()
     # A locking read sees other reviews committed while we waited for the driver
     # even if auth previously established an InnoDB repeatable-read snapshot.
-    scene_orders = (
-        select(RideOrder.id)
-        .join(RouteQuote, RouteQuote.id == RideOrder.quote_id)
-        .where(RouteQuote.network_id.in_(select(CityScenario.network_id)))
-    )
+    scene_orders = simulated_order_ids()
     total, count = db.execute(
         select(func.sum(Review.score), func.count(Review.id))
         .where(Review.driver_id == driver.id, ~Review.order_id.in_(scene_orders))
@@ -141,11 +137,7 @@ class ReviewService:
         if driver_id is None:
             raise BusinessError(404, "RESOURCE_NOT_FOUND", "暂无司机档案")
         scope = Review.driver_id == driver_id
-        scene_orders = (
-            select(RideOrder.id)
-            .join(RouteQuote, RouteQuote.id == RideOrder.quote_id)
-            .where(RouteQuote.network_id.in_(select(CityScenario.network_id)))
-        )
+        scene_orders = simulated_order_ids()
         if query.mode != "ALL":
             scope = scope & (
                 Review.order_id.in_(scene_orders)

@@ -5,7 +5,8 @@ from itertools import pairwise
 from math import cos, radians
 from typing import Literal
 
-from pydantic import AwareDatetime
+from pydantic import AwareDatetime, Field
+from sqlalchemy import select
 
 from app.common.contracts import ContractModel, Identifier
 from app.core.config import settings
@@ -16,7 +17,7 @@ from app.modules.driver.models import DriverLocation
 from app.modules.intelligent.models import DemoJourney, RouteQuote
 from app.modules.intelligent.schemas import EtaDTO, PointDTO, RouteDTO, SegmentType
 
-from .models import RideOrder
+from .models import RideOrder, TripSample
 from .read import aware, owned, pk
 
 
@@ -32,8 +33,37 @@ class LiveGuidance(ContractModel):
     route: RouteDTO | None
     eta: EtaDTO | None
     delivery_eta: EtaDTO | None = None
+    travelled_paths: list[list[PointDTO]] = Field(default_factory=list)
     deviation_m: float | None
     message: str
+
+
+def observed_paths(db, order_id):
+    rows = db.execute(
+        select(
+            TripSample.longitude,
+            TripSample.latitude,
+            TripSample.quality,
+            TripSample.source,
+            TripSample.coord_system,
+        )
+        .where(TripSample.order_id == order_id)
+        .order_by(TripSample.seq_no)
+    )
+    paths = []
+    current = []
+    for lon, lat, quality, source, coords in rows:
+        if quality != "VALID" or source != "REAL" or coords != "GCJ02":
+            if len(current) > 1:
+                paths.append(current)
+            current = []
+            continue
+        point = PointDTO(longitude=float(lon), latitude=float(lat), coord_system=coords)
+        if not current or current[-1] != point:
+            current.append(point)
+    if len(current) > 1:
+        paths.append(current)
+    return paths
 
 
 def distance_to_route(point, points):
@@ -127,10 +157,12 @@ def guidance(db, user, identity):
         )
     demo = db.get(DemoJourney, order.id) if settings.app_env != "production" else None
     if demo and stage is not None and result.position_source == "SIMULATED":
-        from .demo_journey import remaining_route
+        from .demo_journey import route_progress
 
+        travelled, remaining = route_progress(RouteDTO.model_validate(demo.route_json), demo.travelled_m)
+        result.travelled_paths = [travelled] if travelled else []
         if not stale:
-            result.route = remaining_route(demo)
+            result.route = remaining
         result.message = (
             "分步演示 · 模拟车辆沿已确认路线移动；暂停时停靠，下一步需手动推进。"
             if not stale
@@ -138,6 +170,8 @@ def guidance(db, user, identity):
         )
         db.commit()
         return result
+    if stage == "SERVICE" and not demo:
+        result.travelled_paths = observed_paths(db, order.id)
     # Release the authentication/read transaction before provider network calls.
     db.commit()
     if stage is None or stale:
@@ -206,6 +240,7 @@ def guidance(db, user, identity):
     latest = owned(db, user.account, db.get(RideOrder, pk(db, identity), populate_existing=True))
     if latest.version != result.order_version:
         result.route = result.eta = result.delivery_eta = None
+        result.travelled_paths = []
         result.position = result.position_at = result.position_source = None
         result.stale = True
         result.deviation_m = None

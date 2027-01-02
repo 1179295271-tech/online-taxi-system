@@ -18,8 +18,8 @@ from app.modules.driver.schemas import (
     IncomeEntryDTO,
     IncomeSummaryDTO,
 )
-from app.modules.intelligent.models import CityScenario, RouteQuote
 from app.modules.order.models import RideOrder, SettlementEntry
+from app.modules.order.modes import simulated_order_ids
 
 
 def _aware(moment: datetime | None) -> datetime | None:
@@ -52,11 +52,7 @@ def driver_income(
     if profile is None:
         raise BusinessError(404, "RESOURCE_NOT_FOUND", "暂无司机档案")
     conditions = [SettlementEntry.driver_id == profile.id]
-    scene_orders = (
-        select(RideOrder.id)
-        .join(RouteQuote, RouteQuote.id == RideOrder.quote_id)
-        .where(RouteQuote.network_id.in_(select(CityScenario.network_id)))
-    )
+    scene_orders = simulated_order_ids()
     if mode != "ALL":
         conditions.append(
             SettlementEntry.order_id.in_(scene_orders)

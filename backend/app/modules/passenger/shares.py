@@ -169,8 +169,11 @@ def public_trip(db: Session, token: str) -> PublicTrip:
         raise _missing()
     row, order = pair
     quote = db.get(RouteQuote, order.quote_id)
+    from app.modules.intelligent.models import DemoJourney
+
     simulated = (
-        bool(quote.locations_json.get("synthetic"))
+        db.get(DemoJourney, order.id) is not None
+        or bool(quote.locations_json.get("synthetic"))
         or db.scalar(select(TripSample.id).filter_by(order_id=order.id, source="SIMULATED").limit(1))
         is not None
     )

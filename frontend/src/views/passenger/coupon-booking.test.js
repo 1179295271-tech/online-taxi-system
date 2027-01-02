@@ -154,22 +154,19 @@ it("修改预约时间后丢弃此前仍在途的报价", async () => {
   }
 });
 
-it("进入示例前保留自选起点，退出时清除示例终点；预约只走正式流程", async () => {
+it("乘客自选起终点只获取常规报价，不创建或加入场景", async () => {
   vi.stubGlobal("sessionStorage", { getItem: () => null, length: 0 });
   vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: true }));
-  const current = vi.spyOn(cityApi, "current").mockResolvedValue({
-    id: "scene",
-    city: "杭州",
-    drivers: [],
-    orders: [],
-    stops: [
-      null,
-      null,
-      null,
-      null,
-      quoteRequest.destination,
-      quoteRequest.origin,
-    ],
+  const current = vi.spyOn(cityApi, "current");
+  const createScene = vi.spyOn(cityApi, "create");
+  get.mockImplementation(async (path) =>
+    path === "/vehicle-types"
+      ? [{ id: "11", name: "快车", enabled: true }]
+      : [],
+  );
+  createQuote.mockResolvedValue({
+    ...quote,
+    route: { ...quote.route, source: "AMAP" },
   });
   const scope = effectScope();
   try {
@@ -177,23 +174,24 @@ it("进入示例前保留自选起点，退出时清除示例终点；预约只�
       CityRide.setup({ reservation: false }, { expose() {} }),
     );
     ride.pick(quoteRequest.origin, "起点");
-    expect(current).not.toHaveBeenCalled();
-    await ride.useExample();
+    ride.pick(quoteRequest.destination, "终点");
     await nextTick();
-    expect(ride.origin.value.name).toBe(quoteRequest.destination.name);
-    ride.leaveExample();
-    await nextTick();
-    expect(ride.origin.value.name).toBe(quoteRequest.origin.name);
-    expect(ride.destination.value).toBeUndefined();
-    const reservation = scope.run(() =>
-      CityRide.setup({ reservation: true }, { expose() {} }),
+    await ride.quote();
+    expect(createQuote).toHaveBeenCalledWith(
+      expect.objectContaining({
+        origin: expect.objectContaining({ name: quoteRequest.origin.name }),
+        destination: expect.objectContaining({
+          name: quoteRequest.destination.name,
+        }),
+      }),
+      "AMAP",
     );
-    await reservation.useExample();
-    expect(current).toHaveBeenCalledTimes(1);
-    expect(createQuote).not.toHaveBeenCalled();
+    expect(current).not.toHaveBeenCalled();
+    expect(createScene).not.toHaveBeenCalled();
   } finally {
     scope.stop();
     current.mockRestore();
+    createScene.mockRestore();
   }
 });
 

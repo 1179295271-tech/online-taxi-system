@@ -174,6 +174,7 @@ function visible() {
       :destination="pickup ? undefined : order.destination"
       :pickup-only="pickup"
       :route="route"
+      :travelled-paths="data?.travelled_paths"
       :position="data?.position ?? undefined"
       :position-stale="!fresh"
     >

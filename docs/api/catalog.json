@@ -2171,6 +2171,46 @@
       "status": "implemented",
       "idempotency": false,
       "expected_version": false
+    },
+    {
+      "id": "API-DEMO-03",
+      "method": "GET",
+      "path": "/city/driver-orders/{order_id}/journey",
+      "title": "读取本人已接订单的模拟运行进度",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D04",
+      "auth": "开发或测试环境，仅该订单的履约司机",
+      "request": "JourneyStep / order_id",
+      "response": "JourneyDTO",
+      "errors": "401/403/404/409/422/503",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
+      "id": "API-DEMO-04",
+      "method": "POST",
+      "path": "/city/driver-orders/journey-step",
+      "title": "切换或推进本人已接订单的模拟运行",
+      "backend_owner": "D",
+      "consumers": [
+        "B",
+        "C"
+      ],
+      "task": "D04",
+      "auth": "开发或测试环境，仅该订单的履约司机",
+      "request": "JourneyStep / order_id",
+      "response": "JourneyDTO",
+      "errors": "401/403/404/409/422/503",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": true,
+      "expected_version": true
     }
   ]
 }

@@ -97,7 +97,9 @@ const position = {
   received_at: "2027-01-02T08:04:01+08:00",
 } satisfies NonNullable<OrderDTO["position"]>;
 
-export const sampleOrder: OrderDTO = {
+export const sampleOrder: OrderDTO &
+  Pick<Types["OrderDTO"], "driver_simulation"> = {
+  driver_simulation: false,
   id: "9007199254740993",
   order_no: "DEMO-20270102-01",
   order_type: immediate.type,

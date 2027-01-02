@@ -14,7 +14,7 @@ from app.modules.auth.service import IdentityService, Principal, utcnow
 from app.modules.driver.models import DriverProfile, QualificationSubmission, Vehicle
 from app.modules.driver.service import driver_eligibility
 from app.modules.intelligent.eta import EtaService, HistoricalBasis
-from app.modules.intelligent.models import RouteQuote
+from app.modules.intelligent.models import DemoJourney, RouteQuote
 from app.modules.intelligent.schemas import EtaDTO, EtaMethod, RouteDTO, SegmentType
 
 from . import promotions
@@ -64,6 +64,8 @@ def command(
         if driver.busy_order_id != order.id:
             raise conflict(order, "司机执行占用与订单不一致，请核查")
         now = utcnow()
+        if before_locked is None and db.get(DemoJourney, order.id, with_for_update=True):
+            raise conflict(order, "该单已切换模拟运行，请在司机模拟页面继续")
         if before_locked is not None:
             before_locked(db, order, now)
         previous_time = {

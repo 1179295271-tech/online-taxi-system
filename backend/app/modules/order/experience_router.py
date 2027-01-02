@@ -13,8 +13,8 @@ from app.integrations.amap.schemas import MapPoint
 from app.modules.auth.models import UserAccount
 from app.modules.auth.service import utcnow
 from app.modules.driver.models import DriverProfile
-from app.modules.intelligent.models import CityScenario, RouteQuote
 from app.modules.intelligent.schemas import PlaceDTO
+from app.modules.order.modes import simulated_order_ids
 from app.modules.passenger.map_router import Latitude, Longitude
 from app.modules.passenger.models import SavedPlace
 
@@ -68,14 +68,10 @@ def active_order(
 ):
     require(Role.PASSENGER)(user)
     query = select(RideOrder)
-    scene_quotes = select(RouteQuote.id).where(
-        RouteQuote.network_id.in_(select(CityScenario.network_id))
-    )
+    scene_orders = simulated_order_ids()
     if mode != "ALL":
         query = query.where(
-            RideOrder.quote_id.in_(scene_quotes)
-            if mode == "SIMULATION"
-            else ~RideOrder.quote_id.in_(scene_quotes)
+            RideOrder.id.in_(scene_orders) if mode == "SIMULATION" else ~RideOrder.id.in_(scene_orders)
         )
     row = db.scalar(
         query.where(

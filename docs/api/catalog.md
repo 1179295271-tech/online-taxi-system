@@ -116,6 +116,8 @@
 | API-LIVE-12 | `GET /admin/map/static-map` | C | C | [C09](../development/roadmap.md#c09) | 已有能力 | 建议补全 |
 | API-DEMO-01 | `GET /city/scenarios/{id}/journeys/{order_id}` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
 | API-DEMO-02 | `POST /city/scenarios/{id}/journey-step` | D | B、C | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
+| API-DEMO-03 | `GET /city/driver-orders/{order_id}/journey` | D | C | D04 | 已实现 | 仅履约司机 |
+| API-DEMO-04 | `POST /city/driver-orders/journey-step` | D | C | D04 | 已实现 | 仅履约司机 |
 | API-MODE-01 | `GET /drivers/me/workspace` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
 | API-MODE-02 | `GET /map/nearby-vehicles` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
 | API-MODE-03 | `POST /city/leave` | C | B、C | [C04](../development/roadmap.md#c04) | 已有能力 | 建议补全 |
@@ -1232,3 +1234,5 @@
 - 主要异常为401/403/409/422。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C04](../development/roadmap.md#c04)，当前已有能力，来源为建议补全。
+
+订单级模拟沿用 JourneyStep 和 JourneyDTO，PREPARE 只允许本人接单后、到达前执行。该命令绑定原订单，所有步骤均校验订单版本、演示进度版本及幂等键。LiveGuidance.travelled_paths 返回按缺测断开的已行驶轨迹，JourneyDTO.travelled_path 为当前模拟阶段已走的道路折线。
