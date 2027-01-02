@@ -354,9 +354,9 @@
         "C"
       ],
       "task": "C04",
-      "auth": "合格出车司机",
-      "request": "服务端读取位置及车型；分页契约C01确认",
-      "response": "可接Order摘要分页（HallOrderSummary）",
+      "auth": "合格出车司机；本机配对司机也可查看本人体验乘客待接单",
+      "request": "服务端校验车型、订单范围和分页；常规订单仍需有效定位",
+      "response": "可接Order摘要分页（HallOrderSummary，paired_experience 标识本机体验订单）",
       "errors": "资格/位置过期",
       "source": "design",
       "status": "implemented",

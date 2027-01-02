@@ -191,6 +191,7 @@ class HallOrderSummary(ContractModel):
     appointment_at: AwareDatetime | None
     accept_deadline: AwareDatetime
     created_at: AwareDatetime
+    paired_experience: bool = False
     estimated_fare: Money | None = None
 
 

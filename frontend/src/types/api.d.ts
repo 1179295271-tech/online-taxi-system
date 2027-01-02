@@ -2533,6 +2533,11 @@ export interface components {
             /** Order No */
             order_no: string;
             origin: components["schemas"]["PlaceDTO"];
+            /**
+             * Paired Experience
+             * @default false
+             */
+            paired_experience: boolean;
             status: components["schemas"]["OrderStatus"];
             /** Vehicle Type Id */
             vehicle_type_id: string;

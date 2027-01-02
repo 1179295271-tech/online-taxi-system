@@ -16,7 +16,7 @@ from app.integrations.amap.schemas import MapPoint
 from app.modules.auth.models import UserAccount
 from app.modules.auth.service import utcnow
 from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
-from app.modules.intelligent.models import CityScenario
+from app.modules.intelligent.models import CityScenario, RoadNetwork
 from app.modules.intelligent.routing import ground_distance
 from app.modules.intelligent.schemas import PointDTO
 
@@ -26,6 +26,23 @@ def enabled(passenger_id):
         settings.app_env == "development"
         and settings.experience_driver_account_id
         and passenger_id == settings.experience_passenger_id
+    )
+
+
+def scene_for_driver(db, account_id):
+    if (
+        settings.app_env != "development"
+        or account_id != settings.experience_driver_account_id
+        or not settings.experience_passenger_id
+    ):
+        return None
+    return db.scalar(
+        select(CityScenario)
+        .join(RoadNetwork, RoadNetwork.id == CityScenario.network_id)
+        .where(
+            RoadNetwork.version_tag == f"paired-{settings.experience_passenger_id}-{account_id}",
+            CityScenario.owner_id == settings.experience_passenger_id,
+        )
     )
 
 

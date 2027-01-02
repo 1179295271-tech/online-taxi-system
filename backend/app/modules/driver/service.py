@@ -306,6 +306,12 @@ def _ineligible(message: str, *reasons: EligibilityReason) -> BusinessError:
 
 
 def set_online(db: Session, principal: Principal, body: OnlineRequest) -> OnlineStatusDTO:
+    result = update_shift(db, principal, body)
+    db.commit()
+    return result
+
+
+def update_shift(db: Session, principal: Principal, body: OnlineRequest) -> OnlineStatusDTO:
     """出车/收车：校验资质与当班车辆，班次写入 driver_shift；同状态重放返回当前结果。"""
     profile = db.scalar(
         select(DriverProfile).filter_by(account_id=principal.account.id).with_for_update()
@@ -345,7 +351,7 @@ def set_online(db: Session, principal: Principal, body: OnlineRequest) -> Online
         profile.active_vehicle_id = vehicle.id
         profile.version += 1
         db.add(DriverShift(driver_id=profile.id, vehicle_id=vehicle.id, online_at=now))
-        db.commit()
+        db.flush()
         return OnlineStatusDTO(
             driver_id=str(profile.id),
             online=True,
@@ -367,7 +373,7 @@ def set_online(db: Session, principal: Principal, body: OnlineRequest) -> Online
     profile.online = False
     profile.active_vehicle_id = None
     profile.version += 1
-    db.commit()
+    db.flush()
     return OnlineStatusDTO(
         driver_id=str(profile.id),
         online=False,
@@ -412,17 +418,27 @@ def hall(
     db: Session, principal: Principal, *, page: int = 1, page_size: int = 20
 ) -> Page[HallOrderSummary]:
     """接单大厅：只列当前司机车型可抢的待派单；资格与位置过滤同接单复核规则。"""
+    from app.modules.intelligent.experience_fleet import scene_for_driver, vehicle_for_pair
+
+    from .workspace import membership, real_candidate
+
+    paired = scene_for_driver(db, principal.account.id)
+    member = membership(db, principal.account.id)
+    if member and member != paired:
+        raise BusinessError(409, "SIMULATION_ACTIVE", "请先退出模拟场景，再进入实际抢单大厅")
     profile = _profile(db, principal.account)
     reasons: list[EligibilityReason] = []
     if profile.dispatch_preference == "PLATFORM":
         raise BusinessError(409, "STATE_CONFLICT", "当前仅接收平台派单，请先切换抢单或兼收模式")
     if profile.qualification_status != ReviewStatus.APPROVED.value:
         reasons.append(EligibilityReason.QUALIFICATION_INVALID)
-    if not profile.online or profile.active_vehicle_id is None:
+    if not paired and (not profile.online or profile.active_vehicle_id is None):
         reasons.append(EligibilityReason.DRIVER_OFFLINE)
     vehicle = (
         db.get(Vehicle, profile.active_vehicle_id) if profile.active_vehicle_id is not None else None
     )
+    if paired and vehicle is None:
+        _, vehicle, _ = vehicle_for_pair(db)
     kind = db.get(VehicleType, vehicle.vehicle_type_id) if vehicle is not None else None
     if (
         vehicle is None
@@ -444,7 +460,9 @@ def hall(
             {"reason_codes": [reason.value for reason in reasons]},
         )
     now = utcnow()
-    if not location_fresh(db.get(DriverLocation, profile.id), now):
+    location = db.get(DriverLocation, profile.id)
+    real_hall = profile.online and not member and location_fresh(location, now)
+    if not real_hall and not paired:
         raise BusinessError(
             409,
             "LOCATION_STALE",
@@ -468,20 +486,20 @@ def hall(
             .exists(),
         )
     )
-    query = query.where(
-        ~RideOrder.quote_id.in_(
-            select(RouteQuote.id).where(RouteQuote.network_id.in_(select(CityScenario.network_id)))
-        )
+    regular = ~RideOrder.quote_id.in_(
+        select(RouteQuote.id).where(RouteQuote.network_id.in_(select(CityScenario.network_id)))
     )
+    if paired:
+        paired_orders = RideOrder.quote_id.in_(
+            select(RouteQuote.id).where(RouteQuote.network_id == paired.network_id)
+        ) & (RideOrder.passenger_id == paired.owner_id)
+        query = query.where((regular | paired_orders) if real_hall else paired_orders)
+    else:
+        query = query.where(regular)
     from app.modules.intelligent.models import RoadNetwork
     from app.modules.intelligent.schemas import PointDTO
     from app.modules.order.driving_quote import VERSION
 
-    from .workspace import membership, real_candidate
-
-    if membership(db, principal.account.id):
-        raise BusinessError(409, "SIMULATION_ACTIVE", "请先退出模拟场景，再进入实际抢单大厅")
-    location = db.get(DriverLocation, profile.id)
     rows = []
     for row in db.scalars(query.order_by(RideOrder.accept_deadline, RideOrder.id)):
         quote = db.get(RouteQuote, row.quote_id)
@@ -500,6 +518,7 @@ def hall(
         snapshot = quote.locations_json
         items.append(
             HallOrderSummary(
+                paired_experience=bool(paired and quote.network_id == paired.network_id),
                 id=str(row.id),
                 order_no=row.order_no,
                 status=row.status,

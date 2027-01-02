@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import type { Types } from "../../api/http";
 import { driverInfo, driverWorkspace, hall, setOnline } from "../../api/driver";
@@ -7,7 +7,6 @@ import { acceptOrder, rejectOffer } from "../../api/order";
 import TripMap from "../../components/TripMap.vue";
 import DriverTracking from "../../components/DriverTracking.vue";
 import { useAuth } from "../../stores/auth";
-import { cityApi } from "../../api/city";
 import {
   dispatchPreference,
   setDispatchPreference,
@@ -23,20 +22,23 @@ let timer: ReturnType<typeof setInterval> | undefined;
 const offerKeys = new Map<string, string>();
 const workspace = ref<Types["DriverWorkspace"]>();
 const auth = useAuth();
-async function openExperience() {
-  const id = workspace.value?.experience_scene_id;
-  if (!id || busy.value) return;
-  busy.value = true;
-  try {
-    await cityApi.join(id);
-    await router.push("/driver/simulation");
-  } catch {
-    message.value = "体验车队暂未就绪，请检查车辆审核及当前行程后重试。";
-  } finally {
-    busy.value = false;
-  }
-}
 const preference = ref<Types["DispatchPreference"]["mode"]>();
+const pairedMember = computed(
+  () =>
+    !!workspace.value?.scenario_id &&
+    workspace.value.scenario_id === workspace.value.experience_scene_id,
+);
+const showHall = computed(
+  () =>
+    !!info.value &&
+    !!workspace.value &&
+    (!workspace.value.scenario_id || pairedMember.value) &&
+    (info.value.online || !!workspace.value.experience_scene_id) &&
+    !workspace.value.active_order &&
+    !info.value.pending_offer &&
+    !!preference.value &&
+    preference.value !== "PLATFORM",
+);
 async function changePreference(mode: Types["DispatchPreference"]["mode"]) {
   if (busy.value) return;
   busy.value = true;
@@ -93,7 +95,7 @@ async function load() {
   try {
     info.value = await driverInfo();
     workspace.value = await driverWorkspace();
-    if (workspace.value.scenario_id) {
+    if (workspace.value.scenario_id && !pairedMember.value) {
       board.value = undefined;
       return;
     }
@@ -103,12 +105,7 @@ async function load() {
     );
     if (!usable.some((v) => v.id === vehicle.value))
       vehicle.value = info.value.active_vehicle_id ?? usable[0]?.id ?? "";
-    if (
-      info.value.online &&
-      !info.value.pending_offer &&
-      preference.value !== "PLATFORM"
-    )
-      await loadHall();
+    if (showHall.value) await loadHall();
     else board.value = undefined;
   } catch {
     /* shown by interceptor */
@@ -137,13 +134,18 @@ async function grab(order: Types["HallOrderSummary"]) {
   if (busy.value) return;
   busy.value = true;
   message.value = "";
+  const action = `hall:${order.id}:${order.version}`;
+  const key = offerKeys.get(action) ?? crypto.randomUUID();
+  offerKeys.set(action, key);
   try {
-    await acceptOrder(
+    const accepted = await acceptOrder(
       order.id,
       { expected_version: order.version },
-      crypto.randomUUID(),
+      key,
     );
-    await router.push("/driver/trip");
+    await router.push(
+      accepted.scenario_id ? "/driver/simulation" : "/driver/trip",
+    );
   } catch {
     message.value = "接单未成功，已刷新最新状态";
     await load();
@@ -167,16 +169,29 @@ onUnmounted(() => clearInterval(timer));
       >历史模拟场景 →</RouterLink
     >
   </p>
-  <section v-if="workspace?.experience_scene_id" class="panel">
-    <h2>体验乘客订单</h2>
-    <button :disabled="busy" @click="openExperience">进入体验车队接单</button>
-  </section>
   <section v-if="workspace?.scenario_id" class="panel">
-    <h2>当前账号仍在模拟场景中</h2>
-    <p>
+    <h2>
+      {{
+        pairedMember
+          ? workspace.active_order
+            ? "进行中的行程"
+            : "司机工作台"
+          : "当前账号仍在模拟场景中"
+      }}
+    </h2>
+    <p v-if="!pairedMember">
       模拟定位不会用于实际订单。请返回模拟场景完成行程并退出，再重新出车和开启真实定位。
     </p>
-    <RouterLink to="/driver/simulation">返回已加入的模拟场景 →</RouterLink>
+    <RouterLink to="/driver/simulation"
+      >{{
+        pairedMember
+          ? workspace.active_order
+            ? "继续行程"
+            : "管理体验出车状态"
+          : "返回已加入的模拟场景"
+      }}
+      →</RouterLink
+    >
   </section>
   <div v-else class="driver-operations">
     <h1>司机工作台</h1>
@@ -201,12 +216,14 @@ onUnmounted(() => clearInterval(timer));
           Date.now() - Date.parse(workspace.position.collected_at) > 15000
         "
         :stops="
-          (board?.items ?? []).map((o) => ({
-            ...o.origin,
-            node_id: null,
-            coord_system: 'GCJ02' as const,
-            source: 'AMAP' as const,
-          }))
+          (board?.items ?? [])
+            .filter((o) => !o.paired_experience)
+            .map((o) => ({
+              ...o.origin,
+              node_id: null,
+              coord_system: 'GCJ02' as const,
+              source: 'AMAP' as const,
+            }))
         "
       />
       <p v-else>尚无真实定位，请出车并开启设备定位后查看地图。</p>
@@ -331,18 +348,17 @@ onUnmounted(() => clearInterval(timer));
       <button :disabled="busy" @click="respond(true)">接受指派</button>
       <button :disabled="busy" @click="respond(false)">拒绝指派</button>
     </section>
-    <section
-      class="panel"
-      v-if="
-        info && info.online && !info.pending_offer && preference !== 'PLATFORM'
-      "
-    >
+  </div>
+  <div v-if="showHall" class="driver-operations">
+    <section class="panel">
       <h2>听单大厅</h2>
+      <p v-if="pairedMember && message" role="status">{{ message }}</p>
       <p v-if="!board">位置未更新或资格不足时无法查看可抢订单</p>
       <template v-else>
         <p v-if="!board.items.length">暂无可抢订单</p>
         <ul>
           <li v-for="o of board.items" :key="o.id">
+            <small v-if="o.paired_experience">本机体验 · </small>
             {{ o.origin.name }} → {{ o.destination.name }}　预估
             {{ o.estimated_fare ?? "—" }} 元　截止
             {{ o.accept_deadline }}

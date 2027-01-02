@@ -24,7 +24,7 @@ from app.modules.auth.models import AuthSession, UserAccount
 from app.modules.auth.service import Principal, utcnow
 from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
 from app.modules.driver.schemas import OnlineRequest
-from app.modules.driver.service import set_online
+from app.modules.driver.service import set_online, update_shift
 from app.modules.order import schedule, service
 from app.modules.order.dispatch import DispatchService
 from app.modules.order.models import DispatchOffer, RequestDedup, RideOrder
@@ -588,12 +588,18 @@ def join(db, row, user):
     )
     if vehicle is None:
         raise BusinessError(409, "DRIVER_INELIGIBLE", "没有符合场景车型的已审核车辆")
-    original_preference = driver.dispatch_preference
     # A real driver belongs to at most one scene. Remove old membership before moving.
     for previous in db.scalars(select(CityScenario).order_by(CityScenario.id).with_for_update()):
         previous.fleet_json = [d for d in previous.fleet_json if d["account_id"] != user.account.id]
+    enroll_driver(db, row, user, driver, vehicle)
     db.commit()
-    set_online(db, user, OnlineRequest(online=True, vehicle_id=str(vehicle.id)))
+    return state(db, row, user)
+
+
+def enroll_driver(db, row, user, driver, vehicle):
+    # The caller commits membership, shift and simulated location together.
+    original_preference = driver.dispatch_preference
+    update_shift(db, user, OnlineRequest(online=True, vehicle_id=str(vehicle.id)))
     loc = db.get(DriverLocation, driver.id)
     if loc is None:
         loc = DriverLocation(driver_id=driver.id)
@@ -608,7 +614,7 @@ def join(db, row, user):
         utcnow(),
         utcnow(),
     )
-    if paired:
+    if row.config_json.get("paired_driver_account"):
         close = PointDTO.model_validate(
             row.config_json.get("driver_pickup") or row.config_json["center"]
         )
@@ -626,8 +632,7 @@ def join(db, row, user):
         },
     ]
     note(row, "司机加入场景", user.account.display_name + " · 已启用模拟位置，请在司机端应答")
-    db.commit()
-    return state(db, row, user)
+    db.flush()
 
 
 def leave(db, user):

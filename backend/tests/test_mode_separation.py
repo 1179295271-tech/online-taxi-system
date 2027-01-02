@@ -153,21 +153,21 @@ def test_paired_passenger_fleet_moves_and_driver_can_accept(fleet, monkeypatch):
     order = call(fleet, "/orders", {"quote_id": quote["quote_id"], "type": "IMMEDIATE"}, status=201)
     scene_id = get(fleet, "/drivers/me/workspace", role="DRIVER")["experience_scene_id"]
     assert scene_id == order["scenario_id"] and get(fleet, "/orders")["total"] == 0
-    scene = call(fleet, "/city/join", {"scenario_id": scene_id}, role="DRIVER")
-    assert scene["paired_experience"] and scene["drivers"][0]["id"] == driver_id
-    state = call(
-        fleet,
-        f"/city/scenarios/{scene_id}/respond",
-        {
-            "driver_id": driver_id,
-            "order_id": order["id"],
-            "expected_version": order["version"],
-            "action": "ACCEPT",
-        },
-        role="DRIVER",
-    )
-    assert state["orders"][0]["status"] == "ACCEPTED"
-    assert state["orders"][0]["driver"]["id"] == driver_id
+    assert get(fleet, "/drivers/me/workspace", role="DRIVER")["scenario_id"] is None
+    call(fleet, "/drivers/me/online", {"online": False}, role="DRIVER")
+    listed = get(fleet, "/drivers/me/hall", role="DRIVER")
+    assert any(item["id"] == order["id"] and item["paired_experience"] for item in listed["items"])
+    path = f"/orders/{order['id']}/accept"
+    with monkeypatch.context() as other_config:
+        other_config.setattr(settings, "experience_driver_account_id", fleet["ids"][1] + 1000)
+        call(fleet, path, {"expected_version": order["version"]}, role="DRIVER", status=404)
+    call(fleet, path, {"expected_version": order["version"] + 1}, role="DRIVER", status=409)
+    assert get(fleet, "/drivers/me/workspace", role="DRIVER")["scenario_id"] is None
+    assert not get(fleet, "/drivers/me", role="DRIVER")["online"]
+    accepted = call(fleet, path, {"expected_version": order["version"]}, role="DRIVER")
+    assert accepted["status"] == "ACCEPTED" and accepted["driver"]["id"] == driver_id
+    assert accepted["scenario_id"] == scene_id
+    state = get(fleet, "/city/current", role="DRIVER")
     from app.modules.intelligent.models import RouteQuote
 
     with SessionLocal() as db:

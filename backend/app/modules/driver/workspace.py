@@ -156,19 +156,11 @@ def workspace(db, user):
         else None
     )
     order = db.get(RideOrder, driver.busy_order_id) if driver.busy_order_id else None
-    experience_scene_id = None
-    if settings.app_env == "development" and user.account.id == settings.experience_driver_account_id:
-        from app.modules.intelligent.models import RoadNetwork
+    from app.modules.intelligent.experience_fleet import scene_for_driver
 
-        experience_scene_id = db.scalar(
-            select(CityScenario.id)
-            .join(RoadNetwork, RoadNetwork.id == CityScenario.network_id)
-            .where(
-                RoadNetwork.version_tag == f"paired-{settings.experience_passenger_id}-{user.account.id}"
-            )
-        )
+    paired = scene_for_driver(db, user.account.id)
     return DriverWorkspace(
-        experience_scene_id=experience_scene_id,
+        experience_scene_id=paired.id if paired else None,
         scenario_id=scene.id if scene else None,
         position=position,
         active_order=order_dto(db, order) if order else None,

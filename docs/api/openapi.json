@@ -2409,6 +2409,11 @@
           "origin": {
             "$ref": "#/components/schemas/PlaceDTO"
           },
+          "paired_experience": {
+            "default": false,
+            "title": "Paired Experience",
+            "type": "boolean"
+          },
           "status": {
             "$ref": "#/components/schemas/OrderStatus"
           },
