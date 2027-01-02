@@ -14,7 +14,13 @@ import { loadCityQuotes, rideQuote } from "./cityQuotes";
 import { businessTime, etaDisplay, reservationMessage } from "./trip";
 import { currentLocation, UnconvertedLocation } from "./currentLocation";
 import { passengerNavigationHidden } from "../../composables/passengerNavigation";
-import { ArrowLeft, Location, Aim, Service } from "@element-plus/icons-vue";
+import {
+  ArrowLeft,
+  Location,
+  Aim,
+  Service,
+  FullScreen,
+} from "@element-plus/icons-vue";
 import type { Types } from "../../api/http";
 import type { MapStop, Point } from "../../types/passenger";
 
@@ -65,6 +71,19 @@ const locationStatus = ref("");
 const locating = ref(false);
 const deviceFix = ref<UnconvertedLocation["position"]>();
 const tripMap = ref<InstanceType<typeof TripMap>>();
+const mapDialog = ref<HTMLDialogElement>();
+const mapExpanded = ref(false);
+const expandButton = ref<HTMLButtonElement>();
+function expandMap() {
+  if (stage.value !== "home" || mapExpanded.value || !mapDialog.value) return;
+  showCity.value = false;
+  mapDialog.value.showModal();
+  mapExpanded.value = true;
+}
+function restoreMap() {
+  mapExpanded.value = false;
+  expandButton.value?.focus({ preventScroll: true });
+}
 let alive = true;
 onUnmounted(() => {
   alive = false;
@@ -532,6 +551,7 @@ async function book() {
   <div
     class="rider-shell rider-workspace"
     :class="{
+      'ride-home': stage === 'home',
       'choosing-cars': stage === 'cars',
       'map-picking': mapSelecting,
     }"
@@ -556,23 +576,36 @@ async function book() {
           }}</span
         >
       </div>
-      <div class="rider-map">
-        <TripMap
-          ref="tripMap"
-          immersive
-          :origin="origin"
-          :destination="destination"
-          :route="offer?.route.polyline"
-          :drivers="nearby.vehicles.value"
-          :reference="reference.data.value?.polyline"
-          :city-center="realCenter"
-          :city-label="cityName"
-          auto-load
-          :selecting="mapSelecting ? selecting : undefined"
-          @pick="pick"
-          @point="mapPick"
-        />
-      </div>
+      <Teleport :to="mapDialog ?? 'body'" :disabled="!mapExpanded">
+        <div class="rider-map">
+          <TripMap
+            ref="tripMap"
+            immersive
+            :wide="stage === 'home'"
+            :origin="origin"
+            :destination="destination"
+            :route="offer?.route.polyline"
+            :drivers="nearby.vehicles.value"
+            :reference="reference.data.value?.polyline"
+            :city-center="realCenter"
+            :city-label="cityName"
+            auto-load
+            :selecting="mapSelecting ? selecting : undefined"
+            @pick="pick"
+            @point="mapPick"
+            @inspect="expandMap"
+          />
+        </div>
+      </Teleport>
+      <button
+        v-if="stage === 'home'"
+        ref="expandButton"
+        class="expand-ride-map"
+        aria-haspopup="dialog"
+        @click="expandMap"
+      >
+        <FullScreen />展开地图
+      </button>
       <div class="map-action-stack">
         <button
           title="定位我的上车点"
@@ -600,6 +633,16 @@ async function book() {
         </button>
       </div>
     </div>
+    <dialog
+      ref="mapDialog"
+      class="ride-map-dialog"
+      aria-label="出行地图"
+      @close="restoreMap"
+    >
+      <button class="collapse-ride-map" @click="mapDialog?.close()">
+        <ArrowLeft />返回首页
+      </button>
+    </dialog>
     <RideCityPicker
       v-if="showCity"
       @select="switchCity"
@@ -644,36 +687,6 @@ async function book() {
             </button>
           </div>
         </div>
-        <div class="home-places">
-          <button
-            class="pickup-line"
-            :disabled="unresolved"
-            @click="openPlaces('起点')"
-          >
-            <i class="point-green"></i
-            ><template v-if="origin"
-              >从 <b>{{ origin.name }}</b> 上车</template
-            ><b v-else>选择上车点</b><span>›</span>
-          </button>
-          <button
-            class="destination-search"
-            :disabled="unresolved"
-            @click="openPlaces('终点')"
-          >
-            <i class="point-orange"></i
-            ><span>{{ destination?.name || "输入目的地" }}</span
-            ><i>›</i>
-          </button>
-        </div>
-        <ActiveTripNotice />
-        <div class="home-shortcuts">
-          <RouterLink to="/passenger/contacts"
-            ><Service />安全联系人</RouterLink
-          >
-          <button :disabled="busy || locating || unresolved" @click="locate">
-            <Aim />{{ locating ? "定位中…" : "定位上车点" }}
-          </button>
-        </div>
       </template>
       <template v-else-if="stage === 'places'">
         <div class="sheet-title">
@@ -683,9 +696,11 @@ async function book() {
           <h2>你要去哪里</h2>
           <span>{{ cityName }}</span>
         </div>
+      </template>
+      <template v-if="stage !== 'cars'">
         <div class="address-fields">
           <label :class="{ focused: selecting === '起点' }">
-            <i class="point-green"></i
+            <i class="point-green"></i><span v-if="stage === 'home'">起点</span
             ><input
               v-model="originText"
               aria-label="上车地点"
@@ -697,7 +712,7 @@ async function book() {
             />
           </label>
           <label :class="{ focused: selecting === '终点' }">
-            <i class="point-orange"></i
+            <i class="point-orange"></i><span v-if="stage === 'home'">终点</span
             ><input
               v-model="destinationText"
               aria-label="目的地"
@@ -709,7 +724,7 @@ async function book() {
             />
           </label>
         </div>
-        <div class="place-actions">
+        <div v-if="stage === 'places' || keyword.trim()" class="place-actions">
           <button
             :disabled="busy || !placesConfirmed || unresolved"
             @click="swapPlaces"
@@ -725,20 +740,27 @@ async function book() {
           <button
             :disabled="busy || unresolved || !tripMap?.canPick"
             :title="tripMap?.canPick ? undefined : '底图加载后可选点'"
-            @click="mapSelecting = true"
+            @click="
+              stage = 'places';
+              mapSelecting = true;
+            "
           >
             地图选{{ selecting }}
           </button>
         </div>
         <button
-          v-if="selecting === '起点'"
+          v-if="stage === 'places' && selecting === '起点'"
           class="inline-locate"
           :disabled="locating || busy || unresolved"
           @click="locate"
         >
           <Aim />{{ locating ? "正在定位…" : "使用当前位置" }}
         </button>
-        <p class="place-note" role="status">
+        <p
+          v-if="stage === 'places' || placeMessage"
+          class="place-note"
+          role="status"
+        >
           {{ placeMessage || "输入地址后从搜索结果确认地点，或点击地图选点。" }}
         </p>
         <div class="suggested-places">
@@ -755,62 +777,70 @@ async function book() {
             <span>选择</span>
           </button>
         </div>
-        <details class="ride-extra" v-if="origin || destination">
-          <summary>已选地点详情</summary>
-          <small v-if="origin"
-            >起 · {{ origin.name }} · {{ describePlace(origin) }}</small
+        <template v-if="stage === 'places'">
+          <details class="ride-extra" v-if="origin || destination">
+            <summary>已选地点详情</summary>
+            <small v-if="origin"
+              >起 · {{ origin.name }} · {{ describePlace(origin) }}</small
+            >
+            <small v-if="destination"
+              >终 · {{ destination.name }} ·
+              {{ describePlace(destination) }}</small
+            >
+          </details>
+          <details class="ride-extra">
+            <summary>手动输入坐标</summary>
+            <form @submit.prevent="manualPoint">
+              <input
+                v-model.number="longitude"
+                aria-label="经度"
+                placeholder="GCJ02 经度"
+                type="number"
+                step="any"
+                min="-180"
+                max="180"
+                required
+              />
+              <input
+                v-model.number="latitude"
+                aria-label="纬度"
+                placeholder="纬度"
+                type="number"
+                step="any"
+                min="-90"
+                max="90"
+                required
+              />
+              <button :disabled="busy || unresolved">
+                设为{{ selecting }}
+              </button>
+            </form>
+          </details>
+          <div
+            class="ride-extra"
+            v-if="placesConfirmed && !samePoint(origin, destination)"
           >
-          <small v-if="destination"
-            >终 · {{ destination.name }} ·
-            {{ describePlace(destination) }}</small
-          >
-        </details>
-        <details class="ride-extra">
-          <summary>手动输入坐标</summary>
-          <form @submit.prevent="manualPoint">
-            <input
-              v-model.number="longitude"
-              aria-label="经度"
-              placeholder="GCJ02 经度"
-              type="number"
-              step="any"
-              min="-180"
-              max="180"
-              required
-            />
-            <input
-              v-model.number="latitude"
-              aria-label="纬度"
-              placeholder="纬度"
-              type="number"
-              step="any"
-              min="-90"
-              max="90"
-              required
-            />
-            <button :disabled="busy || unresolved">设为{{ selecting }}</button>
-          </form>
-        </details>
-        <div
-          class="ride-extra"
-          v-if="placesConfirmed && !samePoint(origin, destination)"
-        >
-          <button
-            :disabled="reference.loading.value"
-            @click="reference.data.value ? reference.reset() : reference.load()"
-          >
-            {{ reference.data.value ? "收起参考路线" : "查看高德参考路线" }}
-          </button>
-          <small v-if="reference.failed.value"
-            >暂未获取到参考路线，可继续查询正式报价。</small
-          >
-          <small v-if="reference.data.value"
-            >虚线 · {{ reference.data.value.distance_m }} 米，约
-            {{ Math.ceil(reference.data.value.duration_s / 60) }} 分钟 ·
-            {{ businessTime.format(new Date(reference.data.value.updated_at)) }}
-            更新，仅供参考。</small
-          >
-        </div>
+            <button
+              :disabled="reference.loading.value"
+              @click="
+                reference.data.value ? reference.reset() : reference.load()
+              "
+            >
+              {{ reference.data.value ? "收起参考路线" : "查看高德参考路线" }}
+            </button>
+            <small v-if="reference.failed.value"
+              >暂未获取到参考路线，可继续查询正式报价。</small
+            >
+            <small v-if="reference.data.value"
+              >虚线 · {{ reference.data.value.distance_m }} 米，约
+              {{ Math.ceil(reference.data.value.duration_s / 60) }} 分钟 ·
+              {{
+                businessTime.format(new Date(reference.data.value.updated_at))
+              }}
+              更新，仅供参考。</small
+            >
+          </div>
+        </template>
         <label v-if="reservation" class="ride-extra ride-departure"
           >预约出发时间（北京时间）
           <input
@@ -823,6 +853,7 @@ async function book() {
           }}</small>
         </label>
         <SavedPlaces
+          v-if="stage === 'places'"
           :place="
             selecting === '起点'
               ? originText === origin?.name
@@ -837,6 +868,7 @@ async function book() {
           @pick="useSaved"
         />
         <button
+          v-if="stage === 'places' || placesConfirmed"
           class="ride-solid full"
           :disabled="
             busy ||
@@ -850,6 +882,23 @@ async function book() {
         >
           查看车型和优惠价
         </button>
+        <template v-if="stage === 'home'">
+          <ActiveTripNotice />
+          <div class="home-shortcuts">
+            <button
+              :disabled="busy || unresolved"
+              @click="openPlaces(selecting)"
+            >
+              <Location />更多选点方式
+            </button>
+            <button :disabled="busy || locating || unresolved" @click="locate">
+              <Aim />{{ locating ? "定位中…" : "定位上车点" }}
+            </button>
+            <RouterLink to="/passenger/contacts"
+              ><Service />安全联系人</RouterLink
+            >
+          </div>
+        </template>
       </template>
       <template v-else>
         <div class="sheet-title">

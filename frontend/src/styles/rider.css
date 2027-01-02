@@ -1129,10 +1129,33 @@
     margin: 0 auto;
     padding: 24px clamp(20px, 3vw, 48px);
   }
-  .rider-workspace:has(.coupon-center) {
-    grid-template-areas: "form map" "coupons map";
-    grid-template-rows: max-content 1fr;
-    row-gap: 16px;
+  .rider-workspace.ride-home {
+    --map-height: clamp(235px, 40dvh, 440px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "map map" "form coupons";
+    align-content: start;
+    gap: 18px;
+    background: #f6f6f3;
+  }
+  .ride-home .home-intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ride-home .ride-timing {
+    margin: 0;
+  }
+  .rider-workspace.ride-home .rider-sheet {
+    max-height: none;
+  }
+  .ride-home .rider-sheet,
+  .ride-home .coupon-center {
+    border: 1px solid #e7e8e2;
+    padding: clamp(18px, 1.8vw, 26px);
+    border-radius: 18px;
+    box-shadow: 0 4px 18px #39443509;
   }
   .rider-workspace .coupon-center {
     grid-area: coupons;
@@ -1186,53 +1209,70 @@
   }
 }
 
-.home-places {
-  position: relative;
-  padding: 0 14px;
+.ride-home .address-fields {
+  padding: 2px 16px;
   border: 1px solid #e6e5df;
   border-radius: 16px;
   background: #fafaf8;
 }
-.home-places::before {
+.ride-home .address-fields label > span {
+  flex: none;
+  font-size: 13px;
+  color: #59665d;
+}
+.ride-home .address-fields input {
+  min-width: 0;
+  color: #28352d;
+  font-size: 16px;
+}
+.ride-home .address-fields:focus-within {
+  border-color: #97ac9c;
+}
+.expand-ride-map,
+.collapse-ride-map {
   position: absolute;
-  content: "";
-  top: 29px;
-  left: 17px;
-  height: 39px;
-  border-left: 1px dashed #bbbfb9;
-  pointer-events: none;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 1px solid #dce3df;
+  border-radius: 20px;
+  background: #fff;
+  color: #34463a;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px #273a3015;
 }
-.home-places > button {
-  position: relative;
-  height: 52px;
-  padding: 0;
-  gap: 11px;
-  border-radius: 0;
+.expand-ride-map {
+  bottom: 18px;
+  left: 18px;
+}
+.collapse-ride-map {
+  top: 16px;
+  left: 16px;
+}
+.expand-ride-map svg,
+.collapse-ride-map svg {
+  width: 16px;
+  height: 16px;
+}
+.ride-map-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
   border: 0;
-  background: transparent;
-  color: #303931;
-  text-align: left;
+  padding: 0;
+  margin: 0;
+  background: #edf1ed;
 }
-.home-places .pickup-line b {
-  color: #46544c;
-  font-size: 15px;
-}
-.home-places .destination-search {
-  border-top: 1px solid #e4e6df;
-  font-size: 18px;
-}
-.home-places .destination-search span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.home-places .point-orange {
-  margin-left: 0;
-}
-.home-places .pickup-line > span,
-.home-places .destination-search > i:last-child {
-  color: #778379;
-  font-size: 18px;
+.ride-map-dialog::backdrop {
+  background: #28372c80;
 }
 .home-shortcuts {
   justify-content: space-between;

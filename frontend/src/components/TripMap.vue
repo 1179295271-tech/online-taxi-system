@@ -27,6 +27,7 @@ const props = defineProps<{
   }[];
   autoLoad?: boolean;
   immersive?: boolean;
+  wide?: boolean;
   position?: Point;
   positionStale?: boolean;
   cameraKey?: string;
@@ -34,7 +35,11 @@ const props = defineProps<{
   cityCenter?: Point;
   cityLabel?: string;
 }>();
-const emit = defineEmits<{ pick: [stop: MapStop]; point: [point: Point] }>();
+const emit = defineEmits<{
+  pick: [stop: MapStop];
+  point: [point: Point];
+  inspect: [];
+}>();
 const auth = useAuth();
 const mapElement = ref<HTMLElement>();
 const size = ref({ width: 640, height: 400 });
@@ -44,7 +49,7 @@ onMounted(() => {
   observer = new ResizeObserver(([entry]) => {
     const { width, height } = entry!.contentRect;
     if (!width || !height) return;
-    const scale = Math.min(640 / width, 1024 / height, 1);
+    const scale = Math.min((props.wide ? 960 : 640) / width, 1024 / height, 1);
     size.value = {
       width: Math.max(100, Math.round(width * scale)),
       height: Math.max(100, Math.round(height * scale)),
@@ -325,8 +330,11 @@ function pick(event: MouseEvent) {
     suppressClick = false;
     return;
   }
-  if ((!image.value && (!props.drivers || props.cityLabel)) || !props.selecting)
+  if (!props.selecting) {
+    if (!(event.target as Element).closest("button")) emit("inspect");
     return;
+  }
+  if (!image.value && (!props.drivers || props.cityLabel)) return;
   const { x, y } = local(event);
   const point = view.value.point(x, y);
   // 缓存底图平移后可能只覆盖部分窗口，空白区域没有可供乘客核对的地点。

@@ -26,6 +26,31 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.resetAllMocks();
 });
+it("从首页展开地图再返回时保留已选行程，选点时不误触展图", async () => {
+  vi.stubGlobal("sessionStorage", { length: 0, getItem: () => null });
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: true }));
+  const scope = effectScope();
+  try {
+    const ride = scope.run(() =>
+      CityRide.setup({ reservation: false }, { expose() {} }),
+    );
+    const showModal = vi.fn();
+    ride.mapDialog.value = { showModal };
+    ride.pick(quoteRequest.origin, "起点");
+    await nextTick();
+    ride.expandMap();
+    ride.expandMap();
+    expect(showModal).toHaveBeenCalledTimes(1);
+    ride.restoreMap();
+    expect(ride.mapExpanded.value).toBe(false);
+    expect(ride.originText.value).toBe(quoteRequest.origin.name);
+    ride.openPlaces("终点");
+    ride.expandMap();
+    expect(showModal).toHaveBeenCalledTimes(1);
+  } finally {
+    scope.stop();
+  }
+});
 it.each([false, true])(
   "selects the highest discount, honors opt-out and books in one click, reservation=%s",
   async (reservation) => {
