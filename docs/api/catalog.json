@@ -1874,7 +1874,7 @@
       "id": "API-LIVE-02",
       "method": "POST",
       "path": "/quotes/driving",
-      "title": "高德实际道路报价",
+      "title": "高德道路报价（本机配对账号使用独立体验车队）",
       "backend_owner": "D",
       "consumers": [
         "B",
@@ -2142,7 +2142,7 @@
       "task": "C04",
       "auth": "仅司机本人",
       "request": "无",
-      "response": "DriverWorkspace",
+      "response": "DriverWorkspace；已配置的体验司机可获得本人体验车队入口",
       "errors": "401/403/409/422",
       "source": "proposed",
       "status": "implemented",
@@ -2153,7 +2153,7 @@
       "id": "API-MODE-02",
       "method": "GET",
       "path": "/map/nearby-vehicles",
-      "title": "周围真实空闲车辆，不含场景司机或过期定位",
+      "title": "附近车辆；本机配对账号单列体验车队，其余仅返回真实空闲车辆",
       "backend_owner": "C",
       "consumers": [
         "B",

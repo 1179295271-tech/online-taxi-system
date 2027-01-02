@@ -359,6 +359,19 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
         estimated_end = departure + timedelta(seconds=float(quote.duration_s))
         if conflicting(db, departure, estimated_end, passenger_id=principal.account.id):
             raise BusinessError(409, "RESERVATION_CONFLICT", "与本人未结束订单及前后10分钟缓冲区间冲突")
+        if ((snapshot.get("route") or {}).get("network_version") or "").startswith("paired-"):
+            from app.modules.intelligent.experience_fleet import position_order
+            from app.modules.intelligent.schemas import PointDTO
+
+            row = db.scalar(
+                select(CityScenario).where(CityScenario.network_id == quote.network_id).with_for_update()
+            )
+            if row is None or row.owner_id != principal.account.id or settings.app_env != "development":
+                raise changed("RULE_CHANGED")
+            origin = PointDTO(
+                **{key: snapshot["origin"][key] for key in ("longitude", "latitude", "coord_system")}
+            )
+            position_order(db, row, origin)
         order = RideOrder(
             order_no="R" + uuid4().hex[:30],
             passenger_id=principal.account.id,
@@ -573,6 +586,16 @@ def mutate(
                     interval_end=aware(max(now, order.estimated_end_at)),
                 ),
             )
+            if city and city.config_json.get("paired_driver_account"):
+                from app.modules.intelligent.experience_fleet import position_order
+
+                pickup = PointDTO(
+                    **{
+                        k: quote.locations_json["origin"][k]
+                        for k in ("longitude", "latitude", "coord_system")
+                    }
+                )
+                position_order(db, city, pickup)
             reasons = [
                 reason
                 for reason in eligibility.reason_codes

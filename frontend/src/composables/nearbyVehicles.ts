@@ -56,11 +56,13 @@ export function useNearbyVehicles(origin: () => Point | undefined) {
   });
   const vehicles = computed(
     () =>
-      data.value?.vehicles.map((v) => ({
+      data.value?.experience?.map((v) => ({ ...v, state: "IDLE" as const })) ??
+      data.value?.vehicles?.map((v) => ({
         ...v,
         name: "附近车辆",
         state: "IDLE" as const,
-      })) ?? [],
+      })) ??
+      [],
   );
   return { data, vehicles, error };
 }

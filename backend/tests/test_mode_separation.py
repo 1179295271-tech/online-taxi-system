@@ -77,6 +77,63 @@ def create_empty(fleet):
     )
 
 
+def test_paired_passenger_fleet_moves_and_driver_can_accept(fleet, monkeypatch):
+    from app.core.config import settings
+    from app.modules.intelligent.experience_fleet import preview
+    from app.modules.intelligent.routing import ground_distance
+    from app.modules.intelligent.schemas import PointDTO
+
+    provider(monkeypatch)
+    monkeypatch.setattr(settings, "app_env", "development")
+    monkeypatch.setattr(settings, "experience_passenger_id", fleet["ids"][0])
+    monkeypatch.setattr(settings, "experience_driver_account_id", fleet["ids"][1])
+    for lng, lat in [(117.2, 39.1), (104.1, 30.6)]:
+        origin = PointDTO(longitude=lng, latitude=lat, coord_system="GCJ02")
+        with SessionLocal() as db:
+            cars = preview(db, origin, 10)
+            later = preview(db, origin, 15)
+        assert cars[0]["id"] == str(fleet["ids"][2])
+        assert 40 < ground_distance(origin, cars[0]["position"]) < 60
+        assert all(ground_distance(origin, car["position"]) > 150 for car in later[1:])
+        assert cars[1]["position"] != later[1]["position"]
+    query = {"longitude": lng, "latitude": lat}
+    assert len(get(fleet, "/map/nearby-vehicles", **query)["experience"]) == 6
+    assert get(fleet, "/map/nearby-vehicles", role="OTHER", **query)["experience"] is None
+    kind = cars[0]["vehicle_type_id"]
+    quote = call(
+        fleet,
+        "/quotes/driving",
+        {
+            "origin": dict(origin.model_dump(), name="上车点"),
+            "destination": dict(origin.model_dump(), longitude=lng + 0.01, name="目的地"),
+            "vehicle_type_id": kind,
+            "departure_at": datetime.now(UTC).isoformat(),
+        },
+        status=201,
+    )
+    order = call(fleet, "/orders", {"quote_id": quote["quote_id"], "type": "IMMEDIATE"}, status=201)
+    scene_id = get(fleet, "/drivers/me/workspace", role="DRIVER")["experience_scene_id"]
+    assert scene_id == order["scenario_id"] and get(fleet, "/orders")["total"] == 0
+    scene = call(fleet, "/city/join", {"scenario_id": scene_id}, role="DRIVER")
+    assert scene["paired_experience"] and scene["drivers"][0]["id"] == cars[0]["id"]
+    state = call(
+        fleet,
+        f"/city/scenarios/{scene_id}/respond",
+        {
+            "driver_id": cars[0]["id"],
+            "order_id": order["id"],
+            "expected_version": order["version"],
+            "action": "ACCEPT",
+        },
+        role="DRIVER",
+    )
+    assert state["orders"][0]["status"] == "ACCEPTED"
+    assert state["orders"][0]["driver"]["id"] == cars[0]["id"]
+    assert ground_distance(PointDTO(**state["drivers"][0]["position"]), cars[0]["position"]) < 1
+    monkeypatch.setattr(settings, "app_env", "production")
+    assert get(fleet, "/map/nearby-vehicles", **query)["experience"] is None
+
+
 def get(fleet, path, role="PASSENGER", **params):
     response = client.get(API + path, headers=fleet[role], params=params)
     assert response.status_code == 200, response.text

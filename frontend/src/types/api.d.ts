@@ -2115,6 +2115,11 @@ export interface components {
             network_version: string;
             /** Orders */
             orders: components["schemas"]["OrderDTO"][];
+            /**
+             * Paired Experience
+             * @default false
+             */
+            paired_experience: boolean;
             /** Stops */
             stops: components["schemas"]["PlaceDTO"][];
             /**
@@ -2311,6 +2316,8 @@ export interface components {
         /** DriverWorkspace */
         DriverWorkspace: {
             active_order: components["schemas"]["OrderDTO"] | null;
+            /** Experience Scene Id */
+            experience_scene_id?: string | null;
             position: components["schemas"]["PositionDTO"] | null;
             /** Radius M */
             radius_m: number;
@@ -2352,6 +2359,20 @@ export interface components {
          * @enum {string}
          */
         EtaMethod: "JOURNEY_SPEED" | "JOURNEY_TRAFFIC" | "AMAP" | "RF" | "HISTORICAL" | "UNAVAILABLE";
+        /** ExperienceVehicle */
+        ExperienceVehicle: {
+            /** Heading */
+            heading: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Paired */
+            paired: boolean;
+            position: components["schemas"]["PointDTO"];
+            /** Vehicle Type Id */
+            vehicle_type_id: string | null;
+        };
         /** ExperimentArtifact */
         ExperimentArtifact: {
             /** Bytes */
@@ -2818,6 +2839,8 @@ export interface components {
         };
         /** NearbyFleet */
         NearbyFleet: {
+            /** Experience */
+            experience?: components["schemas"]["ExperienceVehicle"][] | null;
             /** Radius M */
             radius_m: number;
             /** Updated At */

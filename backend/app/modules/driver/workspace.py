@@ -56,7 +56,17 @@ class NearbyVehicle(ContractModel):
     vehicle_type_id: Identifier
 
 
+class ExperienceVehicle(ContractModel):
+    id: str
+    name: str
+    position: PointDTO
+    heading: float
+    paired: bool
+    vehicle_type_id: Identifier | None
+
+
 class NearbyFleet(ContractModel):
+    experience: list[ExperienceVehicle] | None = None
     vehicles: list[NearbyVehicle]
     radius_m: int
     updated_at: str
@@ -113,6 +123,7 @@ def nearby(db, origin):
 
 
 class DriverWorkspace(ContractModel):
+    experience_scene_id: str | None = None
     scenario_id: str | None
     position: PositionDTO | None
     active_order: OrderDTO | None
@@ -138,7 +149,19 @@ def workspace(db, user):
         else None
     )
     order = db.get(RideOrder, driver.busy_order_id) if driver.busy_order_id else None
+    experience_scene_id = None
+    if settings.app_env == "development" and user.account.id == settings.experience_driver_account_id:
+        from app.modules.intelligent.models import RoadNetwork
+
+        experience_scene_id = db.scalar(
+            select(CityScenario.id)
+            .join(RoadNetwork, RoadNetwork.id == CityScenario.network_id)
+            .where(
+                RoadNetwork.version_tag == f"paired-{settings.experience_passenger_id}-{user.account.id}"
+            )
+        )
     return DriverWorkspace(
+        experience_scene_id=experience_scene_id,
         scenario_id=scene.id if scene else None,
         position=position,
         active_order=order_dto(db, order) if order else None,

@@ -64,6 +64,7 @@ class CityTrace(ContractModel):
 
 
 class CityState(ContractModel):
+    paired_experience: bool = False
     id: str
     city: str
     center: PointDTO

@@ -287,6 +287,7 @@ def state(db, row, user):
             )
         )
     return CityState(
+        paired_experience=bool(row.config_json.get("paired_driver_account")),
         id=row.id,
         city=row.config_json["city"],
         center=row.config_json["center"],
@@ -562,6 +563,9 @@ def respond(db, row, user, body: CityRespond, key, *, internal=False):
 def join(db, row, user):
     if user.account.role != "DRIVER":
         raise BusinessError(403, "FORBIDDEN", "请使用司机账号加入场景")
+    paired = row.config_json.get("paired_driver_account")
+    if paired and (user.account.id != paired or settings.app_env != "development"):
+        raise denied()
     driver = db.scalar(select(DriverProfile).where(DriverProfile.account_id == user.account.id))
     if driver and any(e["account_id"] == user.account.id for e in row.fleet_json):
         return state(db, row, user)
@@ -604,6 +608,11 @@ def join(db, row, user):
         utcnow(),
         utcnow(),
     )
+    if paired:
+        from .experience_fleet import pickup_position
+
+        close = pickup_position(PointDTO.model_validate(row.config_json["center"]))
+        loc.longitude, loc.latitude = close.longitude, close.latitude
     db.refresh(row, with_for_update=True)
     driver.dispatch_preference = "BOTH"
     row.fleet_json = [

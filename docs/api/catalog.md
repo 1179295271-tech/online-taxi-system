@@ -1088,7 +1088,7 @@
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为建议补全。
 
-### API-LIVE-02 · 高德实际道路报价
+### API-LIVE-02 · 高德道路报价（本机配对账号使用独立体验车队）
 
 - 操作为`POST /quotes/driving`，后端负责人D，调用方B、C。
 - 权限要求为登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md。
@@ -1223,12 +1223,12 @@
 - 操作为`GET /drivers/me/workspace`，后端负责人C，调用方B、C。
 - 权限要求为仅司机本人。
 - 请求要点为无。
-- 返回要点为DriverWorkspace。
+- 返回要点为DriverWorkspace；已配置的体验司机可获得本人体验车队入口。
 - 主要异常为401/403/409/422。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C04](../development/roadmap.md#c04)，当前已有能力，来源为建议补全。
 
-### API-MODE-02 · 周围真实空闲车辆，不含场景司机或过期定位
+### API-MODE-02 · 附近车辆；本机配对账号单列体验车队，其余仅返回真实空闲车辆
 
 - 操作为`GET /map/nearby-vehicles`，后端负责人C，调用方B、C。
 - 权限要求为仅乘客。

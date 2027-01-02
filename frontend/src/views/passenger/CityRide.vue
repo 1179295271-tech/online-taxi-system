@@ -159,7 +159,10 @@ const pendingBooking = ref(restoreSceneBooking());
 const unresolved = computed(
   () => !!pendingBooking.value || !!realBooking.pending.value,
 );
-const nearby = useNearbyVehicles(() => origin.value);
+const nearby = useNearbyVehicles(() => origin.value ?? realCenter.value);
+const experienceCar = computed(() =>
+  nearby.data.value?.experience?.find((car) => car.paired),
+);
 const reference = useQuery(() =>
   mapPort.reference_driving(origin.value!, destination.value!),
 );
@@ -189,6 +192,7 @@ function clearPending() {
 }
 const idle = computed(() => nearby.vehicles.value.length);
 function supplyLabel(vehicleId: string) {
+  if (experienceCar.value?.vehicle_type_id === vehicleId) return "体验司机接单";
   const fleet = nearby.data.value?.vehicles;
   if (!fleet) return "运力待更新";
   return (
@@ -434,7 +438,11 @@ async function quote() {
   quoteFailures.value = [];
   selectedType.value = "";
   const result = await run(async () => {
-    const vehicles = (await vehicleTypes()).filter((v) => v.enabled);
+    const vehicles = (await vehicleTypes()).filter(
+      (v) =>
+        v.enabled &&
+        (!experienceCar.value || v.id === experienceCar.value.vehicle_type_id),
+    );
     const result = await loadCityQuotes(
       undefined,
       vehicles,
@@ -567,12 +575,14 @@ async function book() {
         ><span class="nearby-pill"
           ><i></i
           >{{
-            !origin
-              ? "选定起点后查看附近车辆"
-              : nearby.error.value ||
-                (nearby.data.value
-                  ? "附近空闲车辆 · " + nearby.vehicles.value.length + " 辆"
-                  : "正在查询附近车辆…")
+            experienceCar
+              ? "体验车队 · " + experienceCar.name + "最近"
+              : !origin
+                ? "选定起点后查看附近车辆"
+                : nearby.error.value ||
+                  (nearby.data.value
+                    ? "附近空闲车辆 · " + nearby.vehicles.value.length + " 辆"
+                    : "正在查询附近车辆…")
           }}</span
         >
       </div>
@@ -616,7 +626,11 @@ async function book() {
           <Aim />
         </button>
       </div>
-      <span class="map-data-note">附近车辆显示近似位置</span>
+      <span class="map-data-note">{{
+        experienceCar
+          ? "本机演示位置 · 仅体验司机可接单"
+          : "附近车辆显示近似位置"
+      }}</span>
       <div v-if="mapSelecting" class="map-pick-banner" role="status">
         {{
           placeMessage === "正在识别地图地址…" ||

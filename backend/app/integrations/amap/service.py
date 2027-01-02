@@ -56,8 +56,9 @@ def _fetch(path: str, **params: str) -> bytes:
         with connection.getresponse() as response:
             if response.status != 200:
                 raise unavailable()
-            raw = response.read(MAX_BYTES + 1)
-            if len(raw) > MAX_BYTES:
+            limit = 8 * 1024 * 1024 if path == "/v3/staticmap" else MAX_BYTES
+            raw = response.read(limit + 1)
+            if len(raw) > limit:
                 raise unavailable()
             return raw
     except (OSError, HTTPException):
@@ -245,7 +246,7 @@ def static_map(center: MapPoint, zoom: int, width: int = 640, height: int = 400)
 
     def load():
         image = _fetch(
-            "/v3/staticmap", location=_pair(center), zoom=str(zoom), size=f"{width}*{height}", scale="1"
+            "/v3/staticmap", location=_pair(center), zoom=str(zoom), size=f"{width}*{height}", scale="2"
         )
         if not image.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")):
             raise unavailable()

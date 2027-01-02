@@ -7,6 +7,7 @@ import { acceptOrder, rejectOffer } from "../../api/order";
 import TripMap from "../../components/TripMap.vue";
 import DriverTracking from "../../components/DriverTracking.vue";
 import { useAuth } from "../../stores/auth";
+import { cityApi } from "../../api/city";
 import {
   dispatchPreference,
   setDispatchPreference,
@@ -22,6 +23,19 @@ let timer: ReturnType<typeof setInterval> | undefined;
 const offerKeys = new Map<string, string>();
 const workspace = ref<Types["DriverWorkspace"]>();
 const auth = useAuth();
+async function openExperience() {
+  const id = workspace.value?.experience_scene_id;
+  if (!id || busy.value) return;
+  busy.value = true;
+  try {
+    await cityApi.join(id);
+    await router.push("/driver/simulation");
+  } catch {
+    message.value = "体验车队暂未就绪，请检查车辆审核及当前行程后重试。";
+  } finally {
+    busy.value = false;
+  }
+}
 const preference = ref<Types["DispatchPreference"]["mode"]>();
 async function changePreference(mode: Types["DispatchPreference"]["mode"]) {
   if (busy.value) return;
@@ -153,6 +167,10 @@ onUnmounted(() => clearInterval(timer));
       >历史模拟场景 →</RouterLink
     >
   </p>
+  <section v-if="workspace?.experience_scene_id" class="panel">
+    <h2>体验乘客订单</h2>
+    <button :disabled="busy" @click="openExperience">进入体验车队接单</button>
+  </section>
   <section v-if="workspace?.scenario_id" class="panel">
     <h2>当前账号仍在模拟场景中</h2>
     <p>

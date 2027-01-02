@@ -154,6 +154,8 @@ def preference(request: Request, db: DB, user: User, id: str, body: CityMode):
     from app.modules.driver.models import DriverProfile
 
     row = city.scene(db, id, user)
+    if row.config_json.get("paired_driver_account") and body.mode != "HALL":
+        raise BusinessError(409, "STATE_CONFLICT", "体验车队订单请在抢单大厅接取")
     if user.account.role != "DRIVER":
         raise BusinessError(403, "FORBIDDEN", "接单偏好仅由司机本人设置")
     driver = db.scalar(
