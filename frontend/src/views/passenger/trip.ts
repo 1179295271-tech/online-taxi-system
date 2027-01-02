@@ -37,11 +37,15 @@ export function etaDisplay(eta: EtaDTO | null) {
     arrival: businessTime.format(new Date(eta.estimated_arrival_at)),
     minutes: Math.ceil(eta.duration_s / 60),
     source:
-      eta.method === "AMAP"
-        ? "高德道路预计时长"
-        : eta.method === "HISTORICAL"
-          ? "按历史均速估算"
-          : "随机森林预测",
+      eta.method === "JOURNEY_TRAFFIC"
+        ? "当前行驶速度与高德路况"
+        : eta.method === "JOURNEY_SPEED"
+          ? "按行驶速度估算 · 无完整实时路况"
+          : eta.method === "AMAP"
+            ? "高德道路预计时长"
+            : eta.method === "HISTORICAL"
+              ? "按历史均速估算"
+              : "随机森林预测",
     updated: businessTime.format(new Date(eta.updated_at)),
   };
 }
@@ -60,7 +64,11 @@ export function deliveryEstimate(
         : status === "ARRIVED"
           ? "按现在上车出发"
           : "剩余行程";
-    return { ...current, basis, source: "高德躲避拥堵路线估算" };
+    return {
+      ...current,
+      basis,
+      source: live?.method === "AMAP" ? "高德躲避拥堵路线估算" : current.source,
+    };
   }
   const original = etaDisplay(booked);
   return original ? { ...original, basis: "下单时预计" } : null;

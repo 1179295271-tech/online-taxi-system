@@ -175,6 +175,7 @@ onUnmounted(() => clearInterval(timer));
       <TripMap
         v-if="workspace?.position?.source === 'REAL'"
         auto-load
+        follow-vehicle
         camera-key="real-driver"
         :origin="workspace.position"
         :position="workspace.position"

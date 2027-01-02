@@ -2256,7 +2256,7 @@ export interface components {
          * EtaMethod
          * @enum {string}
          */
-        EtaMethod: "AMAP" | "RF" | "HISTORICAL" | "UNAVAILABLE";
+        EtaMethod: "JOURNEY_SPEED" | "JOURNEY_TRAFFIC" | "AMAP" | "RF" | "HISTORICAL" | "UNAVAILABLE";
         /** ExperimentArtifact */
         ExperimentArtifact: {
             /** Bytes */
@@ -12864,7 +12864,9 @@ export interface operations {
     };
     live_guidance_api_v1_orders__id__guidance_get: {
         parameters: {
-            query?: never;
+            query?: {
+                scenario_id?: string | null;
+            };
             header?: never;
             path: {
                 id: string;

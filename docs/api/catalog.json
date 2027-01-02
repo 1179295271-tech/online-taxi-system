@@ -2025,7 +2025,7 @@
       ],
       "task": "D04",
       "auth": "登录且角色与对象归属校验；详见OpenAPI和live-trip-experience.md",
-      "request": "experience_router.py / order.schemas.py / map_router.py",
+      "request": "订单 ID；可选 scenario_id 用于已加入该场景的履约司机",
       "response": "LiveGuidance",
       "errors": "401/403/404/409/422/429/503，按接口适用",
       "source": "proposed",

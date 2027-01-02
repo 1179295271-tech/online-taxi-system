@@ -98,5 +98,8 @@ export function useMapNavigation(fitted: ComputedRef<Frame>) {
       ? { center: point, zoom: Math.max(14, fitted.value.zoom) }
       : undefined;
   }
-  return { view, dragging, begin, move, end, zoomBy, reset };
+  function centerOn(center: Point) {
+    manual.value = { center, zoom: view.value.zoom };
+  }
+  return { centerOn, view, dragging, begin, move, end, zoomBy, reset };
 }

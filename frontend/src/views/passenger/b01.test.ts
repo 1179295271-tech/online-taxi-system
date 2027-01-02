@@ -199,6 +199,16 @@ describe("B01 乘客页面", () => {
     expect(
       deliveryEstimate("IN_TRIP", booked, { ...live, segment_type: "PICKUP" }),
     ).toBeNull();
+    expect(
+      deliveryEstimate("IN_TRIP", booked, { ...live, method: "JOURNEY_SPEED" })
+        ?.source,
+    ).toContain("无完整实时路况");
+    expect(
+      deliveryEstimate("IN_TRIP", booked, {
+        ...live,
+        method: "JOURNEY_TRAFFIC",
+      })?.source,
+    ).toContain("当前行驶速度与高德路况");
     expect(deliveryEstimate("IN_TRIP", booked, null)).toBeNull();
     expect(deliveryEstimate("DISPATCHING", booked)?.basis).toBe("下单时预计");
     expect(deliveryEstimate("CANCELLED", null, live)).toBeNull();

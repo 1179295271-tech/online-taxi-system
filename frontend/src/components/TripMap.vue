@@ -30,6 +30,7 @@ const props = defineProps<{
   position?: Point;
   positionStale?: boolean;
   cameraKey?: string;
+  followVehicle?: boolean;
   cityCenter?: Point;
   cityLabel?: string;
 }>();
@@ -231,6 +232,32 @@ watch(
     ]),
   () => navigation.reset(),
 );
+const following = ref(true);
+watch(
+  () => props.cameraKey,
+  () => {
+    following.value = true;
+  },
+);
+watch(
+  [
+    () => props.cameraKey,
+    () => props.position,
+    () => props.positionStale,
+    following,
+  ],
+  () => {
+    if (
+      props.followVehicle &&
+      following.value &&
+      props.position &&
+      !props.positionStale &&
+      !dragging.value
+    )
+      navigation.centerOn(props.position);
+  },
+  { immediate: true },
+);
 let suppressClick = false;
 function local(event: { clientX: number; clientY: number }) {
   const box = mapElement.value!.getBoundingClientRect();
@@ -249,6 +276,7 @@ function pointerMove(event: PointerEvent) {
 }
 function pointerEnd(event: PointerEvent) {
   suppressClick = navigation.end(event.pointerId);
+  if (suppressClick && props.followVehicle) following.value = false;
   if (mapElement.value?.hasPointerCapture(event.pointerId))
     mapElement.value.releasePointerCapture(event.pointerId);
 }
@@ -262,7 +290,10 @@ function zoomBy(delta: number) {
   navigation.zoomBy(delta);
 }
 function recenter() {
-  navigation.reset(props.origin);
+  if (props.followVehicle && props.position) {
+    following.value = true;
+    navigation.centerOn(props.position);
+  } else navigation.reset(props.origin);
 }
 const canPick = computed(() => !!image.value);
 defineExpose({ recenter, canPick });
@@ -514,7 +545,13 @@ const streetPins = computed(() =>
         @click="zoomBy(-1)"
       >
         −</button
-      ><button aria-label="回到上车点" @click="recenter">◎</button>
+      ><button
+        :aria-label="followVehicle ? '跟随车辆' : '回到上车点'"
+        :title="followVehicle ? '跟随车辆' : '回到上车点'"
+        @click="recenter"
+      >
+        ◎
+      </button>
     </div>
     <div
       v-if="cityLabel && !image && !origin && !destination"

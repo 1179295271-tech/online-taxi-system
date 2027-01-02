@@ -306,5 +306,5 @@ def send_message(request: Request, db: DB, user: User, id: Identifier, body: Mes
     response_model=Result[LiveGuidance],
     summary="本人行程实时接驾或剩余道路路线与ETA",
 )
-def live_guidance(request: Request, db: DB, user: User, id: Identifier):
-    return ok(request, guidance(db, user, id))
+def live_guidance(request: Request, db: DB, user: User, id: Identifier, scenario_id: str | None = None):
+    return ok(request, guidance(db, user, id, scenario_id))

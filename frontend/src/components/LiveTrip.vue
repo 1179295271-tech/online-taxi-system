@@ -22,6 +22,7 @@ type TripOrder = Pick<
 const props = defineProps<{
   order: TripOrder;
   driver?: boolean;
+  scenarioId?: string;
   showArrival?: boolean;
   preview?: boolean;
 }>();
@@ -62,8 +63,6 @@ const pickup = computed(() =>
 );
 const arrivalText = computed(() => {
   if (arrival.value) return arrival.value.arrival;
-  if (data.value?.position_source === "SIMULATED")
-    return "模拟行程，暂无实时预计";
   if (props.preview || !(pickup.value || props.order.status === "IN_TRIP"))
     return "暂无预计";
   if (error.value) return "实时预计暂不可用";
@@ -89,7 +88,7 @@ async function load() {
     id = props.order.id;
   busy.value = true;
   try {
-    const result = await guidance(id);
+    const result = await guidance(id, props.scenarioId);
     if (alive && current === generation && id === props.order.id) {
       if (
         result.order_version === props.order.version &&
@@ -164,10 +163,9 @@ function visible() {
         · 位置已过期，暂停显示动态ETA</span
       >
     </p>
-    <p v-if="data?.position_source === 'SIMULATED'" class="warning">
-      当前司机位置为模拟数据
-    </p>
+
     <TripMap
+      :follow-vehicle="!preview"
       :auto-load="!preview"
       :camera-key="`${order.id}:${pickup ? 'PICKUP' : 'SERVICE'}:${route.length ? 'READY' : data?.position ? 'LOCATED' : 'WAITING'}`"
       :origin="order.origin"
@@ -201,7 +199,7 @@ function visible() {
         >{{ pickup ? "预计接驾" : "剩余行程" }} {{ estimate.minutes }} 分钟 ·
         {{ estimate.arrival }} {{ pickup ? "司机到达" : "预计送达" }}</b
       ><small
-        >高德道路规划 · 更新于
+        >{{ estimate.source }} · 更新于
         {{ estimate.updated }}；随定位约10秒刷新，非计费依据</small
       >
     </p>

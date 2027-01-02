@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Refresh } from "@element-plus/icons-vue";
 import { useAuth } from "../../stores/auth";
@@ -49,6 +49,22 @@ const {
   () => (auth.user?.role === "PASSENGER" ? auth.user.id : undefined),
 );
 const data = computed(() => (sample.value ? sampleOrder : order.value));
+const billDialog = ref<HTMLDialogElement>();
+const billOpen = ref(false);
+watch(
+  [() => order.value?.id, () => order.value?.status, billDialog],
+  ([, status, dialog]) => {
+    if (!dialog) return;
+    if (status === "WAIT_PAYMENT" && !sample.value) {
+      billOpen.value = true;
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.close();
+      billOpen.value = false;
+    }
+  },
+  { flush: "post" },
+);
 const pickup = computed(() => etaDisplay(data.value?.pickup_eta ?? null));
 const time = (value: string) => businessTime.format(new Date(value));
 // 位置 15 秒过期标旧：每秒推进时钟，按 position_updated_at 判断新鲜度。
@@ -82,7 +98,13 @@ const positionAgeText = computed(() => {
   <p v-if="loading && !data" role="status">正在加载订单…</p>
   <div v-if="data" class="columns">
     <div class="panel">
-      <LiveTrip :key="data.id" :order="data" show-arrival :preview="sample" />
+      <LiveTrip
+        :key="data.id"
+        :order="data"
+        show-arrival
+        :preview="sample"
+        @changed="refresh"
+      />
       <TripSupport v-if="!sample && order" :order="order" />
     </div>
     <section class="panel">
@@ -121,20 +143,34 @@ const positionAgeText = computed(() => {
         <div><span>起</span>{{ data.origin.name }}</div>
         <div><span>终</span>{{ data.destination.name }}</div>
       </div>
-      <OrderBill
-        v-if="
-          !sample &&
-          order &&
-          (order.status === 'WAIT_PAYMENT' || order.status === 'COMPLETED')
-        "
-        :key="order.id"
-        :order="order"
-        :payment="payment"
-        :review="review"
-        :disabled="loading || !!error"
-      />
+      <dialog
+        ref="billDialog"
+        aria-labelledby="bill-heading"
+        class="payment-dialog"
+        @close="billOpen = false"
+      >
+        <div class="row">
+          <h2 id="bill-heading">已送达 · 待支付</h2>
+          <button class="link" @click="billDialog?.close()">稍后处理</button>
+        </div>
+        <div id="arrived-bill"></div>
+      </dialog>
+      <Teleport to="#arrived-bill" :disabled="!billOpen" v-if="billDialog">
+        <OrderBill
+          v-if="
+            !sample &&
+            order &&
+            (order.status === 'WAIT_PAYMENT' || order.status === 'COMPLETED')
+          "
+          :key="order.id"
+          :order="order"
+          :payment="payment"
+          :review="review"
+          :disabled="loading || !!error"
+        />
+      </Teleport>
       <p
-        v-else-if="data.billing_status === 'REVIEW_REQUIRED'"
+        v-if="data.billing_status === 'REVIEW_REQUIRED'"
         role="status"
         class="warning"
       >
@@ -179,10 +215,10 @@ const positionAgeText = computed(() => {
             <small>更新于 {{ pickup.updated }}</small>
           </dd>
           <dd v-else>暂无接驾时间</dd>
-          <dt>位置更新</dt>
-          <dd v-if="data.position_updated_at && data.position_source">
-            {{ data.position_source === "SIMULATED" ? "模拟位置" : "设备定位" }}
-            ·
+          <dt>行程位置</dt>
+          <dd v-if="data.position_updated_at && data.position">
+            经度 {{ data.position.longitude.toFixed(5) }} · 纬度
+            {{ data.position.latitude.toFixed(5) }}<br />
             {{ positionStale ? "位置已过期（超过 15 秒未更新）" : "位置有效" }}
             · {{ positionAgeText }}<br />{{ time(data.position_updated_at) }}
           </dd>
@@ -205,7 +241,7 @@ const positionAgeText = computed(() => {
       <template v-if="!sample && order">
         <SharePanel :key="order.id" :order-id="order.id" />
         <RouterLink
-          class="link"
+          class="link ticket-link"
           :to="{ path: '/passenger/tickets', query: { order_id: order.id } }"
           >投诉与工单</RouterLink
         >
@@ -275,6 +311,23 @@ const positionAgeText = computed(() => {
   <RouterLink class="link back" :to="back">返回历史行程</RouterLink>
 </template>
 <style scoped>
+.ticket-link {
+  display: block;
+  width: fit-content;
+  margin: 12px 0 6px;
+}
+.payment-dialog {
+  width: min(420px, calc(100% - 32px));
+  max-height: 80dvh;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid #d6e6df;
+  border-radius: 16px;
+  color: inherit;
+}
+.payment-dialog::backdrop {
+  background: #132f2766;
+}
 .columns {
   clear: both;
 }

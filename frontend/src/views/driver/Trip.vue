@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import TripMap from "../../components/TripMap.vue";
 import { useAuth } from "../../stores/auth";
-import { businessTime, etaDisplay } from "../passenger/trip";
+import { businessTime } from "../passenger/trip";
 import { useTrip } from "./useTrip";
 import LiveTrip from "../../components/LiveTrip.vue";
 import TripSupport from "../../components/TripSupport.vue";
@@ -26,15 +25,7 @@ const {
   start,
   end,
 } = useTrip(() => (auth.user?.role === "DRIVER" ? auth.user.id : undefined));
-const service = computed(() => etaDisplay(order.value?.service_eta ?? null));
 const time = (value: string) => businessTime.format(new Date(value));
-const mapReady = computed(
-  () =>
-    !!order.value &&
-    order.value.origin.coord_system === "GCJ02" &&
-    order.value.destination.coord_system === "GCJ02" &&
-    order.value.service_route.polyline.every((p) => p.coord_system === "GCJ02"),
-);
 const actual = computed(() => {
   const o = order.value;
   if (!o) return null;
@@ -85,7 +76,12 @@ const observationSource = computed(() => {
     <template v-else>
       <DriverTracking />
       <div class="panel">
-        <LiveTrip :order="order" driver /><TripSupport :order="order" />
+        <LiveTrip
+          :order="order"
+          driver
+          show-arrival
+          @changed="refresh"
+        /><TripSupport :order="order" />
       </div>
       <section class="panel">
         <div class="row">
@@ -143,30 +139,7 @@ const observationSource = computed(() => {
         <small>时间按北京时间显示。订单号 {{ order.order_no }}</small>
       </section>
       <section class="panel">
-        <h2>接驾与送达路线</h2>
-        <p>
-          {{
-            order.service_route.source === "SELF_DIJKSTRA"
-              ? "自主规划"
-              : "高德参考"
-          }}
-          · {{ order.service_route.distance_m }} 米
-        </p>
-        <TripMap
-          v-if="mapReady"
-          :origin="order.origin"
-          :destination="order.destination"
-          :route="order.service_route.polyline"
-        />
-        <template v-if="service">
-          <div>预计送达 {{ service.arrival }}</div>
-          <small
-            >{{ service.source }} · {{ service.minutes }} 分钟 · 更新于
-            {{ service.updated }}</small
-          >
-        </template>
-        <p v-else>暂无送达时间预测</p>
-        <h3>预估（下单时锁定）</h3>
+        <h2>行程费用</h2>
         <p>预估费用 ¥{{ order.estimated_fare }}</p>
         <h3>实际观测（服务端）</h3>
         <dl>

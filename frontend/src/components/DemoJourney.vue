@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { useJourney } from "../composables/useJourney";
-import TripMap from "./TripMap.vue";
+import LiveTrip from "./LiveTrip.vue";
 const props = defineProps<{ sceneId?: string; orderId: string }>();
 const { data, busy, pending, error, percent, load, send } = useJourney(
   () => props.sceneId,
@@ -136,25 +136,13 @@ const stage = computed(
           6. 确认送达，结束并生成账单
         </button>
       </div>
-      <TripMap
-        v-if="data.route && ['ACCEPTED', 'ARRIVED', 'IN_TRIP'].includes(status)"
-        auto-load
-        :camera-key="`${orderId}:${data.phase}`"
-        :origin="
-          data.phase === 'PICKUP' ? data.order.origin : data.route.polyline[0]
-        "
-        :pickup-only="data.phase === 'PICKUP'"
-        :destination="
-          data.phase === 'PICKUP' ? undefined : data.route.polyline.at(-1)
-        "
-        :route="data.route.polyline"
-        :travelled-paths="
-          data.travelled_path?.length ? [data.travelled_path] : []
-        "
-        :position="data.order.position ?? undefined"
-        :position-stale="
-          !data.updated_at || Date.now() - Date.parse(data.updated_at) > 15000
-        "
+      <LiveTrip
+        v-if="data.phase && ['ACCEPTED', 'ARRIVED', 'IN_TRIP'].includes(status)"
+        :order="data.order"
+        :scenario-id="sceneId"
+        driver
+        show-arrival
+        @changed="load"
       />
       <p v-if="status === 'WAIT_PAYMENT'">
         已送达：实际模拟费用 ¥{{ data.order.actual_fare }}，{{

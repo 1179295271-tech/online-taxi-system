@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from "vue";
+import { onMounted, onUnmounted, ref, watch } from "vue";
 import axios from "axios";
 import { useRouter } from "vue-router";
 import { User, Right } from "@element-plus/icons-vue";
@@ -75,6 +75,22 @@ async function submit() {
     busy.value = false;
   }
 }
+// The local two-window launcher uses the same demo accounts and normal sign-in form.
+onMounted(() => {
+  if (
+    !import.meta.env.DEV ||
+    !auth.demo ||
+    auth.user ||
+    location.hostname !== "127.0.0.1"
+  )
+    return;
+  const role = router.currentRoute.value.query.localDemo;
+  if (role === "passenger" || role === "driver") {
+    fill(role === "passenger" ? 0 : 1);
+    syncCountdown();
+    void submit();
+  }
+});
 </script>
 <template>
   <div class="login-heading">

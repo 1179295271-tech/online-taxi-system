@@ -1822,6 +1822,8 @@
       },
       "EtaMethod": {
         "enum": [
+          "JOURNEY_SPEED",
+          "JOURNEY_TRAFFIC",
           "AMAP",
           "RF",
           "HISTORICAL",
@@ -23296,6 +23298,22 @@
               "pattern": "^[1-9][0-9]{0,19}$",
               "title": "Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scenario_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scenario Id"
             }
           }
         ],

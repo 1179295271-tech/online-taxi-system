@@ -105,8 +105,11 @@ export function useOrderDetail(
         refreshQueued = false;
         if (!document.hidden && !denied.value) {
           if (repeat) void refresh();
-          else if (polling.value && (!stream.connected.value || error.value))
-            timer = setTimeout(refresh, 3000);
+          else if (polling.value)
+            timer = setTimeout(
+              refresh,
+              stream.connected.value && !error.value ? 5000 : 3000,
+            );
         }
       }
     }
@@ -181,7 +184,7 @@ export function useOrderDetail(
   };
   const payment = usePayment(context);
   const review = useReview(context);
-  // 复用 B09 订单订阅组件：连上推送后停止 3 秒轮询，断线回退轮询并重新订阅。
+  // 复用 B09 订单订阅组件：推送即时更新，定时补读位置与遗漏的状态变化。
   const stream = useOrderStream(
     () =>
       order.value && isOrderId(order.value.id) ? order.value.id : undefined,
