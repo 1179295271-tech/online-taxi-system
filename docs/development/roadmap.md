@@ -281,7 +281,7 @@
 - 负责人为D，建议分支为`feature/D04-功能英文名`。
 - 前置任务为D03、C05。
 - 实现内容为实现 arrive/start/end 与 TripObservationService；记录业务开始结束、冻结实际费用、释放司机执行占用。
-- 提供或消费的接口包括`POST /orders/{id}/arrive`、`POST /orders/{id}/start`、`POST /orders/{id}/end`、`GET /orders/{id}/guidance`、`GET /city/scenarios/{id}/journeys/{order_id}`、`POST /city/scenarios/{id}/journey-step`。
+- 提供或消费的接口包括`POST /orders/{id}/arrive`、`POST /orders/{id}/start`、`POST /orders/{id}/end`、`GET /orders/{id}/guidance`、`GET /city/scenarios/{id}/journeys/{order_id}`、`POST /city/scenarios/{id}/journey-step`、`GET /city/driver-orders/{order_id}/journey`、`POST /city/driver-orders/journey-step`。
 - 服务交接为消费 C 观测与资格服务、锁定规则，交 C06/B05。
 - 验收条件为非法状态拒绝；结束重复返回原账单；载客13km32min=27.60；接驾/等候不计；异常观测转核查。
 - 对应需求为FR-09、FR-17、FR-18、FR-28、FR-33。
