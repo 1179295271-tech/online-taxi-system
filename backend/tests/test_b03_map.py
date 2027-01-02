@@ -53,6 +53,7 @@ def provider(monkeypatch):
 @pytest.mark.parametrize(
     ("path", "params"),
     [
+        ("cities", {}),
         ("search", {"keyword": "图书馆"}),
         ("reverse-geocode", point),
         ("reference-driving", trip),
@@ -84,10 +85,59 @@ def test_search(roles, provider):
     assert url.path == "/v5/place/text"
     assert parse_qs(url.query)["key"] == ["only-in-server"]
     assert parse_qs(url.query)["keywords"] == ["北门"]
+    assert parse_qs(url.query)["region"] == ["天津市"]
+    assert parse_qs(url.query)["city_limit"] == ["false"]
     assert "only-in-server" not in result.text
     assert result.headers["cache-control"] == "no-store"
     response.read.return_value = b'{"status":"1","pois":[]}'
     assert client.get(base + "search?keyword=unknown", headers=roles[0]).json()["data"] == []
+
+
+def test_national_search_displays_region(roles, provider):
+    connection, response = provider
+    response.read.return_value = json.dumps(
+        {
+            "status": "1",
+            "pois": [
+                {
+                    "name": "成都东站",
+                    "location": "104.14,30.63",
+                    "pname": "四川省",
+                    "cityname": "成都市",
+                    "adname": "成华区",
+                    "address": [],
+                }
+            ],
+        }
+    ).encode()
+    result = client.get(base + "search", params={"keyword": "成都东站"}, headers=roles[0])
+    assert result.json()["data"][0]["address"] == "四川省成都市成华区"
+    assert "region" not in parse_qs(urlsplit(connection.request.call_args.args[1]).query)
+
+
+def test_city_catalog_uses_administrative_centres(roles, provider):
+    connection, response = provider
+    city = {"name": "石家庄市", "adcode": "130100", "center": "114.5,38.0"}
+    provinces = [
+        {"name": "河北省", "districts": [city]},
+        {
+            "name": "天津市",
+            "adcode": "120000",
+            "center": "117.2,39.1",
+            "districts": [{"name": "天津城区"}],
+        },
+    ]
+    response.read.return_value = json.dumps(
+        {"status": "1", "districts": [{"districts": provinces}]}
+    ).encode()
+    for _ in range(2):
+        data = client.get(base + "cities", headers=roles[0]).json()["data"]
+        assert [(c["name"], c["province"]) for c in data] == [
+            ("石家庄市", "河北省"),
+            ("天津市", "天津市"),
+        ]
+        assert data[0]["longitude"] == 114.5 and data[0]["adcode"] == "130100"
+    assert connection.request.call_count == 1
 
 
 @pytest.mark.parametrize("system", ["WGS84", "GCJ02"])

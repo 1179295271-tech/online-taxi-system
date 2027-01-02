@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from app.core.dependencies import Role, require
 from app.core.http import Result, error_responses, ok
 from app.integrations.amap import service
-from app.integrations.amap.schemas import MapAddress, MapCandidate, MapPoint, ReferenceDriving
+from app.integrations.amap.schemas import MapAddress, MapCandidate, MapCity, MapPoint, ReferenceDriving
 from app.modules.intelligent.schemas import CoordinateSystem, PointDTO
 
 router = APIRouter(
@@ -16,6 +16,11 @@ router = APIRouter(
 )
 Longitude = Annotated[float, Query(ge=-180, le=180, allow_inf_nan=False)]
 Latitude = Annotated[float, Query(ge=-90, le=90, allow_inf_nan=False)]
+
+
+@router.get("/cities", response_model=Result[list[MapCity]], summary="全国出发城市目录")
+def cities(request: Request):
+    return ok(request, service.cities())
 
 
 @router.get("/search", response_model=Result[list[MapCandidate]], summary="高德地点检索")

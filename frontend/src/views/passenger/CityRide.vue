@@ -23,6 +23,8 @@ import { useNearbyVehicles } from "../../composables/nearbyVehicles";
 import ActiveTripNotice from "../../components/ActiveTripNotice.vue";
 import QuoteCard from "./QuoteCard.vue";
 import CouponCenter from "./CouponCenter.vue";
+import RideCityPicker from "./RideCityPicker.vue";
+import type { RideCity } from "./citySearch";
 import CouponList from "./CouponList.vue";
 import { useQuery } from "./useQuery";
 import { useQuote, quoteChange } from "./useQuote";
@@ -54,7 +56,6 @@ function describePlace(place: Types["PlaceDTO"]) {
   );
 }
 const realCenter = ref<Point>({ ...cities[0], coord_system: "GCJ02" });
-const cityInput = ref("");
 const { busy: working, message, run } = useCity(false);
 const busy = computed(() => working.value || realBooking.busy.value);
 const cityName = ref("杭州");
@@ -189,33 +190,25 @@ watch([origin, destination, departure, () => props.reservation], () => {
 const expired = computed(
   () => !offer.value || now.value >= Date.parse(offer.value.expires_at),
 );
-async function create() {
+async function switchCity(city: RideCity) {
   if (unresolved.value || busy.value) return;
-  const name = cityInput.value.trim();
-  if (!name) {
-    message.value = "请输入城市名称";
-    return;
-  }
-  const known = cities.find((c) => c.name === name || c.name + "市" === name);
-  const result = await run(
-    async () => known ?? (await mapPort.search(name, name))[0],
-  );
-  if (!result) {
-    message.value ||= "未找到城市，请输入完整名称";
-    return;
-  }
   realCenter.value = {
-    longitude: result.longitude,
-    latitude: result.latitude,
+    longitude: city.longitude,
+    latitude: city.latitude,
     coord_system: "GCJ02",
   };
-  cityName.value = name;
+  cityName.value = city.name;
   origin.value = destination.value = undefined;
   originText.value = destinationText.value = "";
   focusPlace("起点");
   stage.value = "home";
   showCity.value = false;
   locationStatus.value = "";
+  deviceFix.value = undefined;
+  placeMessage.value = "";
+  mapSelecting.value = false;
+  await nextTick();
+  tripMap.value?.recenter();
 }
 async function locate() {
   if (unresolved.value || busy.value || locating.value) return;
@@ -341,7 +334,7 @@ async function mapPick(point: Point) {
   if (!address?.address)
     placeMessage.value = "已保留选点坐标，暂未取得街道地址，请核对位置。";
 }
-async function search() {
+async function search(nationwide = false) {
   const text = keyword.value.trim();
   if (!text || unresolved.value || busy.value) return;
   clearTimeout(searchTimer);
@@ -350,7 +343,10 @@ async function search() {
   searching.value = true;
   placeMessage.value = "正在搜索真实地址…";
   try {
-    const matches = await mapPort.search(text, cityName.value);
+    const matches = await mapPort.search(
+      text,
+      nationwide ? "" : cityName.value,
+    );
     if (current !== searchSequence || !alive || target !== selecting.value)
       return;
     results.value = matches;
@@ -545,10 +541,7 @@ async function book() {
         <button
           class="city-pill"
           :disabled="busy || unresolved"
-          @click="
-            cityInput = cityName;
-            showCity = !showCity;
-          "
+          @click="showCity = !showCity"
         >
           {{ cityName }} <span>⌄</span></button
         ><span class="nearby-pill"
@@ -607,31 +600,11 @@ async function book() {
         </button>
       </div>
     </div>
-    <div class="city-dialog" v-if="showCity">
-      <h3>选择出发城市</h3>
-      <form @submit.prevent="create()">
-        <input
-          v-model="cityInput"
-          maxlength="40"
-          placeholder="输入城市名称"
-          aria-label="选择城市"
-        /><button class="ride-solid" :disabled="busy">切换城市</button>
-      </form>
-      <div>
-        <button
-          v-for="city in cities"
-          :key="city.name"
-          :disabled="busy"
-          @click="
-            cityInput = city.name;
-            create();
-          "
-        >
-          {{ city.name }}
-        </button>
-      </div>
-      <button class="text-muted" @click="showCity = false">关闭</button>
-    </div>
+    <RideCityPicker
+      v-if="showCity"
+      @select="switchCity"
+      @close="showCity = false"
+    />
     <div class="rider-notice" v-if="message" role="alert">
       {{ message }}<button @click="message = ''">关闭</button>
     </div>
@@ -720,7 +693,7 @@ async function book() {
               :disabled="busy || unresolved"
               @focus="focusPlace('起点')"
               @input="editPlace('起点')"
-              @keydown.enter.prevent="search"
+              @keydown.enter.prevent="search()"
             />
           </label>
           <label :class="{ focused: selecting === '终点' }">
@@ -732,7 +705,7 @@ async function book() {
               :disabled="busy || unresolved"
               @focus="focusPlace('终点')"
               @input="editPlace('终点')"
-              @keydown.enter.prevent="search"
+              @keydown.enter.prevent="search()"
             />
           </label>
         </div>
@@ -745,9 +718,9 @@ async function book() {
           </button>
           <button
             :disabled="busy || searching || !keyword.trim()"
-            @click="search"
+            @click="search(true)"
           >
-            {{ searching ? "正在搜索…" : "搜索地址" }}
+            {{ searching ? "正在搜索…" : "全国搜索" }}
           </button>
           <button
             :disabled="busy || unresolved || !tripMap?.canPick"

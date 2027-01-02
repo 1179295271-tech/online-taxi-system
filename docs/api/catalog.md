@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共116项操作。每项仅一名后端负责人，页面调用方单列。
+共117项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -74,6 +74,7 @@
 | API-064 | `GET /admin/algorithm-runs/{id}` | D | C | [D12](../development/roadmap.md#d12) | 已有能力 | 建议补全 |
 | API-065 | `GET /vehicle-types` | C | B | [C02](../development/roadmap.md#c02) | 已有能力 | 建议补全 |
 | API-066 | `GET /promotions` | C | B | [C08](../development/roadmap.md#c08) | 已有能力 | 建议补全 |
+| API-MAP-CITIES | `GET /map/cities` | B | B | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
 | API-067 | `GET /map/search` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
 | API-068 | `GET /map/reverse-geocode` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
 | API-069 | `GET /map/reference-driving` | B | B、C | [B03](../development/roadmap.md#b03) | 已有能力 | 建议补全 |
@@ -787,11 +788,21 @@
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[C08](../development/roadmap.md#c08)，当前已有能力，来源为建议补全。
 
+### API-MAP-CITIES · 全国出发城市目录
+
+- 操作为`GET /map/cities`，后端负责人B，调用方B。
+- 权限要求为司乘。
+- 请求要点为无。
+- 返回要点为城市名称、所属省级行政区、行政区代码和 GCJ02 中心点。
+- 主要异常为高德服务不可用。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[B03](../development/roadmap.md#b03)，当前已有能力，来源为建议补全。
+
 ### API-067 · 地图地点检索代理
 
 - 操作为`GET /map/search`，后端负责人B，调用方B、C。
 - 权限要求为司乘。
-- 请求要点为keyword/region。
+- 请求要点为keyword/region（优先区域，可留空全国搜索）。
 - 返回要点为地点/坐标系/来源。
 - 主要异常为高德中断/范围。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。

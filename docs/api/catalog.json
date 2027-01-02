@@ -1282,6 +1282,23 @@
       "expected_version": false
     },
     {
+      "id": "API-MAP-CITIES",
+      "method": "GET",
+      "path": "/map/cities",
+      "title": "全国出发城市目录",
+      "backend_owner": "B",
+      "consumers": ["B"],
+      "task": "B03",
+      "auth": "司乘",
+      "request": "无",
+      "response": "城市名称、所属省级行政区、行政区代码和 GCJ02 中心点",
+      "errors": "高德服务不可用",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
       "id": "API-067",
       "method": "GET",
       "path": "/map/search",
@@ -1293,7 +1310,7 @@
       ],
       "task": "B03",
       "auth": "司乘",
-      "request": "keyword/region",
+      "request": "keyword/region（优先区域，可留空全国搜索）",
       "response": "地点/坐标系/来源",
       "errors": "高德中断/范围",
       "source": "proposed",

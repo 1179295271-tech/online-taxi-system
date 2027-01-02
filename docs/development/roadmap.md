@@ -175,7 +175,7 @@
 - 负责人为B，建议分支为`feature/B03-功能英文名`。
 - 前置任务为B01、D02、C02。
 - 实现内容为封装 MapPort，接入高德定位/搜索/参考导航、本地预设回退；显示车型、送达路线、时长和费用，报价变化要求确认。
-- 提供或消费的接口包括`GET /map/search`、`GET /map/reverse-geocode`、`GET /map/reference-driving`、`GET /map/static-map`、`GET /map/coordinates`、`GET /vehicle-types`、`POST /quotes`。
+- 提供或消费的接口包括`GET /map/cities`、`GET /map/search`、`GET /map/reverse-geocode`、`GET /map/reference-driving`、`GET /map/static-map`、`GET /map/coordinates`、`GET /vehicle-types`、`POST /quotes`。
 - 服务交接为调用 D POST /quotes 与 C 公开车型，Web服务密钥后端保存；C06复用地图。
 - 验收条件为拒绝定位可选点；超区/无路提示；同一坐标系；来源明确；不把 /demo/route 当可建单报价。
 - 对应需求为FR-04、FR-32、FR-33。
