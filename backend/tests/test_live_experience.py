@@ -260,6 +260,21 @@ def test_active_order_recovery_and_authorization(people):
     assert client.get(path, headers=people["DRIVER"]).status_code == 403
 
 
+def test_active_order_prefers_onboard_trip_to_newer_dispatch(people):
+    from test_d06_scheduling import reservation
+
+    onboard = accepted(people)
+    later = reservation(people, datetime.now(UTC) + timedelta(days=1))
+    assert later.status_code == 201, later.text
+    with SessionLocal.begin() as db:
+        db.get(RideOrder, int(onboard["id"])).status = "IN_TRIP"
+        db.get(RideOrder, int(later.json()["data"]["id"])).status = "DISPATCHING"
+    location(people, onboard)
+    active = client.get(API + "/me/active-order", params={"mode": "ALL"}, headers=people["PASSENGER"])
+    assert active.json()["data"]["id"] == onboard["id"]
+    assert active.json()["data"]["position"]["longitude"] == 117.1
+
+
 def test_admin_monitor_map_is_a_separate_authorized_surface(people, monkeypatch):
     monkeypatch.setattr(amap, "static_map", lambda *args: (b"image-data", "image/png"))
     params = {"longitude": 117.1, "latitude": 39.1, "coord_system": "GCJ02", "zoom": 15}

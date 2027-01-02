@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
 import { get, type Types } from "../api/http";
+const emit = defineEmits<{ snapshot: [order: Types["OrderDTO"] | null] }>();
 const current = ref<Types["OrderDTO"] | null>(),
   failed = ref(false);
 let alive = true,
@@ -16,13 +17,19 @@ async function load() {
     });
     if (alive) {
       current.value = result;
+      emit("snapshot", result);
       failed.value = false;
     }
   } catch {
     if (alive) failed.value = true;
   } finally {
     busy = false;
-    if (alive) timer = setTimeout(() => void load(), 12000);
+    if (alive && !document.hidden) {
+      const tracking = ["ACCEPTED", "ARRIVED", "IN_TRIP"].includes(
+        current.value?.status ?? "",
+      );
+      timer = setTimeout(() => void load(), tracking ? 3000 : 12000);
+    }
   }
 }
 const visible = () => {
@@ -35,6 +42,7 @@ onMounted(() => {
 });
 onUnmounted(() => {
   alive = false;
+  emit("snapshot", null);
   clearTimeout(timer);
   document.removeEventListener("visibilitychange", visible);
 });

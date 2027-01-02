@@ -78,7 +78,7 @@ def active_order(
             RideOrder.passenger_id == user.account.id,
             RideOrder.status.not_in(("SCHEDULED", "COMPLETED", "CANCELLED")),
         )
-        .order_by(RideOrder.id.desc())
+        .order_by((RideOrder.status == "IN_TRIP").desc(), RideOrder.id.desc())
         .limit(1)
     )
     return ok(request, order_dto(db, row) if row else None)

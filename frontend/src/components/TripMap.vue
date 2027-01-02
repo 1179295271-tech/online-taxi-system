@@ -32,6 +32,7 @@ const props = defineProps<{
   wide?: boolean;
   position?: Point;
   positionStale?: boolean;
+  onboardPassenger?: boolean;
   cameraKey?: string;
   followVehicle?: boolean;
   cityCenter?: Point;
@@ -548,9 +549,15 @@ const streetPins = computed(() =>
         class="live-driver"
         :class="{ stale: positionStale }"
         role="img"
-        :aria-label="positionStale ? '司机位置已过期' : '司机当前位置'"
+        :aria-label="
+          onboardPassenger
+            ? '我的乘车位置' + (positionStale ? '（已过期）' : '')
+            : positionStale
+              ? '司机位置已过期'
+              : '司机当前位置'
+        "
       >
-        车
+        {{ onboardPassenger ? "我" : "车" }}
       </div>
     </MapVehicle>
     <div class="map-controls" @pointerdown.stop @click.stop>

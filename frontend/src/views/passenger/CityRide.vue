@@ -11,7 +11,12 @@ import CarIcon from "../../components/CarIcon.vue";
 import { vehicleTypes } from "../../api/passenger";
 import { samePoint } from "../../components/mapGeometry";
 import { loadCityQuotes, rideQuote } from "./cityQuotes";
-import { businessTime, etaDisplay, reservationMessage } from "./trip";
+import {
+  businessTime,
+  etaDisplay,
+  positionFreshness,
+  reservationMessage,
+} from "./trip";
 import { currentLocation, UnconvertedLocation } from "./currentLocation";
 import { passengerNavigationHidden } from "../../composables/passengerNavigation";
 import {
@@ -169,8 +174,25 @@ const pendingBooking = ref(restoreSceneBooking());
 const unresolved = computed(
   () => !!pendingBooking.value || !!realBooking.pending.value,
 );
-const nearby = useNearbyVehicles(
-  () => origin.value ?? (citySelected.value ? realCenter.value : undefined),
+const activeTrip = ref<Types["OrderDTO"] | null>(null);
+const riding = computed(() =>
+  stage.value === "home" &&
+  !mapSelecting.value &&
+  activeTrip.value?.status === "IN_TRIP"
+    ? activeTrip.value
+    : undefined,
+);
+const riderPosition = computed(() => {
+  const position = riding.value?.position;
+  return position?.coord_system === "GCJ02" ? position : undefined;
+});
+const riderFix = computed(() =>
+  positionFreshness(riderPosition.value?.collected_at, now.value),
+);
+const nearby = useNearbyVehicles(() =>
+  riding.value
+    ? undefined
+    : (origin.value ?? (citySelected.value ? realCenter.value : undefined)),
 );
 const experienceCar = computed(() =>
   nearby.data.value?.experience?.find((car) => car.paired),
@@ -598,7 +620,9 @@ async function book() {
   >
     <div class="rider-map-area">
       <div class="map-city-row">
+        <span v-if="riding" class="city-pill">行程中</span>
         <button
+          v-else
           class="city-pill"
           :disabled="busy || unresolved"
           @click="showCity = !showCity"
@@ -607,18 +631,41 @@ async function book() {
         ><span class="nearby-pill"
           ><i></i
           >{{
-            !origin
-              ? "选定起点后查看附近车辆"
-              : nearby.error.value ||
-                (nearby.data.value
-                  ? "附近空闲车辆 · " + nearby.vehicles.value.length + " 辆"
-                  : "正在查询附近车辆…")
+            riding
+              ? !riderFix
+                ? "等待车辆定位"
+                : riderFix.stale
+                  ? "乘车位置待更新"
+                  : "我的乘车位置"
+              : !origin
+                ? "选定起点后查看附近车辆"
+                : nearby.error.value ||
+                  (nearby.data.value
+                    ? "附近空闲车辆 · " + nearby.vehicles.value.length + " 辆"
+                    : "正在查询附近车辆…")
           }}</span
         >
       </div>
       <Teleport :to="mapDialog ?? 'body'" :disabled="!mapExpanded">
         <div class="rider-map">
           <TripMap
+            v-if="riding"
+            :key="riding.id"
+            immersive
+            wide
+            auto-load
+            follow-vehicle
+            :camera-key="'passenger-trip-' + riding.id"
+            :origin="riding.origin"
+            :destination="riding.destination"
+            :route="riding.service_route.polyline"
+            :position="riderPosition"
+            :position-stale="!riderFix || riderFix.stale"
+            onboard-passenger
+            @inspect="expandMap"
+          />
+          <TripMap
+            v-else
             ref="tripMap"
             immersive
             :wide="stage === 'home'"
@@ -646,7 +693,7 @@ async function book() {
       >
         <FullScreen />展开地图
       </button>
-      <div class="map-action-stack">
+      <div v-if="!riding" class="map-action-stack">
         <button
           title="定位我的上车点"
           aria-label="定位我的上车点"
@@ -656,7 +703,15 @@ async function book() {
           <Aim />
         </button>
       </div>
-      <span class="map-data-note">{{
+      <span v-if="riding" class="map-data-note">{{
+        riderPosition
+          ? (riderPosition.source === "SIMULATED" ? "体验车辆" : "行程车辆") +
+            " · " +
+            businessTime.format(new Date(riderPosition.collected_at)) +
+            " 更新"
+          : "等待行程车辆上报位置"
+      }}</span>
+      <span v-else class="map-data-note">{{
         nearby.data.value?.experience
           ? "附近车辆为本机道路演示"
           : "附近车辆显示近似位置"
@@ -927,7 +982,7 @@ async function book() {
           查看车型和优惠价
         </button>
         <template v-if="stage === 'home'">
-          <ActiveTripNotice />
+          <ActiveTripNotice @snapshot="activeTrip = $event" />
           <div class="home-shortcuts">
             <button
               :disabled="busy || unresolved"
