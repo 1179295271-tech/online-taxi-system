@@ -52,13 +52,18 @@ def login(db: Session, credentials: Credentials, peer: str = "unknown") -> Sessi
     if not password_valid or account.status != "ACTIVE":
         raise BusinessError(401, "INVALID_CREDENTIALS", "手机号或密码错误")
     token = secrets.token_urlsafe(32)
-    expires = utcnow() + timedelta(minutes=settings.session_minutes)
+    issued_at = utcnow()
+    expires = issued_at + timedelta(minutes=settings.session_minutes)
     # Atomic issuance also checks for a concurrent disable, phone or credential change.
     issued = db.execute(
         insert(AuthSession.__table__).from_select(
-            ["account_id", "session_version", "token_digest", "expires_at"],
+            ["account_id", "session_version", "token_digest", "expires_at", "created_at"],
             select(
-                UserAccount.id, UserAccount.session_version, literal(digest(token)), literal(expires)
+                UserAccount.id,
+                UserAccount.session_version,
+                literal(digest(token)),
+                literal(expires),
+                literal(issued_at),
             ).where(
                 UserAccount.id == account.id,
                 UserAccount.phone == credentials.phone,

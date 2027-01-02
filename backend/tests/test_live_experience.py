@@ -260,6 +260,28 @@ def test_active_order_recovery_and_authorization(people):
     assert client.get(path, headers=people["DRIVER"]).status_code == 403
 
 
+def test_latest_dropoff_uses_final_destination_only_after_arrival_this_session(people):
+    path = API + "/me/latest-dropoff"
+    order = accepted(people)
+    headers = people["PASSENGER"]
+    assert client.get(path, headers=headers).json()["data"] is None
+    assert client.get(path, headers=people["DRIVER"]).status_code == 403
+    with SessionLocal.begin() as db:
+        row = db.get(RideOrder, int(order["id"]))
+        row.status = "WAIT_PAYMENT"
+        row.ended_at = datetime.now(UTC).replace(tzinfo=None)
+        row.destination_change_json = {"destination": order["origin"], "route": order["service_route"]}
+    expected = {"order_id": order["id"], "place": order["origin"]}
+    assert client.get(path, headers=headers).json()["data"] == expected
+    assert client.get(path, headers=people["OTHER"]).json()["data"] is None
+    with SessionLocal.begin() as db:
+        db.get(RideOrder, int(order["id"])).status = "COMPLETED"
+    assert client.get(path, headers=headers).json()["data"] == expected
+    with SessionLocal.begin() as db:
+        db.get(RideOrder, int(order["id"])).ended_at -= timedelta(days=1)
+    assert client.get(path, headers=headers).json()["data"] is None
+
+
 def test_active_order_prefers_onboard_trip_to_newer_dispatch(people):
     from test_d06_scheduling import reservation
 

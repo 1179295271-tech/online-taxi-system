@@ -1873,6 +1873,23 @@
       "expected_version": false
     },
     {
+      "id": "API-TRIP-DROPOFF",
+      "method": "GET",
+      "path": "/me/latest-dropoff",
+      "title": "获取本次登录后最后一次下车的位置",
+      "backend_owner": "D",
+      "consumers": ["B"],
+      "task": "D04",
+      "auth": "仅本人乘客会话",
+      "request": "无",
+      "response": "PassengerDropoff | null",
+      "errors": "401/403",
+      "source": "proposed",
+      "status": "implemented",
+      "idempotency": false,
+      "expected_version": false
+    },
+    {
       "id": "API-LIVE-02",
       "method": "POST",
       "path": "/quotes/driving",

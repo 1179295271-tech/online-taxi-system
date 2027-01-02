@@ -16,6 +16,8 @@ export const sendMessage = (id: string, content: string, key: string) =>
     key,
   );
 export const savedPlaces = () => get<Types["SavedPlaceDTO"][]>("/me/places");
+export const latestDropoff = () =>
+  get<Types["PassengerDropoff"] | null>("/me/latest-dropoff");
 export const savePlace = (body: Types["SavedPlaceInput"]) =>
   post<Types["SavedPlaceDTO"]>("/me/places", body);
 export const deletePlace = (id: string) =>

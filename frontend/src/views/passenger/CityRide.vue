@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { isAxiosError } from "axios";
-import { cityApi, cities } from "../../api/city";
+import { cityApi } from "../../api/city";
+import { latestDropoff } from "../../api/experience";
 import { useCity } from "../../composables/useCity";
 import { mapPort } from "../../api/map";
 import { useAuth } from "../../stores/auth";
@@ -17,7 +18,11 @@ import {
   positionFreshness,
   reservationMessage,
 } from "./trip";
-import { currentLocation, UnconvertedLocation } from "./currentLocation";
+import {
+  addressCity,
+  currentLocation,
+  UnconvertedLocation,
+} from "./currentLocation";
 import { passengerNavigationHidden } from "../../composables/passengerNavigation";
 import {
   ArrowLeft,
@@ -69,10 +74,13 @@ function describePlace(place: Types["PlaceDTO"]) {
     place.latitude.toFixed(5)
   );
 }
-const realCenter = ref<Point>({ ...cities[0], coord_system: "GCJ02" });
+const realCenter = ref<Point>();
 const { busy: working, message, run } = useCity(false);
 const busy = computed(() => working.value || realBooking.busy.value);
-const cityName = ref("杭州");
+const cityName = ref("");
+const cityLabel = computed(
+  () => cityName.value || (locating.value ? "定位中" : "选择城市"),
+);
 const stage = ref<"home" | "places" | "cars">("home");
 const showCity = ref(false);
 const locationStatus = ref("");
@@ -107,7 +115,7 @@ let clock: ReturnType<typeof setInterval>;
 onMounted(() => {
   if (typeof route.query.repeat === "string")
     void restoreRide(route.query.repeat, route.query.direction === "return");
-  else void locate(true);
+  else void restorePickup(true);
   window.addEventListener("pageshow", restoreLocation);
   clock = setInterval(() => (now.value = Date.now()), 1000);
 });
@@ -128,7 +136,6 @@ async function restoreRide(id: string, reverse: boolean) {
     const end = reverse ? previous.origin : previous.destination;
     pick(start, "起点", "历史行程");
     pick(end, "终点", "历史行程");
-    realCenter.value = start;
     stage.value = "places";
     placeMessage.value = "已带入历史地点，请核对后获取本次报价。";
     await router.replace({ path: route.path });
@@ -137,7 +144,7 @@ async function restoreRide(id: string, reverse: boolean) {
   }
 }
 function restoreLocation(event: PageTransitionEvent) {
-  if (event.persisted) void locate(true);
+  if (event.persisted) void restorePickup(!origin.value);
 }
 onUnmounted(() => {
   clearInterval(clock);
@@ -205,13 +212,45 @@ const unresolved = computed(
   () => !!pendingBooking.value || !!realBooking.pending.value,
 );
 const activeTrip = ref<Types["OrderDTO"] | null>(null);
-let locateAfterTrip = false;
+let lastDropoffId = "";
+let lookupSequence = 0;
+async function restorePickup(useDevice: boolean) {
+  const lookup = ++lookupSequence;
+  const revision = pickupRevision;
+  const dropoff = await latestDropoff().catch(() => undefined);
+  if (
+    !alive ||
+    lookup !== lookupSequence ||
+    revision !== pickupRevision ||
+    unresolved.value ||
+    busy.value
+  )
+    return;
+  if (!dropoff) {
+    if (useDevice || (!origin.value && !route.query.repeat)) await locate(true);
+    return;
+  }
+  if (dropoff.order_id === lastDropoffId) return;
+  lastDropoffId = dropoff.order_id;
+  pickupRevision++;
+  const place = { ...dropoff.place, node_id: null };
+  origin.value = place;
+  if (samePoint(place, destination.value)) destination.value = undefined;
+  placeDetails.set(placeKey(place), "上次下车点");
+  locationStatus.value = "已使用上次下车点作为上车位置。";
+  deviceFix.value = undefined;
+  void setPickupCity(place);
+  await nextTick();
+  tripMap.value?.recenter();
+}
 function receiveTrip(next: Types["OrderDTO"] | null) {
   const previous = activeTrip.value;
   activeTrip.value = next;
-  if (previous?.status === "IN_TRIP" && next?.status !== "IN_TRIP") {
-    if (locating.value) locateAfterTrip = true;
-    else void locate(true);
+  if (
+    (next?.status === "WAIT_PAYMENT" && next.id !== lastDropoffId) ||
+    (previous && previous.id !== next?.id)
+  ) {
+    void restorePickup(false);
   }
 }
 const riding = computed(() =>
@@ -310,6 +349,7 @@ async function switchCity(city: RideCity) {
 async function locate(automatic = false) {
   if (locating.value || (!automatic && (unresolved.value || busy.value)))
     return;
+  if (!automatic) pickupRevision++;
   const initialPickup = pickupRevision;
   const current = ++pointSequence;
   locating.value = true;
@@ -323,7 +363,7 @@ async function locate(automatic = false) {
       (!automatic && current !== pointSequence)
     )
       return;
-    cityName.value = located.city || "当前位置";
+    cityName.value = located.city || "";
     realCenter.value = located.point;
     const place = { ...located.point, name: located.name, node_id: null };
     if (!unresolved.value && !busy.value) {
@@ -335,7 +375,13 @@ async function locate(automatic = false) {
         );
         origin.value = place;
       } else {
-        pick(place, "起点", "设备定位", new Date(located.collectedAt));
+        pick(
+          place,
+          "起点",
+          "设备定位",
+          new Date(located.collectedAt),
+          located.city,
+        );
       }
     }
     locationStatus.value =
@@ -354,10 +400,6 @@ async function locate(automatic = false) {
       locating.value = false;
       if (locationStatus.value === "正在获取设备位置…")
         locationStatus.value = "";
-      if (locateAfterTrip) {
-        locateAfterTrip = false;
-        void locate(true);
-      }
     }
   }
 }
@@ -383,11 +425,22 @@ function editPlace(target: "起点" | "终点") {
   placeMessage.value = "请从搜索结果确认地址";
   searchTimer = setTimeout(() => void search(), 350);
 }
+async function setPickupCity(place: Types["PlaceDTO"], knownCity?: string) {
+  realCenter.value = place;
+  const center = realCenter.value;
+  cityName.value = knownCity || "";
+  if (knownCity) return;
+  const address = await mapPort.reverse_geocode(place).catch(() => undefined);
+  if (alive && realCenter.value === center) {
+    cityName.value = addressCity(address?.address) || "";
+  }
+}
 function pick(
-  p: Types["PlaceDTO"],
+  p: Types["PlaceDTO"] & { address?: string | null },
   target = selecting.value,
   source = "高德地址",
   collected = new Date(),
+  knownCity?: string,
 ) {
   if (unresolved.value) return;
   const place = {
@@ -405,6 +458,7 @@ function pick(
   if (target === "起点") {
     pickupRevision++;
     origin.value = place;
+    void setPickupCity(place, knownCity ?? addressCity(p.address));
     originText.value = place.name;
     selecting.value = "终点";
   } else {
@@ -425,6 +479,7 @@ function swapPlaces() {
   const previous = origin.value;
   origin.value = destination.value;
   destination.value = previous;
+  if (origin.value) void setPickupCity(origin.value);
   searchSequence++;
   pointSequence++;
   clearTimeout(searchTimer);
@@ -433,7 +488,7 @@ function swapPlaces() {
   placeMessage.value = "起终点已交换，请重新确认路线和价格";
 }
 function useSaved(p: Types["PlaceDTO"], city: string) {
-  pick(p, selecting.value, "常用地址");
+  pick(p, selecting.value, "常用地址", new Date(), city);
   if (city !== cityName.value) {
     placeMessage.value =
       "该地址位于" + city + "，请核对上车城市；跨城终点可直接使用。";
@@ -450,7 +505,13 @@ async function mapPick(point: Point) {
   const name =
     address?.address?.slice(0, 100) ||
     `地图选点 ${point.longitude.toFixed(5)}, ${point.latitude.toFixed(5)}`;
-  pick({ ...point, name, node_id: null }, target, "地图选点");
+  pick(
+    { ...point, name, node_id: null },
+    target,
+    "地图选点",
+    new Date(),
+    addressCity(address?.address),
+  );
   if (!address?.address)
     placeMessage.value = "已保留选点坐标，暂未取得街道地址，请核对位置。";
 }
@@ -671,7 +732,7 @@ async function book() {
           :disabled="busy || unresolved"
           @click="showCity = !showCity"
         >
-          {{ cityName }} <span>⌄</span></button
+          {{ cityLabel }} <span>⌄</span></button
         ><span class="nearby-pill"
           ><i></i
           >{{
@@ -719,8 +780,8 @@ async function book() {
             :drivers="nearby.vehicles.value"
             :reference="reference.data.value?.polyline"
             :city-center="realCenter"
-            :city-label="cityName"
-            auto-load
+            :city-label="cityLabel"
+            :auto-load="!!realCenter || !!origin || !!destination"
             :selecting="mapSelecting ? selecting : undefined"
             @pick="pick"
             @point="mapPick"
@@ -837,7 +898,7 @@ async function book() {
             <ArrowLeft />返回
           </button>
           <h2>你要去哪里</h2>
-          <span>{{ cityName }}</span>
+          <span>{{ cityLabel }}</span>
         </div>
       </template>
       <template v-if="stage !== 'cars'">

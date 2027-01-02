@@ -219,6 +219,10 @@ def test_pause_resume_and_bill_only_distance_driven(demo):
     bill = step(demo, "END", key=key, body=body)["order"]
     assert bill["status"] == "WAIT_PAYMENT" and bill["billing_status"] == "FROZEN"
     assert bill["actual_distance_m"] == pytest.approx(stopped["travelled_m"])
+    result = client.get(API + "/me/latest-dropoff", headers=demo[0]["PASSENGER"]).json()["data"]
+    assert result["order_id"] == stopped["order"]["id"]
+    for coord in ("longitude", "latitude"):
+        assert result["place"][coord] == stopped["travelled_path"][-1][coord]
     assert step(demo, "END", key=key, body=body)["order"] == bill
     step(demo, "MOVE", status=409)
 

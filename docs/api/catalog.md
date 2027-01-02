@@ -4,7 +4,7 @@
 
 除/internal/events外，路径均相对/api/v1。WS为WebSocket。建议补全项由对应负责人在第一轮契约确认。部分实现表示路径已有但完整规则或返回还需扩展。
 
-共119项操作。每项仅一名后端负责人，页面调用方单列。
+共120项操作。每项仅一名后端负责人，页面调用方单列。
 
 | 编号 | 操作 | 后端 | 调用方 | 交付任务 | 状态 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -104,6 +104,7 @@
 | API-CITY-11 | `POST /city/scenarios/{id}/automatic` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
 | API-CITY-12 | `POST /city/scenarios/{id}/preference` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
 | API-LIVE-01 | `GET /me/active-order` | D | B、C | [D03](../development/roadmap.md#d03) | 已有能力 | 建议补全 |
+| API-TRIP-DROPOFF | `GET /me/latest-dropoff` | D | B | [D04](../development/roadmap.md#d04) | 已有能力 | 建议补全 |
 | API-LIVE-02 | `POST /quotes/driving` | D | B、C | [D02](../development/roadmap.md#d02) | 已有能力 | 建议补全 |
 | API-LIVE-03 | `GET /drivers/me/dispatch-preference` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
 | API-LIVE-04 | `POST /drivers/me/dispatch-preference` | D | B、C | [D09](../development/roadmap.md#d09) | 已有能力 | 建议补全 |
@@ -1089,6 +1090,16 @@
 - 主要异常为401/403/404/409/422/429/503，按接口适用。
 - 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
 - 交付任务[D03](../development/roadmap.md#d03)，当前已有能力，来源为建议补全。
+
+### API-TRIP-DROPOFF · 获取本次登录后最后一次下车的位置
+
+- 操作为`GET /me/latest-dropoff`，后端负责人D，调用方B。
+- 权限要求为仅本人乘客会话。
+- 请求要点为无。
+- 返回要点为PassengerDropoff | null。
+- 主要异常为401/403。
+- 幂等键按业务契约；只读不需要，expected_version未统一要求，审核版本等以该操作契约为准。
+- 交付任务[D04](../development/roadmap.md#d04)，当前已有能力，来源为建议补全。
 
 ### API-LIVE-02 · 高德道路报价（本机配对账号使用独立体验车队）
 
