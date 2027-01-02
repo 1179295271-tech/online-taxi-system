@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 import type { Types } from "../../api/http";
 import { driverInfo, driverWorkspace, hall, setOnline } from "../../api/driver";
 import { acceptOrder, rejectOffer } from "../../api/order";
+import { cityApi } from "../../api/city";
 import TripMap from "../../components/TripMap.vue";
 import DriverTracking from "../../components/DriverTracking.vue";
 import { useAuth } from "../../stores/auth";
@@ -29,11 +30,20 @@ const pairedMember = computed(
     !!workspace.value?.scenario_id &&
     workspace.value.scenario_id === workspace.value.experience_scene_id,
 );
+const showWorkbench = computed(
+  () => !workspace.value?.scenario_id || pairedMember.value,
+);
+const mapPosition = computed(() => {
+  const position = workspace.value?.position;
+  return position?.source === (pairedMember.value ? "SIMULATED" : "REAL")
+    ? position
+    : undefined;
+});
 const showHall = computed(
   () =>
     !!info.value &&
     !!workspace.value &&
-    (!workspace.value.scenario_id || pairedMember.value) &&
+    showWorkbench.value &&
     (info.value.online || !!workspace.value.experience_scene_id) &&
     !workspace.value.active_order &&
     !info.value.pending_offer &&
@@ -146,11 +156,13 @@ async function toggle() {
   busy.value = true;
   message.value = "";
   try {
-    await setOnline(
-      info.value.online
-        ? { online: false }
-        : { online: true, vehicle_id: vehicle.value },
-    );
+    if (pairedMember.value) await cityApi.leave();
+    else
+      await setOnline(
+        info.value.online
+          ? { online: false }
+          : { online: true, vehicle_id: vehicle.value },
+      );
     await load();
   } catch {
     /* shown by interceptor */
@@ -279,9 +291,7 @@ onUnmounted(() => clearInterval(timer));
         </section>
         <section
           v-if="
-            !workspace?.active_order &&
-            !info?.pending_offer &&
-            (!workspace?.scenario_id || pairedMember)
+            !workspace?.active_order && !info?.pending_offer && showWorkbench
           "
           class="desk-card hall"
         >
@@ -332,28 +342,29 @@ onUnmounted(() => clearInterval(timer));
             >
           </div>
         </section>
-        <section v-if="!workspace?.scenario_id" class="desk-card map-card">
+        <section v-if="showWorkbench" class="desk-card map-card">
           <div class="card-title">
             <h2><MapLocation aria-hidden="true" />附近订单地图</h2>
-            <small
+            <small v-if="pairedMember">体验车队位置</small>
+            <small v-else
               >服务半径
               {{ ((workspace?.radius_m ?? 5000) / 1000).toFixed(1) }}
               公里</small
             >
           </div>
           <TripMap
-            v-if="workspace?.position?.source === 'REAL'"
+            v-if="mapPosition"
             auto-load
             follow-vehicle
-            camera-key="real-driver"
-            :origin="workspace.position"
-            :position="workspace.position"
+            :camera-key="pairedMember ? 'experience-driver' : 'real-driver'"
+            :city-center="mapPosition"
+            :position="mapPosition"
             :position-stale="
-              Date.now() - Date.parse(workspace.position.collected_at) > 15000
+              Date.now() - Date.parse(mapPosition.collected_at) > 15000
             "
             :stops="
               (board?.items ?? [])
-                .filter((o) => !o.paired_experience)
+                .filter((o) => !!o.paired_experience === pairedMember)
                 .map((o) => ({
                   ...o.origin,
                   node_id: null,
@@ -363,18 +374,32 @@ onUnmounted(() => clearInterval(timer));
             "
           />
           <p v-else class="map-empty">
-            出车并开启设备定位后，可查看附近的上车点。
+            {{
+              pairedMember
+                ? "等待体验车辆位置更新。"
+                : "出车并开启设备定位后，可查看附近的上车点。"
+            }}
           </p>
           <DriverTracking
-            v-if="workspace && !workspace.active_order?.driver_simulation"
+            v-if="
+              workspace &&
+              !workspace.scenario_id &&
+              !workspace.active_order?.driver_simulation
+            "
           />
         </section>
       </div>
       <aside class="stack">
-        <section v-if="!workspace?.scenario_id && info" class="shift">
+        <section v-if="showWorkbench && info" class="shift">
           <div class="card-title">
             <h2>
-              {{ workspace?.experience_scene_id ? "常规出车状态" : "出车状态" }}
+              {{
+                pairedMember
+                  ? "体验出车状态"
+                  : workspace?.experience_scene_id
+                    ? "常规出车状态"
+                    : "出车状态"
+              }}
             </h2>
             <Van aria-hidden="true" />
           </div>
@@ -400,21 +425,33 @@ onUnmounted(() => clearInterval(timer));
           <button
             class="shift-button"
             :disabled="
-              busy || !!info.pending_offer || (!info.online && !vehicle)
+              busy ||
+              !!info.pending_offer ||
+              (pairedMember
+                ? !!workspace?.active_order
+                : !info.online && !vehicle)
             "
             @click="toggle"
           >
-            {{ info.online ? "收车" : "出车" }}
+            {{
+              pairedMember ? "退出体验并收车" : info.online ? "收车" : "出车"
+            }}
           </button>
         </section>
-        <section v-if="!workspace?.scenario_id" class="desk-card">
+        <section v-if="showWorkbench" class="desk-card">
           <h2>接单方式</h2>
-          <div role="group" aria-label="常规接单方式" class="modes">
+          <div
+            role="group"
+            :aria-label="pairedMember ? '体验接单方式' : '常规接单方式'"
+            class="modes"
+          >
             <button
               v-for="(label, mode) in modeLabels"
               :key="mode"
-              :disabled="busy || !preference"
-              :aria-pressed="preference === mode"
+              :disabled="pairedMember || busy || !preference"
+              :aria-pressed="
+                pairedMember ? mode === 'HALL' : preference === mode
+              "
               @click="changePreference(mode)"
             >
               {{ label }}
@@ -433,7 +470,7 @@ onUnmounted(() => clearInterval(timer));
           ><RouterLink v-else-if="auth.demo" to="/driver/simulation"
             >历史模拟场景</RouterLink
           >
-          <details v-if="info && !workspace?.scenario_id">
+          <details v-if="info && showWorkbench">
             <summary>我的车辆</summary>
             <p v-for="v in info.vehicles" :key="v.id">{{ v.plate_no }}</p>
             <p v-if="!info.vehicles.length">暂无启用车辆</p>
