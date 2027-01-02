@@ -327,14 +327,21 @@ function pick(event: MouseEvent) {
   }
   if ((!image.value && (!props.drivers || props.cityLabel)) || !props.selecting)
     return;
-  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  emit(
-    "point",
-    view.value.point(
-      (size.value.width * (event.clientX - box.left)) / box.width,
-      (size.value.height * (event.clientY - box.top)) / box.height,
-    ),
-  );
+  const { x, y } = local(event);
+  const point = view.value.point(x, y);
+  // 缓存底图平移后可能只覆盖部分窗口，空白区域没有可供乘客核对的地点。
+  if (image.value && loadedFrame.value) {
+    const frame = loadedFrame.value;
+    const pixel = frame.pixel(point);
+    if (
+      pixel.x < 0 ||
+      pixel.y < 0 ||
+      pixel.x >= frame.width ||
+      pixel.y >= frame.height
+    )
+      return;
+  }
+  emit("point", point);
 }
 const pins = computed(() =>
   (props.immersive
@@ -407,7 +414,11 @@ const streetPins = computed(() =>
       alt="高德地图"
       @error="fallback"
     />
-    <svg :viewBox="`0 0 ${size.width} ${size.height}`" aria-hidden="true">
+    <svg
+      :viewBox="`0 0 ${size.width} ${size.height}`"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
       <g v-if="!image && !cityLabel">
         <defs>
           <pattern

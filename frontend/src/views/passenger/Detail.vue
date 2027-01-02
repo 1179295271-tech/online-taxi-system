@@ -49,6 +49,16 @@ const {
   () => (auth.user?.role === "PASSENGER" ? auth.user.id : undefined),
 );
 const data = computed(() => (sample.value ? sampleOrder : order.value));
+const cancelForm = ref<HTMLFormElement>();
+watch(
+  cancelForm,
+  (form) => {
+    if (!form) return;
+    form.querySelector("textarea")?.focus({ preventScroll: true });
+    form.scrollIntoView({ block: "nearest" });
+  },
+  { flush: "post" },
+);
 const billDialog = ref<HTMLDialogElement>();
 const billOpen = ref(false);
 watch(
@@ -246,8 +256,26 @@ const positionAgeText = computed(() => {
           >投诉与工单</RouterLink
         >
       </template>
+      <small
+        >计价规则 {{ data.pricing_rule_id }} · 报价编号
+        {{ data.quote_id }}</small
+      >
+      <template v-if="data.status_history?.length">
+        <h3>行程记录</h3>
+        <ol>
+          <li
+            v-for="(entry, index) in data.status_history"
+            :key="index"
+            class="row"
+          >
+            <span>{{ orderLabels[entry.to_status] }}</span>
+            <small>{{ time(entry.occurred_at) }}</small>
+          </li>
+        </ol>
+      </template>
+      <small>时间按北京时间显示。</small>
       <p v-if="notice" role="alert" class="warning">{{ notice }}</p>
-      <template v-if="canCancel && !sample">
+      <div v-if="canCancel && !sample" class="cancel-actions">
         <button
           v-if="!confirming"
           class="danger"
@@ -256,7 +284,7 @@ const positionAgeText = computed(() => {
         >
           取消订单
         </button>
-        <form v-else @submit.prevent="cancel">
+        <form v-else ref="cancelForm" @submit.prevent="cancel">
           <label
             >取消原因
             <textarea
@@ -286,26 +314,7 @@ const positionAgeText = computed(() => {
             </button>
           </div>
         </form>
-      </template>
-
-      <small
-        >计价规则 {{ data.pricing_rule_id }} · 报价编号
-        {{ data.quote_id }}</small
-      >
-      <template v-if="data.status_history?.length">
-        <h3>行程记录</h3>
-        <ol>
-          <li
-            v-for="(entry, index) in data.status_history"
-            :key="index"
-            class="row"
-          >
-            <span>{{ orderLabels[entry.to_status] }}</span>
-            <small>{{ time(entry.occurred_at) }}</small>
-          </li>
-        </ol>
-      </template>
-      <small>时间按北京时间显示。</small>
+      </div>
     </section>
   </div>
   <RouterLink class="link back" :to="back">返回历史行程</RouterLink>
@@ -402,8 +411,16 @@ dd {
   display: inline-block;
   max-width: 100%;
 }
-form {
+.cancel-actions {
+  display: flex;
+  justify-content: flex-end;
   margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e1e9e7;
+}
+.cancel-actions form {
+  width: 100%;
+  scroll-margin-block-end: calc(88px + env(safe-area-inset-bottom));
 }
 textarea {
   display: block;
@@ -420,7 +437,7 @@ textarea {
   border: 1px solid #e6baae;
   border-radius: 10px;
   padding: 9px 16px;
-  margin-top: 14px;
+  min-height: 44px;
   color: #a43b20;
   font-weight: 600;
 }
