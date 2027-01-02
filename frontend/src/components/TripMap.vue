@@ -22,7 +22,7 @@ const props = defineProps<{
   drivers?: {
     id: string;
     name: string;
-    paired?: boolean;
+    roadMotion?: boolean;
     heading?: number;
     position: Point;
     state: "IDLE" | "BUSY" | "OFFERED" | "OFFLINE";
@@ -606,10 +606,10 @@ const streetPins = computed(() =>
       :key="car.id"
       :position="car.position"
       :frame="view"
-      :stale="car.state === 'OFFLINE'"
+      :stale="car.state === 'OFFLINE' || car.roadMotion"
       ><div
         class="fleet-car"
-        :class="[car.state.toLowerCase(), { 'paired-car': car.paired }]"
+        :class="car.state.toLowerCase()"
         :title="car.name + ' · ' + car.state"
       >
         <svg
@@ -644,7 +644,7 @@ const streetPins = computed(() =>
             stroke-linecap="round"
           />
         </svg>
-        <span>{{ car.paired ? "体验司机" : car.name }}</span>
+        <span>{{ car.name }}</span>
       </div>
     </MapVehicle>
     <button
@@ -758,18 +758,6 @@ const streetPins = computed(() =>
 }
 .immersive .fleet-car span {
   display: none;
-}
-.immersive .paired-car span {
-  display: block;
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #78401d;
-}
-.fleet-car.paired-car {
-  color: #f28b3c;
-  z-index: 3;
 }
 .immersive .fleet-car {
   margin: 0 !important;

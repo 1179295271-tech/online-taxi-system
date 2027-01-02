@@ -69,6 +69,7 @@ const stage = ref<"home" | "places" | "cars">("home");
 const showCity = ref(false);
 const locationStatus = ref("");
 const locating = ref(false);
+const citySelected = ref(false);
 const deviceFix = ref<UnconvertedLocation["position"]>();
 const tripMap = ref<InstanceType<typeof TripMap>>();
 const mapDialog = ref<HTMLDialogElement>();
@@ -96,9 +97,17 @@ const quoteFailures = ref<string[]>([]),
 const now = ref(Date.now());
 let clock: ReturnType<typeof setInterval>;
 onMounted(() => {
+  void locate(true);
+  window.addEventListener("pageshow", restoreLocation);
   clock = setInterval(() => (now.value = Date.now()), 1000);
 });
-onUnmounted(() => clearInterval(clock));
+function restoreLocation(event: PageTransitionEvent) {
+  if (event.persisted) void locate(true);
+}
+onUnmounted(() => {
+  clearInterval(clock);
+  window.removeEventListener("pageshow", restoreLocation);
+});
 const selected = computed(() =>
   quotes.value.find((q) => q.vehicle.id === selectedType.value),
 );
@@ -118,6 +127,7 @@ const originText = ref(""),
 let searchSequence = 0;
 let searchTimer: ReturnType<typeof setTimeout>;
 let pointSequence = 0;
+let pickupRevision = 0;
 onUnmounted(() => {
   clearTimeout(searchTimer);
   searchSequence++;
@@ -159,7 +169,9 @@ const pendingBooking = ref(restoreSceneBooking());
 const unresolved = computed(
   () => !!pendingBooking.value || !!realBooking.pending.value,
 );
-const nearby = useNearbyVehicles(() => origin.value ?? realCenter.value);
+const nearby = useNearbyVehicles(
+  () => origin.value ?? (citySelected.value ? realCenter.value : undefined),
+);
 const experienceCar = computed(() =>
   nearby.data.value?.experience?.find((car) => car.paired),
 );
@@ -192,7 +204,7 @@ function clearPending() {
 }
 const idle = computed(() => nearby.vehicles.value.length);
 function supplyLabel(vehicleId: string) {
-  if (experienceCar.value?.vehicle_type_id === vehicleId) return "体验司机接单";
+  if (experienceCar.value?.vehicle_type_id === vehicleId) return "1 辆可接单";
   const fleet = nearby.data.value?.vehicles;
   if (!fleet) return "运力待更新";
   return (
@@ -220,6 +232,7 @@ async function switchCity(city: RideCity) {
     latitude: city.latitude,
     coord_system: "GCJ02",
   };
+  citySelected.value = true;
   cityName.value = city.name;
   origin.value = destination.value = undefined;
   originText.value = destinationText.value = "";
@@ -233,23 +246,37 @@ async function switchCity(city: RideCity) {
   await nextTick();
   tripMap.value?.recenter();
 }
-async function locate() {
-  if (unresolved.value || busy.value || locating.value) return;
+async function locate(automatic = false) {
+  if (locating.value || (!automatic && (unresolved.value || busy.value)))
+    return;
+  const initialPickup = pickupRevision;
   const current = ++pointSequence;
   locating.value = true;
   deviceFix.value = undefined;
   locationStatus.value = "正在获取设备位置…";
   try {
     const located = await currentLocation();
-    if (!alive || current !== pointSequence) return;
-    if (located.city) cityName.value = located.city;
-    if (located.city) realCenter.value = located.point;
-    pick(
-      { ...located.point, name: located.name, node_id: null },
-      "起点",
-      "设备定位",
-      new Date(located.collectedAt),
-    );
+    if (
+      !alive ||
+      initialPickup !== pickupRevision ||
+      (!automatic && current !== pointSequence)
+    )
+      return;
+    cityName.value = located.city || "当前位置";
+    realCenter.value = located.point;
+    const place = { ...located.point, name: located.name, node_id: null };
+    if (!unresolved.value && !busy.value) {
+      if (automatic) {
+        // Updating the pickup must not interrupt a destination search already in progress.
+        placeDetails.set(
+          placeKey(place),
+          "设备定位 · " + businessTime.format(new Date(located.collectedAt)),
+        );
+        origin.value = place;
+      } else {
+        pick(place, "起点", "设备定位", new Date(located.collectedAt));
+      }
+    }
     locationStatus.value =
       "设备精度约 " + Math.ceil(located.accuracy) + " 米，请核对上车点。";
     await nextTick();
@@ -270,6 +297,7 @@ async function locate() {
   }
 }
 function focusPlace(target: "起点" | "终点") {
+  if (target === "起点") pickupRevision++;
   pointSequence++;
   clearTimeout(searchTimer);
   searching.value = false;
@@ -279,6 +307,7 @@ function focusPlace(target: "起点" | "终点") {
   searchSequence++;
 }
 function editPlace(target: "起点" | "终点") {
+  if (target === "起点") pickupRevision++;
   pointSequence++;
   selecting.value = target;
   keyword.value = target === "起点" ? originText.value : destinationText.value;
@@ -309,6 +338,7 @@ function pick(
   );
   pointSequence++;
   if (target === "起点") {
+    pickupRevision++;
     origin.value = place;
     originText.value = place.name;
     selecting.value = "终点";
@@ -326,6 +356,7 @@ function pick(
 }
 function swapPlaces() {
   if (busy.value || unresolved.value || !placesConfirmed.value) return;
+  pickupRevision++;
   const previous = origin.value;
   origin.value = destination.value;
   destination.value = previous;
@@ -347,6 +378,7 @@ async function mapPick(point: Point) {
   if (unresolved.value || busy.value || !mapSelecting.value) return;
   const current = ++pointSequence;
   const target = selecting.value;
+  if (target === "起点") pickupRevision++;
   placeMessage.value = "正在识别地图地址…";
   const address = await mapPort.reverse_geocode(point).catch(() => undefined);
   if (current !== pointSequence || !alive || selecting.value !== target) return;
@@ -575,14 +607,12 @@ async function book() {
         ><span class="nearby-pill"
           ><i></i
           >{{
-            experienceCar
-              ? "体验车队 · " + experienceCar.name + "最近"
-              : !origin
-                ? "选定起点后查看附近车辆"
-                : nearby.error.value ||
-                  (nearby.data.value
-                    ? "附近空闲车辆 · " + nearby.vehicles.value.length + " 辆"
-                    : "正在查询附近车辆…")
+            !origin
+              ? "选定起点后查看附近车辆"
+              : nearby.error.value ||
+                (nearby.data.value
+                  ? "附近空闲车辆 · " + nearby.vehicles.value.length + " 辆"
+                  : "正在查询附近车辆…")
           }}</span
         >
       </div>
@@ -621,14 +651,14 @@ async function book() {
           title="定位我的上车点"
           aria-label="定位我的上车点"
           :disabled="busy || locating || unresolved"
-          @click="locate"
+          @click="locate()"
         >
           <Aim />
         </button>
       </div>
       <span class="map-data-note">{{
-        experienceCar
-          ? "本机演示位置 · 仅体验司机可接单"
+        nearby.data.value?.experience
+          ? "附近车辆为本机道路演示"
           : "附近车辆显示近似位置"
       }}</span>
       <div v-if="mapSelecting" class="map-pick-banner" role="status">
@@ -766,7 +796,7 @@ async function book() {
           v-if="stage === 'places' && selecting === '起点'"
           class="inline-locate"
           :disabled="locating || busy || unresolved"
-          @click="locate"
+          @click="locate()"
         >
           <Aim />{{ locating ? "正在定位…" : "使用当前位置" }}
         </button>
@@ -905,7 +935,10 @@ async function book() {
             >
               <Location />更多选点方式
             </button>
-            <button :disabled="busy || locating || unresolved" @click="locate">
+            <button
+              :disabled="busy || locating || unresolved"
+              @click="locate()"
+            >
               <Aim />{{ locating ? "定位中…" : "定位上车点" }}
             </button>
             <RouterLink to="/passenger/contacts"

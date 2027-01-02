@@ -2153,7 +2153,7 @@
       "id": "API-MODE-02",
       "method": "GET",
       "path": "/map/nearby-vehicles",
-      "title": "附近车辆；本机配对账号单列体验车队，其余仅返回真实空闲车辆",
+      "title": "附近车辆；本机配对账号返回匿名道路车流和转弯轨迹，其余仅返回真实空闲车辆",
       "backend_owner": "C",
       "consumers": [
         "B",

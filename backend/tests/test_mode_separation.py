@@ -77,6 +77,31 @@ def create_empty(fleet):
     )
 
 
+def test_road_traffic_skips_missing_roads_and_preserves_turns(monkeypatch):
+    from app.core.http import BusinessError
+    from app.modules.intelligent import experience_fleet
+    from app.modules.intelligent.routing import ground_distance
+    from app.modules.intelligent.schemas import PointDTO
+
+    start = PointDTO(longitude=117.2, latitude=39.1, coord_system="GCJ02")
+    corner = start.model_copy(update={"longitude": 117.2001})
+    end = corner.model_copy(update={"latitude": 39.102})
+    first = ground_distance(start, corner)
+    motion = experience_fleet.road_window(
+        [start, corner, end], [0, first, first + ground_distance(corner, end)], 0, 5
+    )
+    assert len(motion) == 3
+    assert motion[1]["position"].model_dump() == corner.model_dump()
+    assert motion[0]["heading"] == 90 and motion[1]["heading"] == 0
+    assert motion[-1]["position"].longitude == corner.longitude
+
+    def unavailable(*args, **kwargs):
+        raise BusinessError(503, "MAP_UNAVAILABLE", "道路服务不可用")
+
+    monkeypatch.setattr(experience_fleet, "road_lane", unavailable)
+    assert experience_fleet.road_traffic(start, 10) == []
+
+
 def test_paired_passenger_fleet_moves_and_driver_can_accept(fleet, monkeypatch):
     from app.core.config import settings
     from app.modules.intelligent.experience_fleet import preview
@@ -92,14 +117,20 @@ def test_paired_passenger_fleet_moves_and_driver_can_accept(fleet, monkeypatch):
         with SessionLocal() as db:
             cars = preview(db, origin, 10)
             later = preview(db, origin, 15)
-        assert cars[0]["id"] == str(fleet["ids"][2])
-        assert 40 < ground_distance(origin, cars[0]["position"]) < 60
-        assert all(ground_distance(origin, car["position"]) > 150 for car in later[1:])
-        assert cars[1]["position"] != later[1]["position"]
+        paired = next(car for car in cars if car["paired"])
+        assert paired["position"] == min(
+            (car["position"] for car in cars), key=lambda p: ground_distance(origin, p)
+        )
+        assert len(cars) == 6 and all(car["name"] == "附近车辆" for car in cars)
+        for car, moved in zip(cars, later, strict=True):
+            assert car["position"] != moved["position"]
+            assert car["motion"][0]["position"] == car["position"]
+            assert ground_distance(car["position"], moved["position"]) <= 31
     query = {"longitude": lng, "latitude": lat}
     assert len(get(fleet, "/map/nearby-vehicles", **query)["experience"]) == 6
     assert get(fleet, "/map/nearby-vehicles", role="OTHER", **query)["experience"] is None
-    kind = cars[0]["vehicle_type_id"]
+    kind = paired["vehicle_type_id"]
+    driver_id = str(fleet["ids"][2])
     quote = call(
         fleet,
         "/quotes/driving",
@@ -115,12 +146,12 @@ def test_paired_passenger_fleet_moves_and_driver_can_accept(fleet, monkeypatch):
     scene_id = get(fleet, "/drivers/me/workspace", role="DRIVER")["experience_scene_id"]
     assert scene_id == order["scenario_id"] and get(fleet, "/orders")["total"] == 0
     scene = call(fleet, "/city/join", {"scenario_id": scene_id}, role="DRIVER")
-    assert scene["paired_experience"] and scene["drivers"][0]["id"] == cars[0]["id"]
+    assert scene["paired_experience"] and scene["drivers"][0]["id"] == driver_id
     state = call(
         fleet,
         f"/city/scenarios/{scene_id}/respond",
         {
-            "driver_id": cars[0]["id"],
+            "driver_id": driver_id,
             "order_id": order["id"],
             "expected_version": order["version"],
             "action": "ACCEPT",
@@ -128,8 +159,12 @@ def test_paired_passenger_fleet_moves_and_driver_can_accept(fleet, monkeypatch):
         role="DRIVER",
     )
     assert state["orders"][0]["status"] == "ACCEPTED"
-    assert state["orders"][0]["driver"]["id"] == cars[0]["id"]
-    assert ground_distance(PointDTO(**state["drivers"][0]["position"]), cars[0]["position"]) < 1
+    assert state["orders"][0]["driver"]["id"] == driver_id
+    from app.modules.intelligent.models import RouteQuote
+
+    with SessionLocal() as db:
+        frozen = db.get(RouteQuote, int(quote["quote_id"])).locations_json["driver_pickup"]
+    assert ground_distance(PointDTO(**state["drivers"][0]["position"]), PointDTO(**frozen)) < 1
     monkeypatch.setattr(settings, "app_env", "production")
     assert get(fleet, "/map/nearby-vehicles", **query)["experience"] is None
 

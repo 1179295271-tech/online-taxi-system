@@ -2365,6 +2365,8 @@ export interface components {
             heading: number;
             /** Id */
             id: string;
+            /** Motion */
+            motion?: components["schemas"]["RoadMotionPoint"][] | null;
             /** Name */
             name: string;
             /** Paired */
@@ -4331,6 +4333,14 @@ export interface components {
          * @enum {string}
          */
         ReviewStatus: "PENDING" | "APPROVED" | "REJECTED";
+        /** RoadMotionPoint */
+        RoadMotionPoint: {
+            /** Elapsed S */
+            elapsed_s: number;
+            /** Heading */
+            heading: number;
+            position: components["schemas"]["PointDTO"];
+        };
         /**
          * Role
          * @enum {string}

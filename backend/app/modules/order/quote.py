@@ -26,6 +26,7 @@ def create_quote(
     *,
     network_version: str | None = None,
     driving: ReferenceDriving | None = None,
+    driver_pickup=None,
 ) -> QuoteDTO:
     if command.vehicle_type_id not in {v.id for v in rule_catalog.vehicle_types(db)}:
         raise BusinessError(422, "VEHICLE_TYPE_UNAVAILABLE", "所选车型当前不可用")
@@ -113,6 +114,7 @@ def create_quote(
             "source_name": network.source_name,
             "license_note": network.license_note,
             "synthetic": simulated,
+            **({"driver_pickup": driver_pickup.model_dump(mode="json")} if driver_pickup else {}),
         },
         edge_ids_json=route.edge_ids,
         distance_m=Decimal(str(route.distance_m)),

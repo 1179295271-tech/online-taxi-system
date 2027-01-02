@@ -1,17 +1,22 @@
 """Local paired-account rides. Preview traffic never enters the driver-location table."""
 
+import itertools
+from bisect import bisect_left, bisect_right
 from datetime import UTC, datetime
-from math import cos, radians, sin
+from math import atan2, cos, degrees, radians
 from uuid import uuid4
 
 from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.http import BusinessError
+from app.integrations.amap import service as amap
+from app.integrations.amap.schemas import MapPoint
 from app.modules.auth.models import UserAccount
 from app.modules.auth.service import utcnow
 from app.modules.driver.models import DriverLocation, DriverProfile, Vehicle
 from app.modules.intelligent.models import CityScenario
+from app.modules.intelligent.routing import ground_distance
 from app.modules.intelligent.schemas import PointDTO
 
 
@@ -51,38 +56,85 @@ def offset(origin, east, north):
     )
 
 
-def pickup_position(origin):
-    return offset(origin, 38, 32)
+@amap.cached(600, list[MapPoint])
+def road_lane(center: MapPoint, inbound: bool):
+    # Offsets are routing queries only. Every displayed point comes from driving geometry.
+    outer = offset(center, -760 if inbound else 640, 320 if inbound else -460)
+    start, end = (outer, center) if inbound else (center, outer)
+    route = amap.driving(start, end).polyline
+    near = []
+    for point in reversed(route) if inbound else route:
+        if ground_distance(center, point) > 1000:
+            break
+        if not near or ground_distance(near[-1], point) >= 0.5:
+            near.append(point)
+    return list(reversed(near)) if inbound else near
+
+
+def road_traffic(origin, timestamp):
+    center = MapPoint(longitude=origin.longitude, latitude=origin.latitude, coord_system="GCJ02")
+    cars = []
+    for lane in range(2):
+        try:
+            path = road_lane(center, inbound=lane == 0)
+        except BusinessError:
+            continue
+        distances = [0.0]
+        for first, last in itertools.pairwise(path):
+            distances.append(distances[-1] + ground_distance(first, last))
+        length = distances[-1]
+        if length < 60:
+            continue
+        speed = 5.0 + lane
+        for slot in range(3):
+            passage, distance = divmod(timestamp * speed + length * (slot + 0.5) / 3, length)
+            motion = road_window(path, distances, distance, speed)
+            cars.append(
+                {
+                    "id": f"traffic-{lane}-{slot}-{int(passage)}",
+                    "name": "附近车辆",
+                    "position": motion[0]["position"],
+                    "heading": motion[0]["heading"],
+                    "motion": motion,
+                    "paired": False,
+                    "vehicle_type_id": None,
+                }
+            )
+    return cars
+
+
+def road_window(path, distances, start, speed):
+    # Include every corner before the next poll, so the browser never cuts across a block.
+    end = min(start + speed * 7, distances[-1])
+    first = bisect_right(distances, start)
+    last = bisect_left(distances, end)
+    motion = []
+    for distance in [start, *distances[first:last], end]:
+        i = min(bisect_right(distances, distance), len(path) - 1)
+        a, b = path[i - 1], path[i]
+        fraction = (distance - distances[i - 1]) / (distances[i] - distances[i - 1])
+        dx = (b.longitude - a.longitude) * cos(radians(a.latitude))
+        dy = b.latitude - a.latitude
+        motion.append(
+            {
+                "elapsed_s": (distance - start) / speed,
+                "position": MapPoint(
+                    longitude=a.longitude + fraction * (b.longitude - a.longitude),
+                    latitude=a.latitude + fraction * dy,
+                    coord_system="GCJ02",
+                ),
+                "heading": degrees(atan2(dx, dy)) % 360,
+            }
+        )
+    return motion
 
 
 def preview(db, origin, timestamp):
-    driver, vehicle, account = vehicle_for_pair(db)
-    cars = [
-        {
-            "id": str(driver.id),
-            "name": account.display_name,
-            "position": pickup_position(origin),
-            "heading": 132,
-            "paired": True,
-            "vehicle_type_id": str(vehicle.vehicle_type_id),
-        }
-    ]
-    for i, (east, north, angle) in enumerate(
-        [(-240, 115, 25), (260, 160, 75), (-350, -200, 80), (190, -235, 160), (470, -60, 25)]
-    ):
-        phase = timestamp / 16 + i
-        dx, dy = sin(radians(angle)), cos(radians(angle))
-        shift = 65 * sin(phase)
-        cars.append(
-            {
-                "id": f"traffic-{i}",
-                "name": "演示车辆",
-                "paired": False,
-                "vehicle_type_id": None,
-                "position": offset(origin, east + dx * shift, north + dy * shift),
-                "heading": (angle + (180 if cos(phase) < 0 else 0)) % 360,
-            }
-        )
+    _, vehicle, _ = vehicle_for_pair(db)
+    cars = road_traffic(origin, timestamp)
+    if cars:
+        closest = min(cars, key=lambda car: ground_distance(origin, car["position"]))
+        closest.update(paired=True, vehicle_type_id=str(vehicle.vehicle_type_id))
     return cars
 
 
@@ -111,9 +163,9 @@ def ensure_scene(db, network, passenger, vehicle, origin):
         db.flush()
 
 
-def position_order(db, row, origin):
+def position_order(db, row, origin, road_position):
     """Freeze the same preview point at booking and bind again for a later reservation."""
-    row.config_json = dict(row.config_json, center=origin.model_dump())
+    row.config_json = dict(row.config_json, center=origin.model_dump(), driver_pickup=road_position)
     for member in row.fleet_json:
         if member["account_id"] != row.config_json["paired_driver_account"]:
             continue
@@ -121,6 +173,6 @@ def position_order(db, row, origin):
         if not driver.busy_order_id and not driver.pending_offer_id:
             loc = db.get(DriverLocation, driver.id)
             if loc and loc.source == "SIMULATED":
-                point = pickup_position(origin)
+                point = PointDTO.model_validate(road_position)
                 loc.longitude, loc.latitude = point.longitude, point.latitude
                 loc.collected_at = loc.received_at = utcnow()

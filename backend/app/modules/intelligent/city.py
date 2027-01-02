@@ -609,9 +609,9 @@ def join(db, row, user):
         utcnow(),
     )
     if paired:
-        from .experience_fleet import pickup_position
-
-        close = pickup_position(PointDTO.model_validate(row.config_json["center"]))
+        close = PointDTO.model_validate(
+            row.config_json.get("driver_pickup") or row.config_json["center"]
+        )
         loc.longitude, loc.latitude = close.longitude, close.latitude
     db.refresh(row, with_for_update=True)
     driver.dispatch_preference = "BOTH"

@@ -1,5 +1,6 @@
 """Provider road quotes for regular bookings, independent of simulator graphs."""
 
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import uuid4
 
@@ -13,6 +14,7 @@ from app.integrations.amap.schemas import MapPoint
 from app.modules.auth.models import UserAccount
 from app.modules.intelligent import experience_fleet
 from app.modules.intelligent.models import RoadNetwork, RoadNode
+from app.modules.intelligent.routing import ground_distance
 
 from .quote import create_quote
 
@@ -32,6 +34,13 @@ def driving_quote(db, account_id, command):
         MapPoint(**command.destination.model_dump(exclude={"name", "node_id"})),
     )
     paired = bool(experience_fleet.enabled(account_id))
+    driver_pickup = None
+    if paired:
+        cars = experience_fleet.road_traffic(command.origin, datetime.now(UTC).timestamp())
+        if cars:
+            driver_pickup = min(cars, key=lambda car: ground_distance(command.origin, car["position"]))[
+                "position"
+            ]
     version = f"paired-{account_id}-{settings.experience_driver_account_id}" if paired else VERSION
     network = db.scalar(select(RoadNetwork).where(RoadNetwork.version_tag == version))
     if network is None:
@@ -83,4 +92,6 @@ def driving_quote(db, account_id, command):
             db.add(row)
             db.flush()
         command = command.model_copy(update={field: place.model_copy(update={"node_id": str(row.id)})})
-    return create_quote(db, account_id, command, network_version=version, driving=driving)
+    return create_quote(
+        db, account_id, command, network_version=version, driving=driving, driver_pickup=driver_pickup
+    )

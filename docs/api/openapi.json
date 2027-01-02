@@ -1944,6 +1944,20 @@
             "title": "Id",
             "type": "string"
           },
+          "motion": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RoadMotionPoint"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motion"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -7761,6 +7775,29 @@
         ],
         "title": "ReviewStatus",
         "type": "string"
+      },
+      "RoadMotionPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "elapsed_s": {
+            "title": "Elapsed S",
+            "type": "number"
+          },
+          "heading": {
+            "title": "Heading",
+            "type": "number"
+          },
+          "position": {
+            "$ref": "#/components/schemas/PointDTO"
+          }
+        },
+        "required": [
+          "elapsed_s",
+          "position",
+          "heading"
+        ],
+        "title": "RoadMotionPoint",
+        "type": "object"
       },
       "Role": {
         "enum": [

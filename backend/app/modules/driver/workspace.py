@@ -56,7 +56,14 @@ class NearbyVehicle(ContractModel):
     vehicle_type_id: Identifier
 
 
+class RoadMotionPoint(ContractModel):
+    elapsed_s: float
+    position: PointDTO
+    heading: float
+
+
 class ExperienceVehicle(ContractModel):
+    motion: list[RoadMotionPoint] | None = None
     id: str
     name: str
     position: PointDTO

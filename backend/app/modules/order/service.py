@@ -371,7 +371,9 @@ def create(db: Session, principal: Principal, command: CreateOrderRequest, key: 
             origin = PointDTO(
                 **{key: snapshot["origin"][key] for key in ("longitude", "latitude", "coord_system")}
             )
-            position_order(db, row, origin)
+            position_order(
+                db, row, origin, snapshot.get("driver_pickup") or snapshot["route"]["polyline"][0]
+            )
         order = RideOrder(
             order_no="R" + uuid4().hex[:30],
             passenger_id=principal.account.id,
@@ -595,7 +597,13 @@ def mutate(
                         for k in ("longitude", "latitude", "coord_system")
                     }
                 )
-                position_order(db, city, pickup)
+                position_order(
+                    db,
+                    city,
+                    pickup,
+                    quote.locations_json.get("driver_pickup")
+                    or quote.locations_json["route"]["polyline"][0],
+                )
             reasons = [
                 reason
                 for reason in eligibility.reason_codes
