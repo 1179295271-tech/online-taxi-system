@@ -6,7 +6,7 @@ import { mapImage } from "../api/http";
 import { useAuth } from "../stores/auth";
 import { samePoint, viewport, camera, imagePlacement } from "./mapGeometry";
 import { useMapNavigation } from "../composables/mapNavigation";
-import { covers } from "../composables/mapFrames";
+import { cachedFrame, covers } from "../composables/mapFrames";
 import { decodeMapImage, useMapFrame } from "../composables/mapPresentation";
 import MapVehicle from "./MapVehicle.vue";
 
@@ -161,7 +161,7 @@ watch(
       frame.width,
       frame.height,
     ]);
-    const saved = frames.get(frameKey);
+    const saved = cachedFrame(frames, frameKey, view.value);
     if (saved) {
       image.value = saved.url;
       loadedFrame.value = saved.frame;

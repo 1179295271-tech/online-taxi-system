@@ -1,6 +1,7 @@
 """高德 Web 服务。只请求固定主机，不重定向，不透传上游错误、请求 URL 或 Key。"""
 
 import json
+import socket
 from datetime import UTC, datetime
 from functools import wraps
 from http.client import HTTPException, HTTPSConnection
@@ -22,12 +23,34 @@ def unavailable() -> BusinessError:
     return BusinessError(503, "MAP_UNAVAILABLE", "高德服务暂不可用，请手动选点或稍后重试")
 
 
+def _connect_map_socket(address, timeout, source_address=None):
+    # 部分本机网络能解析 AAAA 但没有可用的 IPv6 出口。保留 IPv6 回退。
+    endpoints = socket.getaddrinfo(*address, type=socket.SOCK_STREAM)
+    last_error = OSError("地图服务没有可连接地址")
+    for family, kind, proto, _, target in sorted(endpoints, key=lambda item: item[0] != socket.AF_INET):
+        try:
+            sock = socket.socket(family, kind, proto)
+            try:
+                sock.settimeout(timeout)
+                if source_address:
+                    sock.bind(source_address)
+                sock.connect(target)
+                return sock
+            except BaseException:
+                sock.close()
+                raise
+        except OSError as exc:
+            last_error = exc
+    raise last_error
+
+
 def _fetch(path: str, **params: str) -> bytes:
     key = settings.amap_web_service_key
     if key is None or not key.get_secret_value().strip():
         raise unavailable()
     query = urlencode(dict(params, key=key.get_secret_value().strip()))
     connection = HTTPSConnection("restapi.amap.com", timeout=3)
+    connection._create_connection = _connect_map_socket
     try:
         connection.request("GET", f"{path}?{query}")
         with connection.getresponse() as response:

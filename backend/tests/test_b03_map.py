@@ -1,6 +1,7 @@
 """B03 在真实鉴权与接口层测试，仅替换对高德的外部网络请求。"""
 
 import json
+import socket
 from unittest.mock import MagicMock
 from urllib.parse import parse_qs, urlsplit
 
@@ -15,6 +16,33 @@ from app.seed import DEMO_PASSWORD
 
 client = TestClient(app)
 base = "/api/v1/map/"
+
+
+@pytest.mark.parametrize("ipv4_reachable", [True, False])
+def test_map_connects_over_ipv4_first_and_falls_back_to_ipv6(monkeypatch, ipv4_reachable):
+    target4 = ("192.0.2.1", 443)
+    target6 = ("2001:db8::1", 443, 0, 0)
+    endpoints = [
+        (socket.AF_INET6, socket.SOCK_STREAM, 6, "", target6),
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", target4),
+    ]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **kw: endpoints)
+    v4, v6 = MagicMock(), MagicMock()
+    if not ipv4_reachable:
+        v4.connect.side_effect = TimeoutError()
+    factory = MagicMock(side_effect=[v4, v6])
+    monkeypatch.setattr(socket, "socket", factory)
+    result = service._connect_map_socket(("restapi.amap.com", 443), 3)
+    assert factory.call_args_list[0].args[0] == socket.AF_INET
+    v4.connect.assert_called_once_with(target4)
+    if ipv4_reachable:
+        assert result is v4 and factory.call_count == 1
+    else:
+        v4.close.assert_called_once()
+        v6.connect.assert_called_once_with(target6)
+        assert result is v6
+
+
 point = {"longitude": 117.1, "latitude": 39.1, "coord_system": "GCJ02"}
 trip = {
     "origin_lng": 117.1,
